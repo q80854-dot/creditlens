@@ -6,6 +6,7 @@ data
 backups
 staticfiles
 artifacts
+!artifacts/security/evidence_summary.json
 **/__pycache__
 .env
 .env.*

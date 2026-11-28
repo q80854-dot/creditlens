@@ -1,0 +1,11 @@
+line-length = 170
+target-version = "py313"
+exclude = [".venv", ".venv-research", "staticfiles", "wheelhouse", "apps/*/migrations"]
+[lint]
+select = ["E", "F", "W", "B"]
+ignore = ["E731"]
+[lint.per-file-ignores]
+"scripts/record_all_evidence.py" = ["E501"]
+"tests/**" = ["E501"]
+"apps/alerts/rules.py" = ["E501"]
+"apps/core/charts.py" = ["E501"]

@@ -7,7 +7,6 @@ from django.db import DatabaseError, connection, transaction
 
 from apps.accounts.models import Role
 from apps.audit import service as audit
-from apps.audit.models import AuditEvent
 from tests import factories as F
 
 pytestmark = pytest.mark.sec

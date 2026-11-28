@@ -73,4 +73,6 @@ class Command(BaseCommand):
             finally:
                 shutil.rmtree(tmp, ignore_errors=True)  # temp CSVs removed immediately
             self.stdout.write(f"{wsname}: dataset v{ds.version} sha256={ds.sha256[:12]} rows={ds.row_count} as_of={ds.as_of_date}")
+        from django.core.management import call_command
+        call_command("load_evidence", stdout=self.stdout)
         _ = Dataset

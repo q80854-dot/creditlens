@@ -205,11 +205,8 @@ def test_SEC12_self_approval_forbidden_and_expired_not_downloadable(report_env):
     own = rr["Location"].rsplit("/", 1)[-1]
     assert r1.post(f"/reports/{own}/approve").status_code == 403
     r1.post(f"/reports/{rid}/approve")
-    from django.db import connection
     from django.utils import timezone
-    with workspace_context(ws.pk):
-        with connection.cursor() as cur:  # owner-only column; simulate expiry via a fresh report created already expired
-            pass
+
     from apps.reports.models import Report
     with workspace_context(ws.pk):
         rep = Report.objects.get(pk=rid)

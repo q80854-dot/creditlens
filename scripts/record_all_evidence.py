@@ -130,8 +130,15 @@ def main():
     e2e = j("test-results/e2e_playwright.json")
     add("E2E", "Playwright 瀏覽器 E2E", "PASS" if e2e and e2e["failed"] == 0 else ("NOT_RUN" if not e2e else "FAIL"), "playwright chromium",
         "node tests/e2e/flow.spec.mjs", "artifacts/test-results/e2e_playwright.json", f"{e2e['passed'] if e2e else 0} steps incl. failure paths, CSP violation check, mobile viewport")
+    from datetime import datetime, timezone
+    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, cwd=ROOT).stdout.strip()  # nosec
+    for e in ev:
+        e["executed_at"] = now
+        if e["artifact"] and (ROOT / e["artifact"]).exists():
+            e["checksum"] = hashlib.sha256((ROOT / e["artifact"]).read_bytes()).hexdigest()
     out = ART / "security" / "evidence_summary.json"
-    out.write_text(json.dumps(ev, indent=1, ensure_ascii=False))
+    out.write_text(json.dumps({"generated_at": now, "commit": commit, "evidence": ev}, indent=1, ensure_ascii=False))
     env = dict(os.environ)
     for e in ev:
         args = [str(ROOT / ".venv/bin/python"), "manage.py", "record_evidence", "--control", e["control"], "--status", e["status"],
