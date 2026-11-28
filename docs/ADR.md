@@ -1,0 +1,15 @@
+# Architecture Decision Records（偏離規格或規格未定之決策）
+
+| ADR | 決策 | 原因 | 影響 / 殘餘風險 |
+|---|---|---|---|
+| ADR-001 | 本機開發用 PostgreSQL 16 叢集僅開 unix socket（`listen_addresses=''`）；Docker Compose 另行提供 | 開發容器內 Docker 可用但測試以本機叢集較快；兩者皆實測 | 兩種部署都驗證（pytest 對本機叢集；`container_check.sh` 對 compose） |
+| ADR-002 | 匯入暫存改用批次參數化 INSERT，不用 COPY | PostgreSQL 在啟用 RLS 的表上拒絕 `COPY FROM` | 速度較慢（10k 客戶約 30 秒），換取 RLS WITH CHECK 一律生效 |
+| ADR-003 | 新增 `refresh_planner_stats()` SECURITY DEFINER 函式（固定表清單、無參數、固定 search_path），發布後呼叫 | runtime 角色依設計不能 ANALYZE；剛匯入資料無統計會使分析超過 5 秒 timeout（測試發現） | runtime 角色權限未擴大到任意 DDL/維護 |
+| ADR-004 | 預警 A1/A2 另加「事件數 ≥ 10」 | 低基準率的年輕批次（如 0.06%→0.71%、約 8 件）會大量誤報 | 比規格更嚴格；可能延後極早期訊號；參數版本化 `rules-2026.11-v1` |
+| ADR-005 | `Referrer-Policy: same-origin`（規格寫 no-referrer） | E2E 實測：`no-referrer` 使 Chromium 表單 POST 送出 `Origin: null`，Django CSRF Origin 檢查拒絕，所有表單失效 | 跨站仍不送 referrer（保留隱私目的）；同站請求可驗證 Origin |
+| ADR-006 | TOTP 種子以 Fernet（cryptography 套件）加密存 DB，金鑰在 `secrets/mfa_fernet_key` | 規格要求 seed 機密保存且不自製加密；使用成熟函式庫 | 金鑰與 DB 同機（本機 demo）；正式環境需 KMS |
+| ADR-007 | Docker 映像離線安裝：主機先 `pip download --require-hashes` 至 `wheelhouse/`，build 時 `--no-index --require-hashes` | 沙盒出站代理 TLS 重新終止，容器內 pip 無法驗證；不得停用 TLS 驗證 | 依賴下載與執行期分離，雜湊二次驗證 |
+| ADR-008 | runtime 映像移除 pip/setuptools 與 libsqlite3；保留 Debian 12 基底 | Trivy：pip 內附套件與 sqlite 帶 Critical/High；Debian 13 基底 HIGH 更多（59） | 剩餘 Debian 上游未修補 CVE 以補償控制接受（僅本機 demo），見 STATUS |
+| ADR-009 | 50k 客戶規模驗證以測試程式直接匯入並暫時放寬單檔上限 | 50k 客戶月快照約 60 萬列，超過 P0 網頁單檔 25 萬列合約 | 網頁上傳上限不變；大型匯入於正式環境需分檔或批次設計 |
+| ADR-010 | Alert/Report 狀態欄位僅授予欄位級 UPDATE；已發布資料、稽核、證據表以觸發器禁止 UPDATE/DELETE | 防止 runtime 竄改 | 資料保留清除需 owner 角色並設定 `app.maintenance`（受控維護路徑） |
+| ADR-011 | 系統層表（membership、security_alert、audit_event）不套 RLS，由應用層限縮範圍 | 授權判斷本身需在選定 workspace 前讀取 membership；稽核員需跨其授權工作區 | 已有測試確保業務表全數 FORCE RLS |

@@ -20,4 +20,5 @@ staticfiles/
 .ruff_cache/
 # unsanitized scan output
 artifacts/**/raw/
-wheelhouse/
+wheelhouse/*
+!wheelhouse/.gitkeep

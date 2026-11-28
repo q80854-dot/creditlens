@@ -23,7 +23,7 @@ check "app HTTP egress blocked (direct IP)" notok ex python -c "import socket;s=
 check "db egress blocked (internal network)" notok docker compose exec -T db bash -c 'timeout 4 bash -c "echo > /dev/tcp/1.1.1.1/443"'
 check "app can reach db (runtime role)" ex python manage.py shell -c "from django.db import connection;c=connection.cursor();c.execute('select current_user');assert c.fetchone()[0]=='creditlens_app'"
 check "runtime role not superuser/bypassrls in container DB" ex python manage.py shell -c "from django.db import connection;c=connection.cursor();c.execute('select rolsuper or rolbypassrls from pg_roles where rolname=current_user');assert c.fetchone()[0] is False"
-check "secrets not baked into image" notok docker run --rm --entrypoint sh creditlens-app:local -c 'ls /app/secrets /run/secrets/django_secret_key'
+check "secrets not baked into image" notok docker run --rm --entrypoint sh creditlens-app:local -c 'ls /app/secrets /run/secrets-all/app/django_secret_key'
 check "login page served over loopback" bash -c '[ "$(curl -s -o /dev/null -w %{http_code} http://127.0.0.1:8000/login)" = "200" ]'
 echo "# summary pass=$pass fail=$fail" | tee -a "$out"
 [ "$fail" -eq 0 ]

@@ -7,7 +7,11 @@ COPY requirements.lock .
 # wheels are fetched on the host by `make wheels` (pip download --require-hashes); the build is offline and
 # hash-verified again here, so no proxy CA or network credentials enter the image.
 COPY wheelhouse/ /wheelhouse/
-RUN python -m venv /opt/venv && /opt/venv/bin/pip install --no-index --find-links /wheelhouse --require-hashes --no-deps -r requirements.lock
+# Offline from a pre-downloaded wheelhouse when present (ADR-007), otherwise from PyPI. Hashes verified either way.
+RUN python -m venv /opt/venv \
+ && if ls /wheelhouse/*.whl >/dev/null 2>&1; then \
+      /opt/venv/bin/pip install --no-index --find-links /wheelhouse --require-hashes --no-deps -r requirements.lock; \
+    else /opt/venv/bin/pip install --require-hashes --no-deps -r requirements.lock; fi
 COPY . .
 # collectstatic needs importable settings: use throwaway build-only secrets that never reach the runtime image
 RUN CREDITLENS_SECRETS_DIR=/tmp/build-secrets python scripts/init_secrets.py >/dev/null \
