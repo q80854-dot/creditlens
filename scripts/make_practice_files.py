@@ -21,5 +21,8 @@ with tempfile.TemporaryDirectory() as t:
     to_external(paths, out / "practice_1_clean_utf8.csv", "clean")
     to_external(paths, out / "practice_2_messy_big5.csv", "messy", extra_rows=messy_bad_rows())
     to_external(paths, out / "practice_3_contains_id_numbers.csv", "clean", pii=True)
+with tempfile.TemporaryDirectory() as t:
+    paths = generate(Path(t), n_customers=1500, extra_loans=300, seed=20261129, n_months=12)
+    to_external(paths, out / "practice_4_fake_personal_fields.csv", "clean", fake_personal=True)
 for p in sorted(out.glob("*.csv")):
     print(p.name, p.stat().st_size // 1024, "KiB")

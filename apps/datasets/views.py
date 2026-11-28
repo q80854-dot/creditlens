@@ -191,16 +191,18 @@ def map_upload(request):
     finally:
         f.close()
     try:
-        M.inspect(token, enc)  # whole-file PII scan + encoding check before anything is shown
+        removed = M.strip_pii(token, enc)   # data minimisation: personal-data columns deleted from the temp file now
+        M.inspect(token, "utf-8-sig")       # defensive re-check + encoding/structure validation
     except importer.ImportRejected as e:
         M.discard(token)       # nothing kept
         request.session["map_error"] = {"code": e.code, "errors": e.errors[:50]}
         audit.record("import.map_rejected", actor=request.user, workspace_id=request.workspace.pk, resource_type="import_job",
                      outcome="FAILURE", reason_code=e.code)
         return redirect("/datasets/map")
-    request.session["map_upload"] = {"token": token, "encoding": enc, "ws": str(request.workspace.pk), "ts": time.time()}
+    request.session["map_upload"] = {"token": token, "encoding": "utf-8-sig", "orig_encoding": enc, "removed_pii": removed,
+                                     "ws": str(request.workspace.pk), "ts": time.time()}
     audit.record("import.map_uploaded", actor=request.user, workspace_id=request.workspace.pk, resource_type="import_job",
-                 meta={"encoding": enc})
+                 meta={"encoding": enc, "pii_columns_removed": len(removed)})
     return redirect("/datasets/map")
 
 
@@ -241,7 +243,8 @@ def map_convert(request):
         raise AppError(400, "INVALID_NAME", "資料集名稱僅允許英數、空白、- 與 _，最長 60 字。")
     mapping = {f: request.POST.get(f"map_{f}", "") for f in M.FIELD_KEYS}
     value_maps = {f: {t: request.POST.get(f"vm_{f}_{t}", "")[:300] for t in targets} for f, targets in M.DEFAULT_VALUE_MAPS.items()}
-    cfg = {"encoding": s["encoding"], "mapping": mapping, "value_maps": value_maps,
+    cfg = {"encoding": s["encoding"], "orig_encoding": s.get("orig_encoding", s["encoding"]), "removed_pii": s.get("removed_pii", []),
+           "mapping": mapping, "value_maps": value_maps,
            "date_format": request.POST.get("date_format", "%Y-%m-%d"), "thousands": request.POST.get("thousands") == "yes",
            "rate_unit": "percent" if request.POST.get("rate_unit") == "percent" else "decimal",
            "align_month_end": request.POST.get("align_month_end") == "yes",

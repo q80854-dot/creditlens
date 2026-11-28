@@ -16,7 +16,20 @@ def _read(p):
         return list(csv.DictReader(fh))
 
 
-def to_external(paths, out_path, style="clean", extra_rows=None, pii=False):
+SURNAMES = "陳林黃張李王吳劉蔡楊許鄭謝郭洪曾邱廖賴周"
+GIVEN = "怡君雅婷家豪志明淑芬冠宇佳穎俊傑美玲宗翰欣怡承恩"
+
+
+def fake_person(rnd):
+    """FAKE personal fields for testing data-minimisation (random; not real people)."""
+    name = rnd.choice(SURNAMES) + rnd.choice(GIVEN) + rnd.choice(GIVEN)
+    email = f"user{rnd.randint(10000, 99999)}@example.com"
+    phone = "09" + "".join(str(rnd.randint(0, 9)) for _ in range(8))
+    nid = rnd.choice("ABCDEFGHJKLMNPQRSTUVXYWZIO") + rnd.choice("12") + "".join(str(rnd.randint(0, 9)) for _ in range(8))
+    return name, email, phone, nid
+
+
+def to_external(paths, out_path, style="clean", extra_rows=None, pii=False, fake_personal=False):
     loans = {r["loan_key"]: r for r in _read(paths["loans"])}
     csnap = {(r["customer_key"], r["snapshot_month_end"]): r for r in _read(paths["customer_monthly_snapshots"])}
     snaps = _read(paths["monthly_snapshots"])
@@ -53,6 +66,15 @@ def to_external(paths, out_path, style="clean", extra_rows=None, pii=False):
                      amt(ln["collateral_value"]), amt(c.get("verified_monthly_income", "")), amt(c.get("monthly_debt_payment", "")),
                      amt(c.get("unsecured_balance", "")), amt(ln["original_amount"]) if ln["product"] == "CREDIT_CARD" else ""])
     hdr = list(HEADERS)
+    if fake_personal:
+        import random
+        rnd = random.Random(20261129)  # nosec B311 - reproducible FAKE test data, not security-relevant
+        people = {}
+        hdr = hdr[:3] + ["客戶姓名", "Email", "手機", "身分證字號"] + hdr[3:] + ["備註"]
+        for i, r in enumerate(rows):
+            p = people.setdefault(r[1], fake_person(rnd))
+            note = f"請改撥 {p[2]}" if i % 50 == 0 else ("已電聯" if i % 7 == 0 else "")
+            rows[i] = r[:3] + list(p) + r[3:] + [note]
     if pii:
         hdr.insert(1, "身分證字號")
         for i, r in enumerate(rows):

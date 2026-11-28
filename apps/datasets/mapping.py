@@ -35,8 +35,14 @@ TTL_SECONDS = 3600
 ENCODINGS = {"utf-8-sig": "UTF-8（含／不含 BOM）", "cp950": "Big5（Excel 繁體中文預設「CSV（逗號分隔）」）"}
 DATE_FORMATS = {"%Y-%m-%d": "2026-01-31", "%Y/%m/%d": "2026/1/31", "%Y%m%d": "20260131", "%Y-%m": "2026-01（僅年月）",
                 "%Y/%m": "2026/1（僅年月）"}
-PII_HEADER = re.compile(r"(姓名|名字|身分證|身份證|統一編號|統編|電話|手機|住址|地址|電子郵件|e-?mail|生日|出生|帳號|卡號|"
-                        r"\bname\b|full_?name|phone|mobile|address|birth|dob|ssn|national_?id|passport|account_?no|card_?no)", re.I)
+PII_HEADER = re.compile(r"(姓名|名字|客戶名稱|戶名|聯絡人|身分證|身份證|居留證|證號|護照|統一編號|統編|電話|手機|行動|市話|聯絡方式|住址|地址|"
+                        r"電子郵件|郵件|信箱|e-?mail|生日|出生|帳號|卡號|"
+                        r"\bname\b|full_?name|first_?name|last_?name|phone|mobile|\btel\b|address|birth|dob|ssn|national_?id|passport|"
+                        r"account_?no|card_?no)", re.I)
+# Content detection also finds identifiers EMBEDDED in free text (e.g. a phone number inside a remark), which the
+# anchored strict-import patterns would miss (found by an end-to-end test with fake data).
+PII_EMBEDDED = [re.compile(r"(?<!\d)09\d{8}(?!\d)"), re.compile(r"(?<!\d)09\d{2}-\d{3}-\d{3}(?!\d)")]
+PII_VALUE = re.compile("|".join(f"(?:{p.pattern})" for p in [*PII_PATTERNS, *PII_EMBEDDED]))
 
 FIELDS = [
     # key, label, required, kind
@@ -152,10 +158,45 @@ def _rows(text: str):
 
 
 def _pii_scan(rows):
+    """Defensive check after stripping: no PII-pattern value may remain anywhere."""
     for i, row in enumerate(rows, start=2):
         for v in row:
-            if any(p.search(v.strip()) for p in PII_PATTERNS):
+            if PII_VALUE.search(v.strip()):
                 raise ImportRejected("PII_SUSPECTED", [{"row": i, "column": "*", "code": "PII_SUSPECTED"}])
+
+
+def strip_pii(token: str, encoding: str) -> list:
+    """Data minimisation at upload time (ADR-015). Columns whose HEADER looks like personal data, or whose CONTENT
+    matches a personal-data pattern, are removed and the temp file is rewritten (UTF-8) without them, so personal
+    data never persists beyond this request. Malformed rows (wrong column count) cannot be split safely: their
+    content is discarded and they are kept only as an empty marker so validation still reports them by row number.
+    Returns [{"name": header, "reason": "欄位名稱" | "內容樣式"}] (header names only, never values)."""
+    text = _read_text(token, encoding)
+    hdr, rows = _rows(text)
+    removed = {}
+    for j, h in enumerate(hdr):
+        if PII_HEADER.search(h):
+            removed[j] = "欄位名稱"
+    for r in rows:
+        if len(r) != len(hdr):
+            continue
+        for j, v in enumerate(r):
+            if j not in removed and v and PII_VALUE.search(v.strip()):
+                removed[j] = "內容樣式"
+    keep = [j for j in range(len(hdr)) if j not in removed]
+    if not keep:
+        discard(token)
+        raise ImportRejected("NO_NON_PERSONAL_COLUMNS")
+    p = _tmp_path(token)
+    tmp = p.with_suffix(".tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8-sig", newline="") as fh:
+        w = csv.writer(fh, lineterminator="\n")
+        w.writerow([hdr[j] for j in keep])
+        for r in rows:
+            w.writerow([r[j] for j in keep] if len(r) == len(hdr) else [""])   # malformed: content dropped, row kept as marker
+    os.replace(tmp, p)
+    return [{"name": hdr[j], "reason": removed[j]} for j in sorted(removed)]
 
 
 def inspect(token: str, encoding: str) -> dict:
@@ -175,7 +216,7 @@ def inspect(token: str, encoding: str) -> dict:
         kind = "日期" if datey > len(sample) * 0.8 else ("數值" if numeric > len(sample) * 0.8 else "文字")
         labels = distinct if (kind == "文字" and 0 < len(distinct) <= 20 and all(len(x) <= 20 for x in distinct)) else None
         cols.append({"name": h, "kind": kind, "blank": len(vals) - len(nonblank), "distinct": len(distinct),
-                     "labels": labels, "pii_header": bool(PII_HEADER.search(h))})
+                     "labels": labels, "pii_header": False})   # PII columns were already stripped at upload
     return {"columns": cols, "rows": len(rows), "suggest": suggest(hdr)}
 
 
@@ -311,7 +352,12 @@ def convert(token: str, cfg: dict, out_dir: Path) -> dict:
     conv = Converter(cfg)
     idx = {f: hdr.index(c) for f, c in mapping.items()}
     kinds = {f: k for f, _, _, k in FIELDS}
-    notes = [f"編碼：{ENCODINGS[cfg['encoding']]}", f"日期格式：{DATE_FORMATS[cfg['date_format']]}"]
+    notes = [f"編碼：{ENCODINGS[cfg.get('orig_encoding', cfg['encoding'])]}", f"日期格式：{DATE_FORMATS[cfg['date_format']]}"]
+    removed = cfg.get("removed_pii") or []
+    if removed:
+        by_name = sum(1 for r in removed if r["reason"] == "欄位名稱")
+        notes.append(f"已移除個資欄位 {len(removed)} 個（{'、'.join(r['name'] for r in removed)}；依欄位名稱 {by_name} 個、依內容樣式 "
+                     f"{len(removed) - by_name} 個）：上傳時即刪除，不匯入、不儲存、不顯示內容")
     if cfg.get("thousands"):
         notes.append("數值移除千分位逗號")
     if cfg.get("rate_unit") == "percent":

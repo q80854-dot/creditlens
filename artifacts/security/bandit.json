@@ -1,6 +1,6 @@
 {
   "errors": [],
-  "generated_at": "2026-11-28T16:30:47Z",
+  "generated_at": "2026-11-28T16:58:05Z",
   "metrics": {
     "_totals": {
       "CONFIDENCE.HIGH": 0,
@@ -11,9 +11,9 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 7119,
+      "loc": 7185,
       "nosec": 14,
-      "skipped_tests": 17
+      "skipped_tests": 18
     },
     "apps/__init__.py": {
       "CONFIDENCE.HIGH": 0,
@@ -804,7 +804,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 403,
+      "loc": 445,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -882,9 +882,9 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 67,
+      "loc": 85,
       "nosec": 0,
-      "skipped_tests": 0
+      "skipped_tests": 1
     },
     "apps/datasets/schemas.py": {
       "CONFIDENCE.HIGH": 0,
@@ -934,7 +934,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 250,
+      "loc": 253,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -1402,7 +1402,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 21,
+      "loc": 24,
       "nosec": 0,
       "skipped_tests": 0
     },

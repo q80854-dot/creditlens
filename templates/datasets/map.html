@@ -2,7 +2,7 @@
 <h1>外部檔案對應匯入（欄位映射）</h1>
 <p class="lead">適用「<strong>一列 = 一筆貸款在某個月底的狀態</strong>」的單一 CSV。先上傳、再把來源欄位對應到 CreditLens 欄位；系統會轉換成標準四檔並走<strong>同一套驗證與原子發布</strong>。所有轉換都會記錄並顯示。只接受合成或公開測試資料。</p>
 {% if error %}<div class="err" role="alert"><p><strong>已拒絕：{{ error.code }}</strong>（不回顯原始值）</p>
-{% if error.code == 'PII_SUSPECTED' %}<p>檔案中有內容符合真實個資格式（身分證／居留證、手機、Email、帳號樣式），<strong>整份檔案已刪除、未保存</strong>。請勿上傳真實客戶資料；若為測試資料，請先移除或替換這些欄位。</p>{% endif %}
+{% if error.code == 'PII_SUSPECTED' or error.code == 'NO_NON_PERSONAL_COLUMNS' %}<p>檔案中的個資無法安全地以欄位為單位移除（或移除後沒有可分析的欄位），<strong>整份檔案已刪除、未保存</strong>。</p>{% endif %}
 {% if error.code == 'UNMAPPED_VALUE' or error.errors and error.errors.0.code == 'UNMAPPED_VALUE' %}<p>有產品／狀態／利率型態的值不在下方「值對應」清單中，請補上後再轉換。</p>{% endif %}
 {% if error.errors %}<table><thead><tr><th>列號</th><th>欄位</th><th>錯誤碼</th></tr></thead><tbody>{% for e in error.errors %}<tr><td>{{ e.row|default:"—" }}</td><td>{{ e.column }}</td><td>{{ e.code }}</td></tr>{% endfor %}</tbody></table>{% endif %}</div>{% endif %}
 
@@ -14,8 +14,11 @@
 <p><label><span><input type="checkbox" name="declare_synthetic" value="yes" required> 我聲明此檔案為<strong>合成或公開測試資料</strong>，不含真實客戶個資。</span></label></p>
 <p><label for="m_file">CSV 檔（≤25 MiB）<input id="m_file" type="file" name="file" accept=".csv,text/csv" required></label></p>
 <button type="submit">上傳並檢查</button></form>
-<p class="note">上傳後會先做全檔個資樣式掃描；疑似真實個資即整份拒絕並刪除。暫存檔最長保留 1 小時，轉換後立即刪除，原始檔名不記錄。</p></div>
+<p class="note">上傳時會偵測個資欄位（依欄位名稱：姓名、Email、電話、身分證、地址、帳號等；依內容樣式：證號、手機、Email），<strong>整欄自動刪除</strong>後才暫存其餘欄位。暫存檔最長保留 1 小時，轉換後立即刪除，原始檔名不記錄。</p></div>
 {% else %}
+{% if s.removed_pii %}<div class="warn" role="status"><p><strong>已自動移除個資欄位 {{ s.removed_pii|length }} 個</strong>（資料最小化：上傳時即從暫存檔刪除，不匯入、不儲存、不顯示內容）：</p>
+<ul>{% for r in s.removed_pii %}<li>{{ r.name }}（依{{ r.reason }}判定）</li>{% endfor %}</ul>
+<p class="note">若客戶編號欄位本身是身分證字號等個資，會被一併移除；請改用其他編號欄位。分析只需要群組統計，不需要姓名、電話或證號。</p></div>{% endif %}
 <div class="card"><h2 class="mt0">步驟 2：檔案概況（{{ profile.rows|num }} 列；暫存約 {{ expires_min }} 分鐘後自動刪除）</h2>
 <p class="note">為保護資料，只顯示欄位名稱、型態與統計；僅「短類別欄位」顯示其類別值，方便做值對應。</p>
 <div class="scroll"><table><thead><tr><th>來源欄位</th><th>推測型態</th><th class="n">空白數</th><th class="n">不同值數</th><th>類別值</th></tr></thead><tbody>

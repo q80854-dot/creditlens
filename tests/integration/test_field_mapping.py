@@ -97,16 +97,60 @@ def test_bad_rows_reject_whole_file_by_default(tmp_path):
     assert all(set(x) == {"row", "column", "code"} for x in e.value.errors)          # no values echoed
 
 
-def test_pii_values_reject_whole_file_and_header_not_mappable(tmp_path):
+def test_pii_columns_stripped_at_upload_then_rest_imports(tmp_path):
+    """ADR-015: practice file 3 (has 身分證字號) -> that column is deleted from the temp file; the rest imports."""
+    import re
     paths = generate(tmp_path / "s", n_customers=80, extra_loans=10, seed=4)
     ext = to_external(paths, tmp_path / "pii.csv", "clean", pii=True)
     token = _token(ext)
-    with pytest.raises(M.ImportRejected) as e:
+    with pytest.raises(M.ImportRejected):                        # before stripping, the defensive scan refuses it
         M.inspect(token, "utf-8-sig")
-    assert e.value.code == "PII_SUSPECTED"
+    removed = M.strip_pii(token, "utf-8-sig")
+    assert removed == [{"name": "身分證字號", "reason": "欄位名稱"}]
+    raw = (Path(settings.STAGING_DIR) / f"map-{token}.upload").read_text(encoding="utf-8-sig")
+    assert "身分證字號" not in raw and not re.search(r"[A-Z][12]\d{8}", raw)  # nothing personal persists on disk
+    prof = M.inspect(token, "utf-8-sig")
+    assert len(prof["suggest"]) == 21
+    res = M.convert(token, {**_cfg("clean"), "removed_pii": removed}, tmp_path / "o")
     M.discard(token)
-    assert M.PII_HEADER.search("身分證字號") and M.PII_HEADER.search("客戶姓名") and M.PII_HEADER.search("mobile_phone")
-    assert not M.PII_HEADER.search("客戶編號") and not M.PII_HEADER.search("customer_id")
+    assert any("已移除個資欄位 1 個" in n for n in res["notes"])
+    for p in res["paths"].values():
+        assert not re.search(r"[A-Z][12]\d{8}", p.read_text())
+
+
+def test_pii_detected_by_content_under_innocent_header(tmp_path):
+    body = "客戶編號,貸款編號,備註,金額\nC1,L1,0912345678,100\nC2,L2,ok,200\nbroken-row-with,A123456789\n"
+    token = M.save_upload(io.BytesIO(body.encode()), len(body.encode()))
+    removed = M.strip_pii(token, "utf-8-sig")
+    assert removed == [{"name": "備註", "reason": "內容樣式"}]
+    raw = (Path(settings.STAGING_DIR) / f"map-{token}.upload").read_text(encoding="utf-8-sig")
+    assert "0912345678" not in raw and "A123456789" not in raw      # malformed row content discarded too
+    assert raw.splitlines()[0] == "客戶編號,貸款編號,金額" and raw.count("\n") == 4   # malformed row kept as empty marker
+    M.discard(token)
+
+
+def test_phone_embedded_in_free_text_is_detected():
+    body = "客戶編號,貸款編號,備註,金額\nC1,L1,請改撥 0920642301 謝謝,100\nC2,L2,手機0912-345-678,200\nC3,L3,,3090123456\n"
+    token = M.save_upload(io.BytesIO(body.encode()), len(body.encode()))
+    assert M.strip_pii(token, "utf-8-sig") == [{"name": "備註", "reason": "內容樣式"}]
+    raw = (Path(settings.STAGING_DIR) / f"map-{token}.upload").read_text(encoding="utf-8-sig")
+    assert "0920642301" not in raw and "0912-345-678" not in raw and "3090123456" in raw   # amounts are not mistaken for phones
+    M.discard(token)
+
+
+def test_national_id_used_as_customer_key_is_removed_not_pseudonymised(tmp_path):
+    body = "身分證字號,貸款編號,金額\nA123456789,L1,100\n"
+    token = M.save_upload(io.BytesIO(body.encode()), len(body.encode()))
+    assert M.strip_pii(token, "utf-8-sig")[0]["name"] == "身分證字號"
+    assert "customer_id" not in M.inspect(token, "utf-8-sig")["suggest"]
+    M.discard(token)
+    body = "姓名,電話,Email\n王小明,0912345678,a@b.c\n"
+    token = M.save_upload(io.BytesIO(body.encode()), len(body.encode()))
+    with pytest.raises(M.ImportRejected) as e:
+        M.strip_pii(token, "utf-8-sig")
+    assert e.value.code == "NO_NON_PERSONAL_COLUMNS" and not (Path(settings.STAGING_DIR) / f"map-{token}.upload").exists()
+    assert M.PII_HEADER.search("客戶姓名") and M.PII_HEADER.search("mobile_phone") and M.PII_HEADER.search("聯絡電話")
+    assert not M.PII_HEADER.search("客戶編號") and not M.PII_HEADER.search("customer_id") and not M.PII_HEADER.search("產品名稱")
 
 
 def test_unmapped_required_and_mapping_to_unknown_column_rejected(tmp_path):
@@ -166,3 +210,24 @@ def test_header_with_markup_is_escaped(tmp_path):
                                      "file": SimpleUploadedFile("h.csv", body, content_type="text/csv")})
     page = ac.get("/datasets/map").content.decode()
     assert "<script>alert(1)</script>" not in page
+    ac.post("/datasets/map/cancel")
+
+
+def test_http_upload_with_pii_columns_shows_removed_list_and_imports(tmp_path):
+    ws = F.workspace()
+    paths = generate(tmp_path / "s", n_customers=120, extra_loans=10, seed=8)
+    ext = to_external(paths, tmp_path / "p.csv", "clean", pii=True)
+    ac = F.logged_in(F.user(Role.ANALYST, ws), ws)
+    r = ac.post("/datasets/map/upload", {"declare_synthetic": "yes", "encoding": "utf-8-sig",
+                                         "file": SimpleUploadedFile("p.csv", ext.read_bytes(), content_type="text/csv")})
+    assert r["Location"] == "/datasets/map"
+    page = ac.get("/datasets/map").content.decode()
+    assert "已自動移除個資欄位 1 個" in page and "身分證字號" in page and "A1" not in page.split("步驟 2")[1][:5000]
+    form = {"name": "pii-stripped", "date_format": "%Y-%m-%d", "rate_unit": "decimal", "align_month_end": "yes"}
+    form.update({f"map_{k}": v for k, v in MAP.items()})
+    for fld, targets in M.DEFAULT_VALUE_MAPS.items():
+        form.update({f"vm_{fld}_{t}": v for t, v in targets.items()})
+    assert ac.post("/datasets/map/convert", form)["Location"] == "/datasets"
+    from apps.audit.models import AuditEvent
+    ev = AuditEvent.objects.filter(action="import.map_uploaded", workspace_id=ws.pk).get()
+    assert ev.meta["pii_columns_removed"] == 1

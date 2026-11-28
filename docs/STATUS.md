@@ -13,7 +13,7 @@ Linux 容器（4 CPU）、Python 3.13.18、PostgreSQL 16.15（unix socket，無 
 | ID | 功能 | 主要檔案 | 測試證據 |
 |---|---|---|---|
 | F01 | 登入（Argon2id、節流）、TOTP MFA、RBAC、工作區隔離（FORCE RLS）、稽核 hash chain | `apps/accounts`、`apps/audit`、`apps/core/migrations` | SEC01–05、16、17 |
-| F02 | 合成資料（seed=42）、四檔 CSV 匯入 wizard、**外部單檔欄位對應匯入**（UTF-8/Big5、日期/千分位/百分比、值對應、合成代號、轉換紀錄）、資料品質、原子發布、版本雜湊 | `apps/datasets`（`mapping.py`） | SEC09–11、`test_financial_fixtures`、`test_field_mapping`（來回轉換後全部指標與原始資料完全一致） |
+| F02 | 合成資料（seed=42）、四檔 CSV 匯入 wizard、**外部單檔欄位對應匯入**（UTF-8/Big5、日期/千分位/百分比、值對應、合成代號、轉換紀錄、**個資欄位上傳即移除**（ADR-015））、資料品質、原子發布、版本雜湊 | `apps/datasets`（`mapping.py`） | SEC09–11、`test_financial_fixtures`、`test_field_mapping`（來回轉換後全部指標與原始資料完全一致） |
 | F03 | 組合總覽、自動事實摘要、產品走勢、DPD 區間分布、LTV/使用率 | `apps/portfolio`、`apps/analytics/insights.py` | `test_insights`、cross-check |
 | F04 | 分群事件率 + Wilson CI + 抑制（最小 n、互補、差分）+ 近 6 月走勢 | `sql/approved/group_event_rate.sql` | M12、SEC13 |
 | F05 | Vintage（熱度表 + 組成一致之季別曲線 + CI 篩選）、Roll Rate、Cure、走勢、首期逾期 proxy | `sql/approved/*` | M08–M11 |
@@ -26,7 +26,7 @@ Linux 容器（4 CPU）、Python 3.13.18、PostgreSQL 16.15（unix socket，無 
 | F12 | UCI 公開資料 Logistic Regression 研究 + **真實資料逾期遷移矩陣**（離線、聚合） | `research/`、`/research` | `test_research_page_is_aggregate_only`、`test_uci_roll_research_*`、MODEL_CARD |
 
 ## 測試總覽（`make test`）
-- **296 passed、2 skipped、0 failed**（unit 15、integration 146 + 2 skipped、security 135），154 秒。
+- **313 passed、2 skipped、0 failed**，194 秒（2026-11-29 最新一次）。
 - 2 個 skipped：「缺漏資料型」變異測試在完全乾淨的資料設定下本來就觀察不到（設計使然）。
 - 覆蓋率（`apps/`）：**87%**。核心：finance 100%、engine 99%、importer 97%、audit 95%、rules 93%、authz 92%、insights 92%、csvsafe 90%。
 
