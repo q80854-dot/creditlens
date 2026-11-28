@@ -65,6 +65,7 @@ docker compose run --rm creds
 | `首次安裝.bat` | 第一次使用：自動完成 build → init → up → seed，最後打開登入頁並顯示帳號 |
 | `啟動展示.bat` | 每次展示：啟動網站、等就緒、**自動打開瀏覽器**、顯示帳號密碼與目前的 MFA 驗證碼（約 30 秒） |
 | `停止展示.bat` | 展示結束：停止網站（資料保留） |
+| `SQL練習.bat` | 開啟**唯讀** SQL 練習視窗（搭配 [docs/SQL_GUIDE.md](docs/SQL_GUIDE.md)） |
 
 若 Windows 跳出「Windows 已保護您的電腦」，按「其他資訊」→「仍要執行」（這是本機下載檔案的一般提示）。
 
@@ -129,6 +130,8 @@ make setup && make seed && make run
 |---|---|
 | [docs/STATUS.md](docs/STATUS.md) | 發布狀態、功能、金融驗算、SEC01–SEC25、效能、剩餘缺口 |
 | [docs/DEMO.md](docs/DEMO.md) | 5–8 分鐘面試展示腳本 |
+| [docs/SQL_GUIDE.md](docs/SQL_GUIDE.md) | SQL 面試準備：用本專案資料學核心語法、陷阱、常見題目（附實際執行結果） |
+| [docs/practice/README.md](docs/practice/README.md) | 面試官遞檔案時的現場測試練習 |
 | [docs/DATA_DICTIONARY.md](docs/DATA_DICTIONARY.md) | 資料表、CSV 合約、指標定義 M01–M13 |
 | [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) | STRIDE、DFD、信任邊界 |
 | [docs/SECURITY_RUNBOOK.md](docs/SECURITY_RUNBOOK.md)、[docs/TABLETOP.md](docs/TABLETOP.md) | 事故應變與桌上演練 |
