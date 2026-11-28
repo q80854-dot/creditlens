@@ -2,7 +2,7 @@
 # SEC20 / container hardening verification against the running local compose stack. Output is sanitized.
 set -uo pipefail
 cd "$(dirname "$0")/.."
-out=artifacts/security/container_check.txt
+out=${1:-artifacts/security/container_check.txt}
 mkdir -p artifacts/security
 pass=0; fail=0
 check() { local name="$1"; shift; if "$@" >/dev/null 2>&1; then echo "PASS $name" | tee -a "$out"; pass=$((pass+1)); else echo "FAIL $name" | tee -a "$out"; fail=$((fail+1)); fi; }
@@ -24,6 +24,7 @@ check "db egress blocked (internal network)" notok docker compose exec -T db bas
 check "app can reach db (runtime role)" ex python manage.py shell -c "from django.db import connection;c=connection.cursor();c.execute('select current_user');assert c.fetchone()[0]=='creditlens_app'"
 check "runtime role not superuser/bypassrls in container DB" ex python manage.py shell -c "from django.db import connection;c=connection.cursor();c.execute('select rolsuper or rolbypassrls from pg_roles where rolname=current_user');assert c.fetchone()[0] is False"
 check "secrets not baked into image" notok docker run --rm --entrypoint sh creditlens-app:local -c 'ls /app/secrets /run/secrets-all/app/django_secret_key'
+check "no package manager / research venv in runtime image" notok docker run --rm --entrypoint sh creditlens-app:local -c 'ls /app/.venv-research /opt/venv/bin/pip /usr/local/bin/pip 2>/dev/null | grep -q .'
 check "login page served over loopback" bash -c '[ "$(curl -s -o /dev/null -w %{http_code} http://127.0.0.1:8000/login)" = "200" ]'
 echo "# summary pass=$pass fail=$fail" | tee -a "$out"
 [ "$fail" -eq 0 ]

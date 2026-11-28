@@ -176,6 +176,7 @@
  },
  "limitations": [
   "historical 2005 Taiwan credit-card data; not representative of any current bank portfolio",
+  "calibration is poor in the lowest-score decile (see calibration table): predicted probabilities must not be read as default probabilities without recalibration",
   "association, not causation; coefficients are not individual explanations",
   "no fairness evaluation (sensitive attributes deliberately excluded; formal governance required)",
   "not a credit decision tool; no individual scores are stored or displayed"
@@ -184,7 +185,7 @@
   "python": "3.13.18",
   "sklearn": "1.7.2",
   "pandas": "2.3.3",
-  "commit": "e736117",
-  "executed_at": "2026-11-28T14:25:25+00:00"
+  "commit": "2fbd481",
+  "executed_at": "2026-11-28T14:46:45+00:00"
  }
 }

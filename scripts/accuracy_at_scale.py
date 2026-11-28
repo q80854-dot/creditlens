@@ -81,6 +81,13 @@ def main():
             checks += 1
             if {(r["group_key"], r["product"]): (r["n"], r["events"]) for r in rows} != ref.groups(dim, ctx.months[-1]):
                 mism.append(("groups", dim))
+        for product in E.PRODUCTS:
+            _, rows, _ = E.execute(ctx, "first_payment_default", {"product": product})
+            got = {(r["cohort"], r["product"]): {k: r[k] for k in ("loans", "eligible", "events", "unknown", "immature")} for r in rows}
+            exp = {k: {f: v.get(f, 0) for f in ("loans", "eligible", "events", "unknown", "immature")} for k, v in ref.fpd(product, ctx.months[-1]).items()}
+            checks += len(exp)
+            if got != exp:
+                mism.append(("fpd", product))
         _, rows, _ = E.execute(ctx, "data_quality", {})
         checks += 1
         if {(r["metric"], r["product"], r["month"]): (r["numerator"], r["denominator"]) for r in rows} != ref.data_quality(ctx.months[-1]):
@@ -97,7 +104,8 @@ def main():
         lat = {}
         for name, params in [("portfolio_monthly", {}), ("dpd_by_product", {}), ("vintage_by_cohort", {}), ("roll_rate", {}),
                              ("group_event_rate", {"dimension": "history_band"}), ("data_quality", {}),
-                             ("dbr_stress", {"income_shock": "30", "rate_shock": "200"}), ("ltv_utilization", {})]:
+                             ("dbr_stress", {"income_shock": "30", "rate_shock": "200"}), ("ltv_utilization", {}),
+                             ("first_payment_default", {})]:
             xs = []
             for _ in range(15):
                 t = time.monotonic()

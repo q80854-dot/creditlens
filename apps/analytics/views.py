@@ -91,7 +91,8 @@ def vintage_view(request):
     fpd_chart = bar_chart([(r["cohort"].strftime("%Y-%m"), float(r["rate"]) if r["rate"] is not None else None) for r in fpd["rows"]],
                           title="首期逾期 proxy（依撥款月）")
     return render(request, "analytics/vintage.html", base_ctx(request, ctx, table=table, mobs=list(range(max_mob + 1)),
-                  mode=mode, params=params, curve_chart=curve_chart, worst=worst, worst_gap=worst_gap, worst_mob=worst_mob, fpd=fpd, fpd_chart=fpd_chart))
+                  mode=mode, params=params, curve_chart=curve_chart, worst=worst, worst_gap=worst_gap, worst_mob=worst_mob,
+                  worst_gap_pp=(worst_gap * 100 if worst_gap is not None else None), fpd=fpd, fpd_chart=fpd_chart))
 
 
 @require_GET

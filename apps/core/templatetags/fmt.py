@@ -52,6 +52,13 @@ def taipei(dt):
 
 
 @register.filter
+def taipei_short(dt):
+    if dt is None:
+        return ""
+    return timezone.localtime(dt).strftime("%m-%d %H:%M")
+
+
+@register.filter
 def ym(d):
     return d.strftime("%Y-%m") if d else ""
 

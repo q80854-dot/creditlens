@@ -55,3 +55,9 @@ def test_wilson_interval_known_value_and_bounds():
         lo, hi = wilson(ev, n)
         assert 0.0 <= lo <= hi <= 1.0
     assert wilson(0, 0) == (None, None)
+
+
+@pytest.mark.parametrize("pp,rel,expected", [(7.58, 1.66, "HIGH"), (1.28, 2.7, "MEDIUM"), (0.9, 3.6, "LOW"), (2.5, 2.1, "HIGH"), (3.3, 1.2, "MEDIUM")])
+def test_alert_severity_combines_absolute_and_relative(pp, rel, expected):
+    from apps.alerts.rules import severity
+    assert severity(pp, rel) == expected

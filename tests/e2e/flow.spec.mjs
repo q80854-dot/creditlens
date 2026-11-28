@@ -65,8 +65,9 @@ await step('analyst: portfolio dashboard renders KPIs + chart with data version'
   await p.waitForSelector('text=Active exposure'); await p.waitForSelector('svg.chart'); await p.waitForSelector('text=內容雜湊'); await shot(p, 'portfolio');
 });
 for (const [path, marker] of [['/analytics/vintage?product=PERSONAL_LOAN', 'Vintage 分析'], ['/analytics/roll-rate', 'Cure rate'],
-  ['/analytics/segments?dimension=cohort_quarter&product=PERSONAL_LOAN', 'Wilson 95% CI'], ['/analytics/stress?income_shock=20&rate_shock=200', 'DBR proxy']]) {
-  await step(`analyst: ${path} renders`, async () => { await A.page.goto(BASE + path); await A.page.waitForSelector(`text=${marker}`); await shot(A.page, path.split('/')[2].split('?')[0]); });
+  ['/analytics/segments?dimension=cohort_quarter&product=PERSONAL_LOAN', 'Wilson 95% CI'], ['/analytics/stress?income_shock=20&rate_shock=200', 'DBR proxy'],
+  ['/analytics/quality', '缺月率熱度圖'], ['/research', 'ROC-AUC'], ['/analytics/vintage?product=PERSONAL_LOAN#fpd', '首期逾期 proxy']]) {
+  await step(`analyst: ${path} renders`, async () => { await A.page.goto(BASE + path); await A.page.waitForSelector(`text=${marker}`); await shot(A.page, path.replace(/[^a-z]+/gi, '_').slice(1, 40)); });
 }
 await step('analyst: SQL workbench executes approved template and shows SQL + hash', async () => {
   const p = A.page; await p.goto(BASE + '/analytics/sql'); await p.selectOption('#w_t', 'roll_rate'); await p.click('button:has-text("執行")');

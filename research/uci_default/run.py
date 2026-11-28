@@ -83,11 +83,13 @@ def bootstrap_auc(y, p, n=1000, seed=SEED):
 def main(zip_path):
     df, digest = load(Path(zip_path))
     df = df.rename(columns={"PAY_0": "PAY_1"}) if "PAY_0" in df.columns else df
-    assert LABEL in df.columns, "label column missing"
+    if LABEL not in df.columns:
+        sys.exit("label column missing")
     y = df[LABEL].astype(int).to_numpy()
     X = df.drop(columns=[c for c in EXCLUDED if c in df.columns] + [LABEL])
     features = list(X.columns)
-    assert not set(EXCLUDED) & set(features) and LABEL not in features
+    if set(EXCLUDED) & set(features) or LABEL in features:   # explicit check (asserts vanish under python -O)
+        sys.exit("sensitive/identifier column or label leaked into features")
     X_tmp, X_test, y_tmp, y_test = train_test_split(X, y, test_size=0.2, stratify=y, random_state=SEED)
     X_train, X_val, y_train, y_val = train_test_split(X_tmp, y_tmp, test_size=0.25, stratify=y_tmp, random_state=SEED)  # 60/20/20
     search = []
@@ -124,6 +126,8 @@ def main(zip_path):
         "calibration_deciles": calib(y_test, p),
         "standardized_coefficients": coefs,
         "limitations": ["historical 2005 Taiwan credit-card data; not representative of any current bank portfolio",
+                        "calibration is poor in the lowest-score decile (see calibration table): "
+                        "predicted probabilities must not be read as default probabilities without recalibration",
                         "association, not causation; coefficients are not individual explanations",
                         "no fairness evaluation (sensitive attributes deliberately excluded; formal governance required)",
                         "not a credit decision tool; no individual scores are stored or displayed"],

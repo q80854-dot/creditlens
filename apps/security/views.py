@@ -27,6 +27,7 @@ CONTROLS = [
     ("SEC18", "負載與速率限制"), ("SEC19", "備份校驗與隔離復原"), ("SEC20", "DB port、loopback、外連、URL fetch"),
     ("SEC21", "合成告警事件出現於資安中心"), ("SEC22", "事故與 AI 攻擊桌上演練"), ("SEC23", "正式 TLS/KMS/企業 MFA（正式門檻）"),
     ("SEC24", "正式滲透測試/DLP/SIEM/WORM/BCP（正式門檻）"), ("SEC25", "XLSX 匯入（P1）"),
+    ("DAST", "OWASP ZAP baseline + 主動掃描（本機）"), ("E2E", "Playwright 瀏覽器端到端測試"),
 ]
 
 

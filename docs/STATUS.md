@@ -1,0 +1,121 @@
+# STATUS — CreditLens（2026-11-28，台北時間）
+
+```text
+Release status: LOCAL_SYNTHETIC_DEMO_READY
+```
+**意義**：本機、合成資料、loopback 展示可用。**不是 production-ready**；正式銀行環境門檻（SEC23/SEC24）未執行，見文末。所有數字均來自實際執行的證據檔（`artifacts/`），沒有執行的項目標 `NOT_RUN`。
+
+## 驗收執行環境
+Linux 容器（4 CPU）、Python 3.13.18、PostgreSQL 16.15（unix socket，無 TCP）、Docker 29.9.3 / Compose v5.7.1、Chromium（Playwright）。證據對應 commit `2fbd481` 之工作樹（後續 commit 僅含本文件、截圖與畫面微調）。
+
+## 已完成功能（P0 全部 + P1）
+
+| ID | 功能 | 主要檔案 | 測試證據 |
+|---|---|---|---|
+| F01 | 登入（Argon2id、節流）、TOTP MFA、RBAC、工作區隔離（FORCE RLS）、稽核 hash chain | `apps/accounts`、`apps/audit`、`apps/core/migrations` | SEC01–05、16、17 |
+| F02 | 合成資料（seed=42）、四檔 CSV 匯入 wizard、資料品質、原子發布、版本雜湊 | `apps/datasets` | SEC09–11、`test_financial_fixtures` |
+| F03 | 組合總覽、自動事實摘要、產品走勢、DPD 區間分布、LTV/使用率 | `apps/portfolio`、`apps/analytics/insights.py` | `test_insights`、cross-check |
+| F04 | 分群事件率 + Wilson CI + 抑制（最小 n、互補、差分）+ 近 6 月走勢 | `sql/approved/group_event_rate.sql` | M12、SEC13 |
+| F05 | Vintage（熱度表 + 組成一致之季別曲線 + CI 篩選）、Roll Rate、Cure、走勢、首期逾期 proxy | `sql/approved/*` | M08–M11 |
+| F06 | DBR／償債比、收入與浮動利率壓力 | `dbr_stress.sql`、`finance.py` | M04/M05/F06 |
+| F07 | 預警 A1–A4（`rules-2026.11-v2`）、人工覆核、下鑽 | `apps/alerts` | `test_insights`、SEC04 |
+| F08 | SQL 工作台：9 個核准模板、唯讀角色、5 秒、1,000 列 | `apps/analytics/engine.py` | SEC06、fuzz |
+| F09 | 受控聚合報表：草稿→他人核准→重新驗證+理由→浮水印 CSV、限額 | `apps/reports` | SEC12、SEC13 |
+| F10 | 資安中心：證據、告警偵測、稽核查詢、hash chain 驗證、摘要匯出 | `apps/security` | SEC14–22 |
+| F11 | XLSX 匯入：**刻意停用**（.xlsx/.xls/.xlsm、ZIP/OLE 一律拒絕） | `importer.py` | SEC25 |
+| F12 | UCI 公開資料 Logistic Regression 研究（離線、聚合） | `research/`、`/research` | `test_research_page_is_aggregate_only`、MODEL_CARD |
+
+## 測試總覽（`make test`）
+- **296 passed、2 skipped、0 failed**（unit 15、integration 146 + 2 skipped、security 135），154 秒。
+- 2 個 skipped：「缺漏資料型」變異測試在完全乾淨的資料設定下本來就觀察不到（設計使然）。
+- 覆蓋率（`apps/`）：**87%**。核心：finance 100%、engine 99%、importer 97%、audit 95%、rules 93%、authz 92%、insights 92%、csvsafe 90%。
+
+## 金融驗算（Financial validation）
+
+| 指標 | 手算 fixture（期望 = 實際） | 參考實作逐格比對 |
+|---|---|---|
+| M01–M03 | 4 筆 OPEN：30+ 件數 75%、餘額 90%；90+ 件數 25%、餘額 40%；CLOSED 排除；dpd 缺漏另計；零分母 N/A | 6 種資料設定 × 4 產品 × 2 as_of |
+| M04/M05/F06 | DBR 12、償債比 30%；收入 −20% → DBR 15、償債比 37.5%；兩筆貸款不重複；缺漏/0 收入 N/A；+100bps 月付差與 Decimal 公式差 <1e-7；固定利率不重新定價 | 4 種情境 |
+| 分期公式 | P=120,000、0%、12 期 → 10,000；P=100,000、12%、12 期 → 8,884.88 | — |
+| M08 | M1 25% → M2 50%（恢復不降低累計）；缺月 → 未知；未成熟不產生 | 3 產品 × 2 as_of |
+| M09/M10 | 3 筆 CURRENT → CURRENT/30-59/缺資料 各 1/3、列和 100%；終態；無下一期窗口拒絕；Cure 1/3、UNKNOWN 另列 | 4 產品 × 5 觀察月 |
+| M11 | 4 筆：可評估 3、事件 1、未知 1；未成熟 1 | 4 產品 × 2 as_of |
+| M12 | n=29 抑制、n=30 互補抑制、基準 0 倍數 N/A、Wilson 10/100 = 5.52%–17.44% | 6 維度 × 2 as_of |
+| M13 | 收入缺漏 1/2、缺月 1/2、dpd 缺漏 1/3 | 全部列 |
+| 時間旅行 | as_of 之後的資料不影響歷史結果 | — |
+
+**規模驗證（50,000 客戶，約 124 萬列）**：5,349 項比對，**0 不一致**。變異測試證明，故意改錯的 SQL 會被比對抓出。
+
+## 資安控制（SEC01–SEC25）
+
+| ID | 狀態 | 證據 | 限制 |
+|---|---|---|---|
+| SEC01 | PASS | 6 tests + 暴力登入（第 6 次 429；封鎖中正確密碼也拒） | — |
+| SEC02 | PASS | 3 tests（MFA 前無資源、錯誤/重放 OTP、復原碼單次） | TOTP 非抗釣魚 |
+| SEC03 | PASS | 5 tests（輪替、登出、閒置/絕對逾時、停權、角色異動撤銷） | — |
+| SEC04 | PASS | 19 tests（所有路由匿名/角色矩陣、全方法） | — |
+| SEC05 | PASS | 8 tests + IDOR 全路由 × 3 角色 × 5 方法 | RLS 不防已控制 app/DB superuser 者 |
+| SEC06 | PASS | 14 tests + 3,000 組參數 fuzz | — |
+| SEC07 | PASS | 跳脫、CSP、模板無 inline script/style、查詢字串 fuzz | — |
+| SEC08 | PASS | CSRF、Origin、無 CORS（含靜態檔）、超大/超多欄位請求 | Referrer-Policy 改 same-origin（ADR-005） |
+| SEC09 | PASS | 15 類惡意 CSV + 6,000 筆變異 fuzz + 檔名規則 + 極端日期 | — |
+| SEC10 | PASS | 413/列數/欄位長度 | 本機限額非 DDoS 防護 |
+| SEC11 | PASS | rollback、暫存清除、PII 整批拒絕、冪等重匯 | — |
+| SEC12 | PASS | 角色、他人核准、重新驗證、理由、過期、限額、GET 405 | 無 DLP |
+| SEC13 | PASS | 公式注入（含全形/控制字元）5,000 例、抑制、差分防護 | 抑制非完整匿名保證 |
+| SEC14 | PASS | 設定/headers/no-store 測試；detect-secrets 7 候選皆非秘密 | loopback 無 TLS（不宣稱） |
+| SEC15 | PASS（附條件） | pip-audit 0（app + research）；Bandit 0；Semgrep 0 ERROR（4 WARNING 已判讀）；Trivy 可修補 Critical/High = **0**；CycloneDX SBOM（python 13、image） | **Debian 12 上游未修補 CVE：CRITICAL 1、HIGH 34**，判讀不在 app 執行路徑，有補償控制；**僅限本機展示接受**，正式環境前須重評或更換基底 |
+| SEC16 | PASS | app 角色 UPDATE/DELETE/TRUNCATE 稽核表被拒；CR/LF 編碼 | — |
+| SEC17 | PASS | superuser 竄改被 hash chain 偵測；稽核失敗 → 503 且無資料寫入 | 無外部 WORM 錨定（P2） |
+| SEC18 | PASS | 5 人並行 p95 1,967 ms、0 錯誤；讀取第 61 次 429 | 單機 4 CPU；非 DDoS 測試 |
+| SEC19 | PASS | 備份 0.98 s；隔離還原 + 驗證 2.21 s；列數/指標/schema/稽核鏈一致；損毀備份偵測 | 備份未加密（僅合成資料） |
+| SEC20 | PASS | 容器檢查 16/16（非 root、唯讀、cap 0、DNS/HTTP 外連阻擋、DB 無 port、映像無 pip/研究環境）；DB 無 TCP | Docker 層隔離，非正式網段審查 |
+| SEC21 | PASS | 合成登入爆量/跨工作區拒絕 → 告警出現在資安中心 | 無 SOC/SIEM |
+| SEC22 | PASS | `docs/TABLETOP.md` 四案 | 模擬推演，無經營階層/SOC 參與 |
+| SEC23 | **NOT_RUN** | 正式門檻：TLS、KMS/加密備份、企業 MFA/SSO | 本機未配置 |
+| SEC24 | **NOT_RUN** | 正式門檻：獨立滲透測試、DLP、SIEM、WORM、BCP | ZAP 掃描不等於滲透測試 |
+| SEC25 | PASS | XLSX 功能停用，相關檔案一律拒絕 | — |
+| DAST | PASS | OWASP ZAP：baseline 0 FAIL（60 PASS、2 資訊性 WARN）；full/active 0 FAIL、0 WARN（114 PASS） | 僅未登入面 |
+| E2E | PASS | Playwright 20/20（含失敗路徑、CSP 違規檢查、手機寬度） | — |
+
+## 效能（設計目標 vs 實測）
+| 項目 | 目標 | 實測 |
+|---|---|---|
+| 單人頁面 p95（10k 客戶） | < 2 s | 最慢 Vintage 778 ms；組合總覽 694 ms |
+| 5 人並行分析 p95 | < 5 s | 1,967 ms（max 2,237 ms），0 個非 200 |
+| 聚合查詢 p95（50k 客戶） | < 3 s | Vintage 1,825 ms 最慢；其餘 ≤ 1,419 ms |
+| 匯入 | 25 MiB 內完成或清楚拒絕 | 10k 客戶（24.8 萬列）約 32 s；50k 客戶約 152 s（測試程式路徑，ADR-009） |
+
+## 已執行命令（皆 exit 0，除另註明）
+`make test` · `scripts/accuracy_at_scale.py` · `pip-audit`（app/research）· `bandit` · `semgrep`（4 WARNING）· `trivy image` + CycloneDX · `detect-secrets` · `scripts/container_check.sh` · `zap-baseline.py`/`zap-full-scan.py` · `scripts/backup_restore_test.py` · `scripts/load_test.py` · `node tests/e2e/flow.spec.mjs` · `research/uci_default/run.py` · `scripts/record_all_evidence.py` · `ruff check`（All checks passed）
+
+## 驗證中發現並修正的實際缺陷（14 項）
+1. `Referrer-Policy: no-referrer` 使 Chromium 送 `Origin: null` → 所有表單 CSRF 失敗（E2E 發現；ADR-005）
+2. 速率限制在 HTTP 方法檢查前計數（fuzz 發現）
+3. 日期 9999-12-31 造成 500（fuzz 發現）
+4. 新匯入資料無統計 → 分析逾時（ADR-003）
+5. 靜態檔 wildcard CORS（ZAP 發現）
+6. RLS 表不允許 COPY（ADR-002）
+7. 單月資料 Roll Rate 頁錯誤頁 → 頁內說明
+8. Vintage 季別曲線組成效應造成假性下降 → 只畫到全季成熟 MOB
+9. 異常批次篩選以點估計誤選小樣本季別 → 改 Wilson 下限、多 MOB
+10. 0 事件群組因浮點誤差被選中
+11. 研究流程以 `assert` 做敏感欄位排除檢查（`python -O` 會失效）→ 明確檢查
+12. 證據腳本 XML 解析與環境變數決定執行檔（Semgrep ERROR）→ defusedxml、移除環境變數
+13. 研究虛擬環境被打包進正式映像，帶回 pip 附帶套件的 HIGH 弱點（Trivy 發現）→ `.dockerignore`，並新增回歸檢查
+14. 預警嚴重度僅看倍數，低基準年輕批次被列 HIGH → v2 同時考量絕對差距
+
+## 剩餘缺口
+| 嚴重度 | 項目 | 責任人 | 原因 | 建議處理 |
+|---|---|---|---|---|
+| 高（正式環境） | SEC23/SEC24 正式門檻 | 銀行資安/IT/法遵 | 本機 PoC 不具條件 | 正式導入時建置 TLS/KMS/IdP/DLP/SIEM/WORM 與獨立滲透測試 |
+| 中 | Debian 上游未修補 CVE（1 CRITICAL、34 HIGH） | 專案擁有者 | 尚無上游修補 | 追蹤修補；評估 distroless 或最小化基底 |
+| 中 | 備份未加密、非排程 | 專案擁有者 | 本機無 KMS | 正式環境加密 + 異地不可變備份 |
+| 低 | A2 對年輕批次的熟成效應 | 風險分析 | 規則設計限制 | 以 MOB 對齊基準（P2）；目前由人工覆核 DISMISS |
+| 低 | UCI 模型低分段校準不佳 | 研究 | 實測發現 | 再校準後於驗證集評估（P2） |
+| — | P2 項目（LightGBM、PSI、PDF、SIEM/SSO、ECL、生成式 AI） | — | 不在本次範圍 | — |
+
+## 啟動方式
+見 [README](../README.md)「在你自己的電腦上啟動」（Docker 5 個指令）。開發環境：`make setup && make seed && make run`。
+
+No production claims; no fabricated metrics.

@@ -5,7 +5,7 @@
 | ADR-001 | 本機開發用 PostgreSQL 16 叢集僅開 unix socket（`listen_addresses=''`）；Docker Compose 另行提供 | 開發容器內 Docker 可用但測試以本機叢集較快；兩者皆實測 | 兩種部署都驗證（pytest 對本機叢集；`container_check.sh` 對 compose） |
 | ADR-002 | 匯入暫存改用批次參數化 INSERT，不用 COPY | PostgreSQL 在啟用 RLS 的表上拒絕 `COPY FROM` | 速度較慢（10k 客戶約 30 秒），換取 RLS WITH CHECK 一律生效 |
 | ADR-003 | 新增 `refresh_planner_stats()` SECURITY DEFINER 函式（固定表清單、無參數、固定 search_path），發布後呼叫 | runtime 角色依設計不能 ANALYZE；剛匯入資料無統計會使分析超過 5 秒 timeout（測試發現） | runtime 角色權限未擴大到任意 DDL/維護 |
-| ADR-004 | 預警 A1/A2 另加「事件數 ≥ 10」 | 低基準率的年輕批次（如 0.06%→0.71%、約 8 件）會大量誤報 | 比規格更嚴格；可能延後極早期訊號；參數版本化 `rules-2026.11-v1` |
+| ADR-004 | 預警 A1/A2 另加「事件數 ≥ 10」 | 低基準率的年輕批次（如 0.06%→0.71%、約 8 件）會大量誤報 | 比規格更嚴格；可能延後極早期訊號；參數版本化 `rules-2026.11-v2`（v2 調整嚴重度計算） |
 | ADR-005 | `Referrer-Policy: same-origin`（規格寫 no-referrer） | E2E 實測：`no-referrer` 使 Chromium 表單 POST 送出 `Origin: null`，Django CSRF Origin 檢查拒絕，所有表單失效 | 跨站仍不送 referrer（保留隱私目的）；同站請求可驗證 Origin |
 | ADR-006 | TOTP 種子以 Fernet（cryptography 套件）加密存 DB，金鑰在 `secrets/mfa_fernet_key` | 規格要求 seed 機密保存且不自製加密；使用成熟函式庫 | 金鑰與 DB 同機（本機 demo）；正式環境需 KMS |
 | ADR-007 | Docker 映像離線安裝：主機先 `pip download --require-hashes` 至 `wheelhouse/`，build 時 `--no-index --require-hashes` | 沙盒出站代理 TLS 重新終止，容器內 pip 無法驗證；不得停用 TLS 驗證 | 依賴下載與執行期分離，雜湊二次驗證 |

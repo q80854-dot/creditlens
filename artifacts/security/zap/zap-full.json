@@ -1,8 +1,8 @@
 {
 	"@programName": "ZAP",
 	"@version": "2.17.0",
-	"@generated": "Sat, 28 Nov 2026 13:55:45",
-	"created": "2026-11-28T13:55:45.280677036Z",
+	"@generated": "Sat, 28 Nov 2026 14:47:58",
+	"created": "2026-11-28T14:47:58.925960790Z",
 	"insights":[
 		{
 			"level": "Medium",
@@ -181,17 +181,7 @@
 					"desc": "<p>Check for differences in response based on fuzzed User Agent (eg. mobile sites, access as a Search Engine Crawler). Compares the response statuscode and the hashcode of the response body with the original response.</p>",
 					"instances":[ 
 						{
-							"id": "8",
-							"uri": "http://127.0.0.1:8000",
-							"nodeName": "http:\/\/127.0.0.1:8000",
-							"method": "GET",
-							"param": "Header User-Agent",
-							"attack": "Mozilla/4.0 (compatible; MSIE 8.0; Windows NT 6.1)",
-							"evidence": "",
-							"otherinfo": ""
-						},
-						{
-							"id": "7",
+							"id": "4",
 							"uri": "http://127.0.0.1:8000/",
 							"nodeName": "http:\/\/127.0.0.1:8000\/",
 							"method": "GET",
@@ -201,7 +191,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "4",
+							"id": "7",
 							"uri": "http://127.0.0.1:8000/login",
 							"nodeName": "http:\/\/127.0.0.1:8000\/login",
 							"method": "GET",
@@ -211,7 +201,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "5",
+							"id": "6",
 							"uri": "http://127.0.0.1:8000/robots.txt",
 							"nodeName": "http:\/\/127.0.0.1:8000\/robots.txt",
 							"method": "GET",
@@ -221,10 +211,20 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "6",
+							"id": "8",
 							"uri": "http://127.0.0.1:8000/sitemap.xml",
 							"nodeName": "http:\/\/127.0.0.1:8000\/sitemap.xml",
 							"method": "GET",
+							"param": "Header User-Agent",
+							"attack": "Mozilla/4.0 (compatible; MSIE 8.0; Windows NT 6.1)",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "5",
+							"uri": "http://127.0.0.1:8000/login",
+							"nodeName": "http:\/\/127.0.0.1:8000\/login ()(csrfmiddlewaretoken,password,username)",
+							"method": "POST",
 							"param": "Header User-Agent",
 							"attack": "Mozilla/4.0 (compatible; MSIE 8.0; Windows NT 6.1)",
 							"evidence": "",
@@ -238,7 +238,7 @@
 					"reference": "<p>https://owasp.org/www-project-web-security-testing-guide/</p>",
 					"cweid": "0",
 					"wascid": "0",
-					"sourceid": "1151"
+					"sourceid": "1142"
 				}
 			]
 		}

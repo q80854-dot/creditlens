@@ -40,7 +40,8 @@ def p95(xs):
 def login(username, password):
     c = http_client.Client()
     st, h, _ = c.post("/login", {"username": username, "password": password})
-    assert h.get("Location") == "/workspaces", (st, h.get("Location"))
+    if h.get("Location") != "/workspaces":
+        raise RuntimeError(f"login failed: {st}")
     c.select_ws()
     return c
 
@@ -66,7 +67,8 @@ def main():
             t = time.monotonic()
             st, _, _ = c.req("GET", page)
             xs.append((time.monotonic() - t) * 1000)
-            assert st == 200, (page, st)
+            if st != 200:
+                raise RuntimeError(f"{page} -> {st}")
         lat[page] = {"p50_ms": round(statistics.median(xs), 1), "p95_ms": p95(xs)}
     res["single_user_warm"] = lat
     # 2) 5 concurrent analysts
@@ -105,8 +107,8 @@ def main():
     try:
         import resource
         res["harness_maxrss_mib"] = round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1)
-    except Exception:  # noqa: BLE001
-        pass
+    except (ImportError, OSError):
+        res["harness_maxrss_mib"] = None
     gate = (res["concurrent_5_users"]["p95_ms"] < 5000 and not errs and res["read_rate_limit"]["first_429_at"] == 61
             and res["brute_force"]["correct_password_during_block"] == 429 and max(v["p95_ms"] for v in lat.values()) < 3000)
     res["status"] = "PASS" if gate else "FAIL"

@@ -8,48 +8,48 @@
  },
  "single_user_warm": {
   "/portfolio": {
-   "p50_ms": 157.7,
-   "p95_ms": 162.5
+   "p50_ms": 661.3,
+   "p95_ms": 694.1
   },
   "/analytics/vintage": {
-   "p50_ms": 351.5,
-   "p95_ms": 454.8
+   "p50_ms": 688.1,
+   "p95_ms": 778.2
   },
   "/analytics/roll-rate": {
-   "p50_ms": 97.6,
-   "p95_ms": 108.1
+   "p50_ms": 327.8,
+   "p95_ms": 490.8
   },
   "/analytics/segments?dimension=income_band": {
-   "p50_ms": 92.7,
-   "p95_ms": 96.7
+   "p50_ms": 157.2,
+   "p95_ms": 165.6
   },
   "/analytics/stress?income_shock=20&rate_shock=200": {
-   "p50_ms": 151.2,
-   "p95_ms": 161.4
+   "p50_ms": 110.3,
+   "p95_ms": 136.0
   },
   "/api/v1/portfolio": {
-   "p50_ms": 168.0,
-   "p95_ms": 175.7
+   "p50_ms": 143.8,
+   "p95_ms": 148.7
   },
   "/alerts": {
-   "p50_ms": 24.1,
-   "p95_ms": 27.0
+   "p50_ms": 21.7,
+   "p95_ms": 22.7
   }
  },
  "concurrent_5_users": {
   "requests": 40,
-  "p50_ms": 196.2,
-  "p95_ms": 455.9,
-  "max_ms": 532.6,
+  "p50_ms": 944.7,
+  "p95_ms": 1967.1,
+  "max_ms": 2237.0,
   "non_200": [],
-  "wall_s": 2.6
+  "wall_s": 10.5
  },
  "read_rate_limit": {
   "sent": 75,
   "ok_200": 60,
   "limited_429": 15,
   "first_429_at": 61,
-  "retry_after": "59",
+  "retry_after": "60",
   "other": []
  },
  "brute_force": {
@@ -59,6 +59,6 @@
   "correct_password_during_block": 429,
   "first_429_at": 6
  },
- "harness_maxrss_mib": 227.9,
+ "harness_maxrss_mib": 225.7,
  "status": "PASS"
 }

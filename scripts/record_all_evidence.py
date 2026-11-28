@@ -7,7 +7,9 @@ import json
 import os
 import subprocess  # nosec B404 - local manage.py / git only
 import sys
-import xml.etree.ElementTree as ET  # nosec B405 - parsing our own JUnit file
+import shutil
+
+from defusedxml import ElementTree as ET  # hardened XML parser (entity expansion / XXE safe)
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -40,7 +42,7 @@ def main():
     r = junit()
     tools = {}
     for cmd, key in [(["/home/user/creditlens/.venv/bin/pip-audit", "--version"], "pip-audit"), (["/home/user/creditlens/.venv/bin/bandit", "--version"], "bandit"),
-                     (["/opt/tools/semgrep/bin/semgrep", "--version"], "semgrep"), (["/tmp/claude-0/trivy/trivy", "--version"], "trivy")]:
+                     (["/opt/tools/semgrep/bin/semgrep", "--version"], "semgrep"), ([shutil.which("trivy") or "/opt/tools/trivy/trivy", "--version"], "trivy")]:
         try:
             tools[key] = subprocess.run(cmd, capture_output=True, text=True, timeout=30).stdout.splitlines()[0].strip()  # nosec
         except Exception:  # noqa: BLE001

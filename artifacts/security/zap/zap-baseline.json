@@ -1,8 +1,8 @@
 {
 	"@programName": "ZAP",
 	"@version": "2.17.0",
-	"@generated": "Sat, 28 Nov 2026 13:53:35",
-	"created": "2026-11-28T13:53:35.339686448Z",
+	"@generated": "Sat, 28 Nov 2026 14:45:49",
+	"created": "2026-11-28T14:45:49.755345611Z",
 	"insights":[
 		{
 			"level": "Low",
@@ -18,7 +18,7 @@
 			"site": "",
 			"key": "insight.log.warn",
 			"description": "ZAP warnings logged - see the zap.log file for details",
-			"statistic": "7"
+			"statistic": "5"
 		},
 		{
 			"level": "Info",
@@ -26,7 +26,7 @@
 			"site": "",
 			"key": "insight.network.failure",
 			"description": "Percentage of network failures",
-			"statistic": "47"
+			"statistic": "41"
 		},
 		{
 			"level": "Info",
@@ -91,14 +91,6 @@
 			"key": "insight.endpoint.total",
 			"description": "Count of total endpoints",
 			"statistic": "7"
-		},
-		{
-			"level": "Info",
-			"reason": "Informational",
-			"site": "http://127.0.0.1:8000",
-			"key": "insight.response.slow",
-			"description": "Percentage of slow responses",
-			"statistic": "11"
 		}
 	],
 	"site":[ 
@@ -119,7 +111,7 @@
 					"desc": "<p>The given request has been identified as an authentication request. The 'Other Info' field contains a set of key=value lines which identify any relevant fields. If the request is in a context which has an Authentication Method set to \"Auto-Detect\" then this rule will change the authentication to match the request identified.</p>",
 					"instances":[ 
 						{
-							"id": "4",
+							"id": "3",
 							"uri": "http://127.0.0.1:8000/login",
 							"nodeName": "http:\/\/127.0.0.1:8000\/login ()(csrfmiddlewaretoken,password,username)",
 							"method": "POST",
@@ -149,7 +141,7 @@
 					"desc": "<p>The given response has been identified as containing a session management token. The 'Other Info' field contains a set of header tokens that can be used in the Header Based Session Management Method. If the request is in a context which has a Session Management Method set to \"Auto-Detect\" then this rule will change the session management to use the tokens identified.</p>",
 					"instances":[ 
 						{
-							"id": "1",
+							"id": "0",
 							"uri": "http://127.0.0.1:8000/",
 							"nodeName": "http:\/\/127.0.0.1:8000\/",
 							"method": "GET",
@@ -159,27 +151,7 @@
 							"otherinfo": "cookie:csrftoken"
 						},
 						{
-							"id": "3",
-							"uri": "http://127.0.0.1:8000/login",
-							"nodeName": "http:\/\/127.0.0.1:8000\/login",
-							"method": "GET",
-							"param": "csrftoken",
-							"attack": "",
-							"evidence": "csrftoken",
-							"otherinfo": "cookie:csrftoken"
-						},
-						{
-							"id": "5",
-							"uri": "http://127.0.0.1:8000/login",
-							"nodeName": "http:\/\/127.0.0.1:8000\/login ()(csrfmiddlewaretoken,password,username)",
-							"method": "POST",
-							"param": "csrftoken",
-							"attack": "",
-							"evidence": "csrftoken",
-							"otherinfo": "cookie:csrftoken"
-						},
-						{
-							"id": "2",
+							"id": "4",
 							"uri": "http://127.0.0.1:8000/login",
 							"nodeName": "http:\/\/127.0.0.1:8000\/login ()(csrfmiddlewaretoken,password,username)",
 							"method": "POST",
@@ -189,7 +161,7 @@
 							"otherinfo": "cookie:csrftoken"
 						}
 					],
-					"count": "4",
+					"count": "2",
 					"systemic": false,
 					"solution": "<p>This is an informational alert rather than a vulnerability and so there is nothing to fix.</p>",
 					"otherinfo": "<p>cookie:csrftoken</p>",

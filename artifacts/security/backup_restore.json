@@ -1,12 +1,12 @@
 {
- "executed_at": "2026-11-28T13:32:55+00:00",
+ "executed_at": "2026-11-28T14:52:17+00:00",
  "source_db": "creditlens",
  "encrypted": false,
  "limitations": "synthetic data only; dump not encrypted (no approved KMS/volume encryption in local demo); manual reproducible command, not a scheduled daily job",
  "status": "PASS",
- "backup_file": "creditlens-20261128T133255Z.dump",
- "backup_bytes": 5120917,
- "sha256": "c831d67a417ffb03aad43b8200b1a25f63cf389f01e7bfbeacf769b9c7fd84eb",
+ "backup_file": "creditlens-20261128T145217Z.dump",
+ "backup_bytes": 5116898,
+ "sha256": "061842e76f9fede3ff1faa9b01ae51dae068ab93112f907031aeb521b51940e7",
  "restore_rc": 0,
  "restore_err_tail": "",
  "row_counts_match": true,
@@ -15,7 +15,7 @@
  "forced_rls_tables_restored": 13,
  "audit_chain": {
   "ok": true,
-  "checked": 22,
+  "checked": 7,
   "broken_at": null
  },
  "corrupt_backup_detected": true,
@@ -28,14 +28,14 @@
   "loan": 13200,
   "monthly_snapshot": 130377,
   "customer_monthly_snapshot": 117356,
-  "metric_run": 2,
-  "alert": 27,
+  "metric_run": 0,
+  "alert": 0,
   "report": 0,
-  "audit_event": 22,
+  "audit_event": 7,
   "security_evidence": 0
  },
- "backup_seconds": 1.02,
- "restore_and_verify_seconds": 2.29,
- "measured_rto_seconds": 2.29,
+ "backup_seconds": 0.98,
+ "restore_and_verify_seconds": 2.21,
+ "measured_rto_seconds": 2.21,
  "rpo_note": "point-in-time = backup start; demo target RPO<=24h/RTO<=2h (goal, not SLA)"
 }

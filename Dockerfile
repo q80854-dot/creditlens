@@ -14,6 +14,8 @@ RUN python -m venv /opt/venv \
     else /opt/venv/bin/pip install --require-hashes --no-deps -r requirements.lock; fi
 COPY . .
 # collectstatic needs importable settings: use throwaway build-only secrets that never reach the runtime image
+# wheels were only needed for the venv above; keep them out of the runtime image
+RUN find /app/wheelhouse -name '*.whl' -delete
 RUN CREDITLENS_SECRETS_DIR=/tmp/build-secrets python scripts/init_secrets.py >/dev/null \
  && CREDITLENS_SECRETS_DIR=/tmp/build-secrets /opt/venv/bin/python manage.py collectstatic --noinput -v0 \
  && rm -rf /tmp/build-secrets

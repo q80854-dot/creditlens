@@ -1,6 +1,12 @@
 .git
 !wheelhouse
 .venv
+.venv-*
+.venv*
+research/results/*.tmp
+.pytest_cache
+.ruff_cache
+.coverage
 secrets
 data
 backups

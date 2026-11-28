@@ -13,14 +13,25 @@ from apps.datasets.synthetic import add_months
 from .models import Alert
 
 RULESET = {
-    "version": "rules-2026.11-v1",
+    "version": "rules-2026.11-v2",
     "effective_from": "2026-11-01",
     "note": "示範參數，非任何銀行之政策或門檻",
+    "severity": "A1/A2：差距 ≥5pp，或（倍數 ≥2 且差距 ≥2pp）→ HIGH；差距 <1pp → LOW；其餘 MEDIUM（v2：避免低基準率時僅因倍數高而誇大）",
     "A1": {"desc": "30+ DPD 件數比率較前月增加 ≥ 2 個百分點且 n ≥ 100（另需事件數 ≥ 10，見 ADR-004）", "pp": Decimal("2"), "min_n": 100, "min_events": 10},
     "A2": {"desc": "30+ DPD 件數比率 ≥ 固定前 3 月平均之 1.5 倍（基準 > 0、n ≥ 100、事件數 ≥ 10，見 ADR-004）", "ratio": Decimal("1.5"), "min_n": 100, "baseline_months": 3, "min_events": 10},
     "A3": {"desc": "缺月率或收入缺漏率 > 5%（資料品質警示）", "rate": Decimal("0.05"), "min_den": 100},
     "A4": {"desc": "逾期遷徙惡化比例（往更差狀態移動 / 已知遷移）> 6%", "rate": Decimal("0.06"), "min_n": 100},
 }
+
+
+def severity(diff_pp, relative=None):
+    """Combine absolute (pp) and relative change so tiny base rates are not over-ranked by ratio alone."""
+    d = float(diff_pp)
+    if d >= 5 or (relative is not None and float(relative) >= 2 and d >= 2):
+        return "HIGH"
+    if d < 1:
+        return "LOW"
+    return "MEDIUM"
 
 
 def _f(v):
@@ -63,7 +74,7 @@ def evaluate(ctx, actor):
                 pr = E.ratio(prev[key][1], prev[key][0])
                 diff = (rate - pr) * 100
                 if diff >= a1["pp"]:
-                    findings.append(("A1", gk, m, "HIGH" if diff >= 5 else "MEDIUM", {
+                    findings.append(("A1", gk, m, severity(diff), {
                         "n": n, "events": ev, "observed_rate": _f(rate), "baseline_rate": _f(pr), "baseline_n": prev[key][0],
                         "diff_pp": _f(diff), "ci95": E.wilson(ev, n), "baseline_month": str(months[idx - 1])}))
             if len(base_months) == a2["baseline_months"] and n >= a2["min_n"] and ev >= a2["min_events"]:
@@ -71,7 +82,7 @@ def evaluate(ctx, actor):
                 if all(x is not None for x in bl):
                     base = sum(bl) / len(bl)
                     if base > 0 and rate / base >= a2["ratio"]:
-                        findings.append(("A2", gk, m, "HIGH" if rate / base >= 2 else "MEDIUM", {
+                        findings.append(("A2", gk, m, severity((rate - base) * 100, rate / base), {
                             "n": n, "events": ev, "observed_rate": _f(rate), "baseline_rate": _f(base),
                             "relative": _f(rate / base), "diff_pp": _f((rate - base) * 100), "ci95": E.wilson(ev, n),
                             "baseline_months": [str(b) for b in base_months]}))
