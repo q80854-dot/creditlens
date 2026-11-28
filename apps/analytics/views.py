@@ -85,6 +85,9 @@ def roll_rate_view(request):
     if ctx is None:
         return empty(request, "Roll Rate")
     q = _q(request, "product", "obs_month")
+    if len(ctx.months) < 2:
+        return render(request, "analytics/roll_rate.html", base_ctx(request, ctx, res=None, params={},
+                      notice="此資料版本僅有一個月份，沒有下一期資料，無法計算遷移（不可將缺漏視為結清）。"))
     res, params = E.roll_rate(ctx, q["obs_month"], q["product"] or "ALL")
     _audit_query(request, "roll_rate", params)
     return render(request, "analytics/roll_rate.html", base_ctx(request, ctx, res=res, params=params,

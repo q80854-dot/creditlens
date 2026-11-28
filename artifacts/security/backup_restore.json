@@ -1,0 +1,41 @@
+{
+ "executed_at": "2026-11-28T13:32:55+00:00",
+ "source_db": "creditlens",
+ "encrypted": false,
+ "limitations": "synthetic data only; dump not encrypted (no approved KMS/volume encryption in local demo); manual reproducible command, not a scheduled daily job",
+ "status": "PASS",
+ "backup_file": "creditlens-20261128T133255Z.dump",
+ "backup_bytes": 5120917,
+ "sha256": "c831d67a417ffb03aad43b8200b1a25f63cf389f01e7bfbeacf769b9c7fd84eb",
+ "restore_rc": 0,
+ "restore_err_tail": "",
+ "row_counts_match": true,
+ "metrics_match": true,
+ "schema_match": true,
+ "forced_rls_tables_restored": 13,
+ "audit_chain": {
+  "ok": true,
+  "checked": 22,
+  "broken_at": null
+ },
+ "corrupt_backup_detected": true,
+ "row_counts": {
+  "workspace": 2,
+  "membership": 4,
+  "account_user": 5,
+  "dataset": 2,
+  "customer": 11000,
+  "loan": 13200,
+  "monthly_snapshot": 130377,
+  "customer_monthly_snapshot": 117356,
+  "metric_run": 2,
+  "alert": 27,
+  "report": 0,
+  "audit_event": 22,
+  "security_evidence": 0
+ },
+ "backup_seconds": 1.02,
+ "restore_and_verify_seconds": 2.29,
+ "measured_rto_seconds": 2.29,
+ "rpo_note": "point-in-time = backup start; demo target RPO<=24h/RTO<=2h (goal, not SLA)"
+}

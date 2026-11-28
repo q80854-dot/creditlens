@@ -54,8 +54,8 @@ STAY = {1: 0.15, 2: 0.15, 3: 0.12, 4: 0.10, 5: 0.10, 6: 0.10}
 
 
 def generate(out_dir: Path, n_customers=10_000, extra_loans=2_000, seed=42, first=date(2025, 5, 31), n_months=18,
-             anomaly=True, feed_gap=True):
-    rnd = random.Random(seed)
+             anomaly=True, feed_gap=True, missing_rate=0.006, dpd_missing_rate=0.002, income_missing_rate=0.035):
+    rnd = random.Random(seed)  # nosec B311 - reproducible synthetic data, never used for security
     months = [add_months(first, i) for i in range(n_months)]
     as_of = months[-1]
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -64,7 +64,7 @@ def generate(out_dir: Path, n_customers=10_000, extra_loans=2_000, seed=42, firs
     for i in range(1, n_customers + 1):
         inc = max(22_000.0, rnd.lognormvariate(math.log(52_000), 0.45))
         u = rnd.random()
-        income = None if u < 0.035 else (0.0 if u < 0.038 else round(inc, -2))
+        income = None if u < income_missing_rate else (0.0 if u < income_missing_rate + 0.003 else round(inc, -2))
         customers.append({
             "key": f"SYN-C{i:06d}", "income": income, "risk": rnd.lognormvariate(0, 0.5),
             "ext_debt": rnd.choice([0, 0, 0, rnd.uniform(20_000, 300_000)]),
@@ -180,11 +180,11 @@ def generate(out_dir: Path, n_customers=10_000, extra_loans=2_000, seed=42, firs
             else:
                 dpd, paid, due = 180 + rnd.randint(0, 20), 0.0, 0.0
                 terminal_written = True
-            if rnd.random() < 0.002:
+            if rnd.random() < dpd_missing_rate:
                 dpd_out = ""
             else:
                 dpd_out = str(dpd)
-            missing = rnd.random() < 0.006 or (feed_gap and ln["product"] == "MORTGAGE" and m == date(2026, 9, 30) and rnd.random() < 0.07)
+            missing = rnd.random() < missing_rate or (feed_gap and ln["product"] == "MORTGAGE" and m == date(2026, 9, 30) and rnd.random() < 0.07)
             fdd = add_months(ln["orig_me"], 1).replace(day=min(ln["orig"].day, 28)) if ln["product"] != "CREDIT_CARD" else None
             if not missing or terminal_written:
                 snaps.append([ln["key"], m.isoformat(), d2(bal), "" if rem is None else str(rem),

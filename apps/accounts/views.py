@@ -314,7 +314,7 @@ def admin_reset_mfa(request, user_id):
     codes = services.generate_recovery_codes(target)
     target.revoke_sessions()
     audit.record("account.mfa_reset", actor=request.user, resource_type="user", resource_id=str(target.pk), meta={"reason_given": True})
-    return render(request, "accounts/admin_created.html", {"new_user": target, "password": None, "secret": secret,
+    return render(request, "accounts/admin_created.html", {"new_user": target, "password": None, "secret": secret,  # nosec B105 - template flag, not a credential
                                                            "uri": services.provisioning_uri(target, secret), "codes": codes})
 
 

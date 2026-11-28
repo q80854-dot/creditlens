@@ -1,0 +1,70 @@
+{
+ "customers": 50000,
+ "env": {
+  "python": "3.13.18",
+  "os": "Linux-6.18.44-fc-v880-x86_64-with-glibc2.39",
+  "cpus": 4,
+  "postgres": "16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)"
+ },
+ "generate_s": 13.0,
+ "file_rows": {
+  "customers": 50000,
+  "loans": 60000,
+  "monthly_snapshots": 596080,
+  "customer_monthly_snapshots": 536839
+ },
+ "file_mib": {
+  "customers": 2.3,
+  "loans": 4.9,
+  "monthly_snapshots": 48.5,
+  "customer_monthly_snapshots": 30.4
+ },
+ "import_publish_s": 165.5,
+ "crosscheck": {
+  "checks": 5209,
+  "mismatches": 0,
+  "examples": []
+ },
+ "latency_warm_15runs": {
+  "portfolio_monthly": {
+   "p50_ms": 404.1,
+   "p95_ms": 500.4,
+   "max_ms": 560.2
+  },
+  "dpd_by_product": {
+   "p50_ms": 83.8,
+   "p95_ms": 109.0,
+   "max_ms": 120.8
+  },
+  "vintage_by_cohort": {
+   "p50_ms": 1891.8,
+   "p95_ms": 2350.5,
+   "max_ms": 2599.3
+  },
+  "roll_rate": {
+   "p50_ms": 106.2,
+   "p95_ms": 124.0,
+   "max_ms": 136.9
+  },
+  "group_event_rate": {
+   "p50_ms": 201.5,
+   "p95_ms": 226.3,
+   "max_ms": 234.6
+  },
+  "data_quality": {
+   "p50_ms": 1364.5,
+   "p95_ms": 1606.4,
+   "max_ms": 1912.7
+  },
+  "dbr_stress": {
+   "p50_ms": 518.9,
+   "p95_ms": 541.5,
+   "max_ms": 546.2
+  },
+  "ltv_utilization": {
+   "p50_ms": 161.6,
+   "p95_ms": 172.1,
+   "max_ms": 179.7
+  }
+ }
+}

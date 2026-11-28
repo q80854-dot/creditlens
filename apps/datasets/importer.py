@@ -304,16 +304,24 @@ def publish(job: ImportJob, actor) -> Dataset:
                 row_count=job.received_rows, row_counts=dict(job.file_rows), file_hashes=dict(job.file_hashes),
                 source_declaration="使用者聲明：合成資料，不含真實個資（SYNTHETIC）")
             for target, (src, cols) in PUBLISH.items():
-                cur.execute(  # nosec B608 - fixed identifiers only
-                    f"INSERT INTO {target} (workspace_id, dataset_id, created_at, {cols}) "
-                    f"SELECT workspace_id, %s, now(), {cols} FROM {src} WHERE job_id = %s", [ds.id, job.id])
+                # identifiers come only from the fixed PUBLISH dict above; values are bound parameters
+                sql = (f"INSERT INTO {target} (workspace_id, dataset_id, created_at, {cols}) "  # nosec B608
+                       f"SELECT workspace_id, %s, now(), {cols} FROM {src} WHERE job_id = %s")  # nosec B608
+                cur.execute(sql, [ds.id, job.id])
             _purge_staging(job.id)
             job.status, job.dataset, job.input_hash, job.ended_at = "PUBLISHED", ds, combined, timezone.now()
             job.accepted_rows = job.received_rows
             job.save()
             audit.record("dataset.published", actor=actor, workspace_id=job.workspace_id, resource_type="dataset",
                          resource_id=str(ds.id), meta={"version": version, "rows": job.received_rows, "as_of": str(as_of)})
+            transaction.on_commit(refresh_stats)
             return ds
+
+
+def refresh_stats():
+    """Planner statistics for freshly published rows (fixed-table SECURITY DEFINER function, see core/0002)."""
+    with connection.cursor() as cur:
+        cur.execute("SELECT refresh_planner_stats()")
 
 
 def import_directory(workspace_id, name, paths: dict, actor, seed=None) -> Dataset:

@@ -1,0 +1,11 @@
+.git
+!wheelhouse
+.venv
+secrets
+data
+backups
+staticfiles
+artifacts
+**/__pycache__
+.env
+.env.*
