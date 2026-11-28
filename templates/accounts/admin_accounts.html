@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% block title %}帳號管理{% endblock %}{% block content %}
+<h1>帳號與權限管理</h1><p class="lead">System Admin 僅管理帳號、授權與工作區；不具任何業務資料存取權，且不可修改自己的權限或刪除稽核紀錄。每項異動需填寫理由並記錄稽核。</p>
+<div class="scroll"><table><caption>帳號清單</caption><thead><tr><th>帳號</th><th>類型</th><th>工作區角色</th><th>狀態</th><th>MFA</th><th class="sensitive-action">操作</th></tr></thead><tbody>
+{% for u in users %}<tr><td>{{ u.username }}<br><span class="note">{{ u.pk|stringformat:"s"|slice:":8" }}…</span></td>
+<td>{% if u.is_system_admin %}SYSTEM_ADMIN{% else %}成員{% endif %}</td>
+<td>{% for m in u.memberships.all %}{% if m.active %}{{ m.workspace.name }}：{{ m.role }}<br>{% endif %}{% empty %}—{% endfor %}</td>
+<td>{% if u.is_active %}<span class="badge b-pass">啟用</span>{% else %}<span class="badge b-fail">停用</span>{% endif %}</td>
+<td>{% if u.mfa_enrolled %}<span class="badge b-pass">已啟用</span>{% else %}<span class="badge b-notrun">未啟用</span>{% endif %}</td>
+<td class="sensitive-action">{% if u.pk != user.pk %}
+<form method="post" action="/admin/accounts/{{ u.pk }}/active" class="row">{% csrf_token %}<input type="hidden" name="active" value="{% if u.is_active %}0{% else %}1{% endif %}">
+<input name="reason" placeholder="理由" maxlength="200" required aria-label="異動理由"><button type="submit" class="secondary">{% if u.is_active %}停用{% else %}啟用{% endif %}</button></form>
+{% if not u.is_system_admin %}<form method="post" action="/admin/accounts/{{ u.pk }}/membership" class="row">{% csrf_token %}
+<select name="workspace" aria-label="工作區">{% for w in workspaces %}<option value="{{ w.pk }}">{{ w.name }}</option>{% endfor %}</select>
+<select name="role" aria-label="角色"><option value="ANALYST">Analyst</option><option value="RISK_REVIEWER">Risk Reviewer</option><option value="SECURITY_AUDITOR">Security Auditor</option><option value="REMOVE">停用成員資格</option></select>
+<input name="reason" placeholder="理由" maxlength="200" required aria-label="異動理由"><button type="submit" class="secondary">設定角色</button></form>{% endif %}
+<form method="post" action="/admin/accounts/{{ u.pk }}/mfa-reset" class="row">{% csrf_token %}<input name="reason" placeholder="理由" maxlength="200" required aria-label="異動理由"><button type="submit" class="secondary">重設 MFA</button></form>
+{% else %}<span class="note">不可修改自己</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+<p class="mobile-note note">手機版不提供帳號管理操作。</p>
+<div class="grid2 sensitive-action"><div class="card"><h2>建立帳號</h2><form method="post" action="/admin/accounts/create">{% csrf_token %}
+{% for f in create_form %}<p><label for="{{ f.id_for_label }}">{{ f.label }}{{ f }}</label></p>{% endfor %}<button type="submit">建立（一次性密碼）</button></form></div>
+<div class="card"><h2>建立工作區</h2><form method="post" action="/admin/workspaces/create">{% csrf_token %}
+{% for f in workspace_form %}<p><label for="{{ f.id_for_label }}">{{ f.label }}{{ f }}</label></p>{% endfor %}<button type="submit">建立</button></form>
+<p class="note">Django admin 已停用；本介面為最小管理功能。</p></div></div>{% endblock %}

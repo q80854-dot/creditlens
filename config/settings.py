@@ -167,7 +167,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # Upload limits (spec 4.3). Uploads always go to a temp file in an isolated, non-web dir.
 STAGING_DIR = Path(os.environ.get("CREDITLENS_STAGING_DIR", BASE_DIR / "data" / "staging"))
 FILE_UPLOAD_TEMP_DIR = str(STAGING_DIR)
-FILE_UPLOAD_HANDLERS = ["django.core.files.uploadhandler.TemporaryFileUploadHandler"]
+FILE_UPLOAD_HANDLERS = ["apps.datasets.uploads.LimitedTemporaryFileUploadHandler"]
 FILE_UPLOAD_PERMISSIONS = 0o600
 FILE_UPLOAD_MAX_MEMORY_SIZE = 0
 DATA_UPLOAD_MAX_MEMORY_SIZE = 64 * 1024  # non-file form bodies
@@ -187,6 +187,7 @@ RATE_LIMITS = {
     "login_account": (5, 300),
     "login_source": (20, 300),
     "admin_write": (30, 3600),
+    "report_create": (10, 3600),
 }
 MIN_GROUP_SIZE = 30
 

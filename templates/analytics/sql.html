@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% load fmt %}{% block title %}SQL 工作台{% endblock %}{% block content %}
+<h1>SQL 工作台（核准模板）</h1><p class="lead">僅能執行經審核的唯讀聚合模板；參數由固定清單選擇並以綁定參數傳入。不支援任意 SQL、多語句、DDL/DML、外部連線或檔案存取。執行角色僅能讀取 analytics 檢視，逾時 5 秒、最多 1,000 列，並強制工作區（RLS）、資料版本、as_of 與最小樣本抑制。</p>
+{% include "partials/dsmeta.html" %}
+<form class="filters" method="post">{% csrf_token %}
+<label for="w_t">模板<select id="w_t" name="template">{% for t in templates %}<option value="{{ t.name }}" {% if selected == t.name %}selected{% endif %}>{{ t.title }}</option>{% endfor %}</select></label>
+<label for="w_asof">as_of<select id="w_asof" name="as_of">{% for m in months reversed %}<option value="{{ m|date:'Y-m-d' }}">{{ m|ym }}</option>{% endfor %}</select></label>
+<label for="w_obs">觀察月 t（Roll Rate）<select id="w_obs" name="obs_month">{% for m in obs_months reversed %}<option value="{{ m|date:'Y-m-d' }}">{{ m|ym }}</option>{% endfor %}</select></label>
+<label for="w_p">產品<select id="w_p" name="product">{% for k, v in products %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+<label for="w_d">分群維度<select id="w_d" name="dimension">{% for k, v in dimensions %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+<label for="w_i">收入衝擊<select id="w_i" name="income_shock">{% for s in income_shocks %}<option value="{{ s }}">-{{ s }}%</option>{% endfor %}</select></label>
+<label for="w_r">利率情境<select id="w_r" name="rate_shock">{% for s in rate_shocks %}<option value="{{ s }}">+{{ s }} bps</option>{% endfor %}</select></label>
+<button type="submit">執行</button></form>
+<p class="note">表單會送出全部欄位；伺服器只採用所選模板宣告的參數並逐一以固定清單驗證；非清單值一律拒絕。</p>
+<div class="scroll"><table><thead><tr><th>模板</th><th>參數</th><th>說明</th></tr></thead><tbody>{% for t in templates %}<tr><td>{{ t.title }}<br><code>{{ t.name }}</code></td><td>{{ t.params|join:", " }}</td><td>{{ t.description }}</td></tr>{% endfor %}</tbody></table></div>
+{% if result %}<h2>結果：{{ result.name }}</h2>
+<dl class="meta card"><dt>metric_run</dt><dd><code>{{ result.run.pk }}</code></dd><dt>result_hash</dt><dd><code>{{ result.hash }}</code></dd><dt>列數</dt><dd>{{ result.rows|length }}</dd>
+<dt>綁定參數</dt><dd>{% for k, v in result.bound.items %}<code>{{ k }}={{ v }}</code> {% endfor %}</dd></dl>
+<div class="scroll"><table><thead><tr>{% for c in result.cols %}<th>{{ c }}</th>{% endfor %}</tr></thead><tbody>{% for r in result.rows %}<tr>{% for c in result.cols %}<td class="n">{{ r|get:c|default_if_none:"N/A" }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+<h2>唯讀 SQL（已核准、參數化）</h2><pre>{{ result.sql }}</pre>{% endif %}{% endblock %}

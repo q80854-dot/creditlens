@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block title %}錯誤 {{ status }}{% endblock %}{% block content %}
+<div class="card"><h1>{% if status == 403 %}沒有權限{% elif status == 404 %}找不到資源{% elif status == 429 %}請求過於頻繁{% else %}無法完成請求{% endif %}（{{ status }}）</h1>
+<p>{{ message }}</p><p class="note">錯誤代碼：{{ code }} · request_id：{{ request_id }}</p>
+<p><a href="/workspaces">返回工作區</a></p></div>{% endblock %}

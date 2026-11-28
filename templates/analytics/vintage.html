@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% load fmt %}{% block title %}Vintage{% endblock %}{% block content %}
+<h1>Vintage 分析（M08）</h1><p class="lead">撥款月 × MOB（月末年月差，撥款月 = M0）。<strong>累計</strong>：曾 30+ DPD 或轉銷之帳戶 / 自 M0 起狀態連續可確認之 cohort 帳戶（缺月或 DPD 缺漏者計入「未知」，不視為正常）；<strong>當期</strong>：該 MOB 月末 OPEN 且 30+ / DPD 已知之 OPEN 帳戶。未成熟格留白；樣本 &lt; 30 以斜線標示抑制。觀察期開始前撥款之左截斷帳戶不納入。</p>
+{% include "partials/dsmeta.html" %}
+<form class="filters" method="get"><label for="f_product">產品<select id="f_product" name="product">{% for k, v in products %}<option value="{{ k }}" {% if params.product == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+<label for="f_mode">口徑<select id="f_mode" name="mode"><option value="cumulative" {% if mode == 'cumulative' %}selected{% endif %}>累計曾 30+ 事件率</option><option value="current" {% if mode == 'current' %}selected{% endif %}>當月 30+ DPD 比率</option></select></label>
+<label for="f_asof">as_of<select id="f_asof" name="as_of">{% for m in months reversed %}<option value="{{ m|date:'Y-m-d' }}" {% if params.as_of == m %}selected{% endif %}>{{ m|ym }}</option>{% endfor %}</select></label><button type="submit">套用</button></form>
+<div class="scroll card"><table class="heat"><caption>{% if mode == 'cumulative' %}累計曾 30+（分母：狀態可確認帳戶）{% else %}當期 30+ DPD 比率（分母：DPD 已知 OPEN）{% endif %}</caption>
+<thead><tr><th>撥款月</th><th class="n">cohort 戶數</th>{% for m in mobs %}<th class="n">M{{ m }}</th>{% endfor %}</tr></thead><tbody>
+{% for row in table %}<tr><th scope="row">{{ row.cohort|ym }}</th><td class="n">{{ row.size|num }}</td>{% for c in row.cells %}{% if c is None %}<td class="c"></td>{% elif c.suppressed %}<td class="c heat-sup" title="樣本不足">—</td>{% else %}<td class="c {{ c.rate|heat }}" title="分母 {{ c.n }}；未知 {{ c.unknown }}">{{ c.rate|pct:1 }}</td>{% endif %}{% endfor %}</tr>{% endfor %}
+</tbody></table></div>
+<p class="note">游標停留可見分母與「狀態未知」帳戶數。原本逾期後恢復者不會降低累計值；已知結清與未知分開計算。這是描述性統計，非因果推論。</p>{% endblock %}

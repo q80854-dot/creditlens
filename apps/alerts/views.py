@@ -1,0 +1,61 @@
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.views.decorators.http import require_GET, require_POST
+
+from apps.accounts.authz import BUSINESS_ROLES, REVIEWER, workspace_view
+from apps.analytics.views import empty
+from apps.audit import service as audit
+from apps.core.errors import AppError
+from apps.datasets.context import current_dataset
+
+from . import rules
+from .models import STATUSES, TRANSITIONS, Alert
+
+
+@workspace_view(roles=BUSINESS_ROLES)
+@require_GET
+def alerts_view(request):
+    ctx = current_dataset(request, required=False)
+    if ctx is None:
+        return empty(request, "早期預警")
+    status = request.GET.get("status")
+    qs = Alert.objects.filter(workspace_id=request.workspace.pk, dataset=ctx.dataset).order_by("-observation_month", "rule_id", "group_key")
+    if status in dict(STATUSES):
+        qs = qs.filter(status=status)
+    return render(request, "alerts/alerts.html", {"alerts": qs[:200], "ds": ctx.dataset, "ruleset": rules.RULESET,
+                                                  "statuses": STATUSES, "status": status, "msg": request.session.pop("alert_msg", None)})
+
+
+@workspace_view(roles=BUSINESS_ROLES)
+@require_POST
+def alerts_run(request):
+    ctx = current_dataset(request)
+    run, found, created = rules.evaluate(ctx, request.user)
+    request.session["alert_msg"] = f"規則 {rules.RULESET['version']} 評估完成：符合條件 {found} 項，新增 {created} 項（重複事件不重複建立）。"
+    return redirect("/alerts")
+
+
+@workspace_view(roles=BUSINESS_ROLES)
+@require_GET
+def alert_detail(request, alert_id):
+    a = get_object_or_404(Alert, pk=alert_id, workspace_id=request.workspace.pk)
+    return render(request, "alerts/detail.html", {"a": a, "next_states": sorted(TRANSITIONS[a.status]),
+                                                  "can_review": request.membership.role == REVIEWER, "ruleset": rules.RULESET})
+
+
+@workspace_view(roles=[REVIEWER])
+@require_POST
+def alert_transition(request, alert_id):
+    a = get_object_or_404(Alert.objects.select_for_update(), pk=alert_id, workspace_id=request.workspace.pk)
+    new = request.POST.get("status")
+    reason = (request.POST.get("reason") or "").strip()
+    if new not in TRANSITIONS[a.status]:
+        raise AppError(409, "INVALID_TRANSITION", "不允許的狀態轉換。")
+    if len(reason) < 5 or len(reason) > 300:
+        raise AppError(400, "REASON_REQUIRED", "覆核理由必填（5–300 字）。")
+    old = a.status
+    a.status, a.reviewer_id, a.reviewed_at, a.review_reason = new, str(request.user.pk), timezone.now(), reason
+    a.save(update_fields=["status", "reviewer_id", "reviewed_at", "review_reason"])
+    audit.record("alert.transition", actor=request.user, workspace_id=request.workspace.pk, resource_type="alert", resource_id=str(a.pk),
+                 meta={"old": old, "new": new, "reason_given": True})
+    return redirect(f"/alerts/{a.pk}")

@@ -1,0 +1,4 @@
+{% load fmt %}<form class="filters" method="get" aria-label="篩選條件">
+{% if show_product %}<label for="f_product">產品<select id="f_product" name="product">{% for k, v in products %}<option value="{{ k }}" {% if params.product == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>{% endif %}
+{% if show_asof %}<label for="f_asof">資料時間點 as_of<select id="f_asof" name="as_of">{% for m in months reversed %}<option value="{{ m|date:'Y-m-d' }}" {% if params.as_of == m %}selected{% endif %}>{{ m|ym }}</option>{% endfor %}</select></label>{% endif %}
+{{ extra }}<button type="submit">套用</button></form>

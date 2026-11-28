@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block title %}多因素驗證{% endblock %}{% block content %}
+<div class="login"><div class="card"><h1>多因素驗證（TOTP）</h1>
+<p class="note">請輸入驗證器 App 顯示的 6 位數驗證碼，或一組單次使用的復原碼。驗證通過前不會授予任何資源存取。</p>
+{% if error %}<p class="err" role="alert">{{ error }}</p>{% endif %}
+<form method="post">{% csrf_token %}<p><label for="id_code">驗證碼<input id="id_code" name="code" maxlength="32" autocomplete="one-time-code" required autofocus></label></p>
+<button type="submit">驗證並登入</button></form>
+<p class="note">TOTP 非抗釣魚機制；正式環境應採 WebAuthn/FIDO2 或企業 IdP。</p></div></div>{% endblock %}

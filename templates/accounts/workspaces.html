@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block title %}選擇工作區{% endblock %}{% block content %}
+<h1>選擇工作區</h1><p class="lead">工作區為獨立資料域；僅能存取您具成員資格的工作區。</p>
+{% if memberships %}<table><thead><tr><th>工作區</th><th>角色</th><th></th></tr></thead><tbody>
+{% for m in memberships %}<tr><td>{{ m.workspace.name }}</td><td>{{ m.get_role_display }}</td><td>
+<form method="post">{% csrf_token %}<input type="hidden" name="workspace_id" value="{{ m.workspace_id }}"><button type="submit">進入</button></form></td></tr>{% endfor %}
+</tbody></table>{% else %}<div class="card"><p>您目前沒有任何工作區的存取權限，請洽系統管理者。</p></div>{% endif %}
+<h2>帳號安全</h2><p><a href="/account/password">變更密碼</a> · <a href="/account/mfa">設定多因素驗證（TOTP）</a></p>{% endblock %}

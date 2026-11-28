@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% load fmt %}{% block title %}報表{% endblock %}{% block content %}
+<h1>{{ rep.title }}</h1>
+<div class="card"><dl class="meta"><dt>報表 ID</dt><dd><code>{{ rep.pk }}</code></dd><dt>類型</dt><dd>{{ rep.report_type }}</dd><dt>狀態</dt><dd>{{ rep.status }}{% if expired %}（已過期，不可下載）{% endif %}</dd>
+<dt>資料版本</dt><dd>{{ rep.dataset.name }} v{{ rep.dataset.version }} · <code>{{ rep.dataset.sha256 }}</code></dd><dt>metric_run</dt><dd><code>{{ rep.metric_run_id }}</code> · {{ rep.metric_run.metric_version }} · result_hash <code>{{ rep.metric_run.result_hash|short:16 }}…</code></dd>
+<dt>查詢範圍</dt><dd>{% for k, v in rep.params.items %}<code>{{ k }}={{ v }}</code> {% endfor %}</dd><dt>內容 SHA-256</dt><dd><code>{{ rep.content_hash }}</code></dd>
+<dt>列數 / 抑制</dt><dd>{{ rep.row_count }} / {{ rep.suppressed_cells }}</dd><dt>建立者</dt><dd>{{ rep.created_by|short:8 }}…</dd>{% if rep.approved_by %}<dt>核准者</dt><dd>{{ rep.approved_by|short:8 }}… · {{ rep.approved_at|taipei }}</dd>{% endif %}
+<dt>下載次數</dt><dd>{{ rep.download_count }}</dd></dl></div>
+{% if role == 'RISK_REVIEWER' and rep.status == 'DRAFT' %}{% if self_created %}<p class="note">不可核准自己建立的報表（雙人原則）。</p>{% else %}<form method="post" action="/reports/{{ rep.pk }}/approve" class="sensitive-action">{% csrf_token %}<button type="submit">核准報表</button></form>{% endif %}{% endif %}
+{% if role == 'RISK_REVIEWER' and rep.status == 'APPROVED' and not expired %}<div class="card sensitive-action"><h2>匯出 CSV</h2><form method="post" action="/reports/{{ rep.pk }}/download">{% csrf_token %}<input type="hidden" name="next" value="/reports/{{ rep.pk }}">
+<p><label for="d_r">匯出理由（必填，記錄於稽核）<input id="d_r" name="reason" maxlength="200" minlength="5" required></label></p><button type="submit">下載（含浮水印）</button></form>
+<p class="note">需在 5 分鐘內重新驗證密碼；匯出內容含 SYNTHETIC/RESEARCH 浮水印、操作者代號、時間、報表 ID 與內容雜湊。</p></div>{% endif %}
+<h2>內容預覽（前 200 列）</h2><div class="scroll"><table><thead><tr>{% for h in header %}<th>{{ h }}</th>{% endfor %}</tr></thead><tbody>{% for r in rows %}<tr>{% for c in r %}<td class="n">{{ c }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+<p><a href="/reports">返回報表</a></p>{% endblock %}

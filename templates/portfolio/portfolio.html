@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% load fmt %}{% block title %}授信組合總覽{% endblock %}{% block content %}
+<h1>授信組合總覽</h1><p class="lead">月末快照聚合。Active exposure 為月末 OPEN 本金餘額總和（非 EAD、非核准額度）。件數比率與金額加權比率分開呈現。</p>
+{% include "partials/dsmeta.html" %}
+<form class="filters" method="get" aria-label="篩選條件">
+<label for="f_product">產品<select id="f_product" name="product">{% for k, v in products %}<option value="{{ k }}" {% if params.product == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+<label for="f_asof">資料時間點 as_of<select id="f_asof" name="as_of">{% for m in months reversed %}<option value="{{ m|date:'Y-m-d' }}" {% if params.as_of == m %}selected{% endif %}>{{ m|ym }}</option>{% endfor %}</select></label>
+<label for="f_measure">比率口徑<select id="f_measure" name="measure"><option value="accounts" {% if measure == 'accounts' %}selected{% endif %}>件數</option><option value="balance" {% if measure == 'balance' %}selected{% endif %}>餘額（金額加權）</option></select></label>
+<button type="submit">套用</button></form>
+{% if latest %}<div class="kpis">
+<div class="kpi"><div class="k">Active exposure（M01）</div><div class="v">{{ latest.open_balance|twd }}</div><div class="s">OPEN 帳戶 {{ latest.open_accounts|num }} 戶</div></div>
+<div class="kpi"><div class="k">30+ DPD 件數比率（M02）</div><div class="v">{{ latest.rate30_accounts|pct }}</div><div class="s">{{ latest.dpd30_accounts|num }} / {{ latest.dpd_known_accounts|num }}（分母：DPD 已知之 OPEN 帳戶）{% if prev %} · 前月 {{ prev.rate30_accounts|pct }}{% endif %}</div></div>
+<div class="kpi"><div class="k">30+ DPD 餘額比率（M03）</div><div class="v">{{ latest.rate30_balance|pct }}</div><div class="s">分母：DPD 已知之 OPEN 本金</div></div>
+<div class="kpi"><div class="k">90+ DPD 件數 / 餘額比率</div><div class="v">{{ latest.rate90_accounts|pct }}</div><div class="s">餘額 {{ latest.rate90_balance|pct }}；非法定逾放比（NPL）</div></div>
+<div class="kpi"><div class="k">DPD 缺漏（另計）</div><div class="v">{{ latest.dpd_missing_accounts|num }}</div><div class="s">不納入比率分母</div></div>
+</div>{% endif %}
+<div class="card">{{ chart }}<p class="note">缺漏或零分母月份不繪點（不以 0% 代替）。下表為圖表文字替代。</p></div>
+<div class="card">{{ expo }}</div>
+<h2>產品結構（as_of {{ params.as_of }}）</h2><div class="scroll"><table><thead><tr><th>產品</th><th class="n">OPEN 戶數</th><th class="n">OPEN 本金</th><th class="n">30+ 件數率</th><th class="n">30+ 餘額率</th><th class="n">60+ 件數率</th><th class="n">90+ 件數率</th><th class="n">90+ 餘額率</th><th class="n">DPD 缺漏</th></tr></thead><tbody>
+{% for r in by_prod %}<tr><td>{{ r.product }}</td><td class="n">{{ r.open_accounts|num }}</td><td class="n">{{ r.open_balance|twd }}</td><td class="n">{{ r.rate30_accounts|pct }}</td><td class="n">{{ r.rate30_balance|pct }}</td><td class="n">{{ r.rate60_accounts|pct }}</td><td class="n">{{ r.rate90_accounts|pct }}</td><td class="n">{{ r.rate90_balance|pct }}</td><td class="n">{{ r.dpd_missing_accounts|num }}</td></tr>{% endfor %}
+</tbody></table></div>
+<h2>LTV 與額度使用率</h2><table><thead><tr><th>指標</th><th class="n">樣本</th><th class="n">N/A</th><th class="n">中位數</th><th class="n">P90</th><th class="n">超過示意門檻比例</th></tr></thead><tbody>
+{% for r in lu %}<tr><td>{% if r.metric == 'LTV' %}房貸 LTV（M06；本金/估值，門檻 80% 為示意）{% else %}信用卡額度使用率（M07；僅額度&gt;0，不截斷 100%）{% endif %}</td><td class="n">{{ r.n|num }}</td><td class="n">{{ r.na_count|num }}</td><td class="n">{{ r.median|pct }}</td><td class="n">{{ r.p90|pct }}</td><td class="n">{{ r.over_share|pct }}</td></tr>{% endfor %}</tbody></table>
+<h2>月度明細（圖表替代表格）</h2><div class="scroll"><table><thead><tr><th>月份</th><th class="n">OPEN 戶數</th><th class="n">OPEN 本金</th><th class="n">30+ 件數率</th><th class="n">60+ 件數率</th><th class="n">90+ 件數率</th><th class="n">30+ 餘額率</th><th class="n">DPD 缺漏</th><th class="n">當月結清</th><th class="n">當月轉銷</th></tr></thead><tbody>
+{% for r in rows %}<tr><td>{{ r.month|ym }}</td><td class="n">{{ r.open_accounts|num }}</td><td class="n">{{ r.open_balance|twd }}</td><td class="n">{{ r.rate30_accounts|pct }}</td><td class="n">{{ r.rate60_accounts|pct }}</td><td class="n">{{ r.rate90_accounts|pct }}</td><td class="n">{{ r.rate30_balance|pct }}</td><td class="n">{{ r.dpd_missing_accounts|num }}</td><td class="n">{{ r.closed_in_month|num }}</td><td class="n">{{ r.charged_off_in_month|num }}</td></tr>{% endfor %}
+</tbody></table></div>{% endblock %}

@@ -1,0 +1,74 @@
+"""Server-rendered SVG charts. Every interpolated value is a number or an escaped label;
+no user-controlled markup. Presentation attributes (fill/stroke) are used because the CSP
+forbids inline style attributes."""
+from django.utils.html import escape
+from django.utils.safestring import mark_safe
+
+PALETTE = ["#14283F", "#0F8A8A", "#C98A0B", "#7A4E9E", "#B23A48"]
+
+
+def line_chart(labels, series, width=760, height=240, y_fmt=lambda v: f"{v * 100:.1f}%", title="走勢圖"):
+    """series: list of (name, [values or None]). None => gap (not plotted as 0)."""
+    pad_l, pad_r, pad_t, pad_b = 56, 16, 16, 36
+    vals = [v for _, s in series for v in s if v is not None]
+    vmax = max(vals) if vals else 1
+    vmax = vmax * 1.15 if vmax > 0 else 1
+    n = max(len(labels), 2)
+    x = lambda i: pad_l + (width - pad_l - pad_r) * i / (n - 1)  # noqa: E731
+    y = lambda v: pad_t + (height - pad_t - pad_b) * (1 - v / vmax)  # noqa: E731
+    parts = [f'<svg viewBox="0 0 {width} {height}" class="chart" role="img" aria-label="{escape(title)}">',
+             f"<title>{escape(title)}</title>"]
+    for k in range(5):
+        v = vmax * k / 4
+        parts.append(f'<line x1="{pad_l}" x2="{width - pad_r}" y1="{y(v):.1f}" y2="{y(v):.1f}" stroke="#E3E8EE" stroke-width="1"/>')
+        parts.append(f'<text x="{pad_l - 6}" y="{y(v) + 4:.1f}" text-anchor="end" font-size="11" fill="#4A5868">{escape(y_fmt(v))}</text>')
+    step = max(1, len(labels) // 9)
+    for i, lab in enumerate(labels):
+        if i % step == 0 or i == len(labels) - 1:
+            parts.append(f'<text x="{x(i):.1f}" y="{height - 12}" text-anchor="middle" font-size="11" fill="#4A5868">{escape(lab)}</text>')
+    for si, (name, s) in enumerate(series):
+        color = PALETTE[si % len(PALETTE)]
+        seg = []
+        for i, v in enumerate(s):
+            if v is None:
+                if len(seg) > 1:
+                    parts.append(f'<polyline fill="none" stroke="{color}" stroke-width="2.2" points="{" ".join(seg)}"/>')
+                seg = []
+                continue
+            seg.append(f"{x(i):.1f},{y(v):.1f}")
+            parts.append(f'<circle cx="{x(i):.1f}" cy="{y(v):.1f}" r="2.6" fill="{color}"><title>{escape(name)} {escape(labels[i])}: {escape(y_fmt(v))}</title></circle>')
+        if len(seg) > 1:
+            parts.append(f'<polyline fill="none" stroke="{color}" stroke-width="2.2" points="{" ".join(seg)}"/>')
+    lx = pad_l
+    for si, (name, _) in enumerate(series):
+        parts.append(f'<rect x="{lx}" y="2" width="10" height="10" fill="{PALETTE[si % len(PALETTE)]}"/>'
+                     f'<text x="{lx + 14}" y="11" font-size="11" fill="#14283F">{escape(name)}</text>')
+        lx += 14 + 9 * len(name) + 30
+    parts.append("</svg>")
+    return mark_safe("".join(parts))  # nosec B703 B308 - all values escaped/numeric above
+
+
+def bar_chart(items, width=760, height=220, y_fmt=lambda v: f"{v * 100:.1f}%", title="長條圖"):
+    """items: list of (label, value or None)."""
+    pad_l, pad_r, pad_t, pad_b = 56, 16, 12, 40
+    vals = [v for _, v in items if v is not None]
+    vmax = (max(vals) * 1.15) if vals and max(vals) > 0 else 1
+    n = max(len(items), 1)
+    bw = (width - pad_l - pad_r) / n
+    parts = [f'<svg viewBox="0 0 {width} {height}" class="chart" role="img" aria-label="{escape(title)}"><title>{escape(title)}</title>']
+    for k in range(5):
+        v = vmax * k / 4
+        yy = pad_t + (height - pad_t - pad_b) * (1 - v / vmax)
+        parts.append(f'<line x1="{pad_l}" x2="{width - pad_r}" y1="{yy:.1f}" y2="{yy:.1f}" stroke="#E3E8EE"/>'
+                     f'<text x="{pad_l - 6}" y="{yy + 4:.1f}" text-anchor="end" font-size="11" fill="#4A5868">{escape(y_fmt(v))}</text>')
+    for i, (lab, v) in enumerate(items):
+        cx = pad_l + bw * i + bw * 0.15
+        if v is None:
+            parts.append(f'<text x="{cx + bw * 0.35:.1f}" y="{height - pad_b - 4}" text-anchor="middle" font-size="10" fill="#8A96A3">N/A</text>')
+        else:
+            h = (height - pad_t - pad_b) * v / vmax
+            parts.append(f'<rect x="{cx:.1f}" y="{height - pad_b - h:.1f}" width="{bw * 0.7:.1f}" height="{h:.1f}" fill="#0F8A8A">'
+                         f'<title>{escape(lab)}: {escape(y_fmt(v))}</title></rect>')
+        parts.append(f'<text x="{cx + bw * 0.35:.1f}" y="{height - 22}" text-anchor="middle" font-size="10" fill="#4A5868">{escape(lab[:10])}</text>')
+    parts.append("</svg>")
+    return mark_safe("".join(parts))  # nosec B703 B308 - escaped/numeric only

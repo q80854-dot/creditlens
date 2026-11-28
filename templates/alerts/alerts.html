@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% load fmt %}{% block title %}早期預警{% endblock %}{% block content %}
+<h1>早期預警工作台（F07）</h1><p class="lead">群組及資料品質異常（產品／撥款批次層級）。<strong>不產生個別客戶名單、不觸發授信或催收處置</strong>；須經人工覆核。規則為示範參數（{{ ruleset.version }}，生效日 {{ ruleset.effective_from }}），禁止解讀為任何銀行政策。</p>
+{% if msg %}<p class="okmsg" role="status">{{ msg }}</p>{% endif %}
+<div class="card"><table><thead><tr><th>規則</th><th>條件</th></tr></thead><tbody>
+<tr><td>A1</td><td>{{ ruleset.A1.desc }}</td></tr><tr><td>A2</td><td>{{ ruleset.A2.desc }}</td></tr><tr><td>A3</td><td>{{ ruleset.A3.desc }}</td></tr><tr><td>A4</td><td>{{ ruleset.A4.desc }}</td></tr></tbody></table>
+<form method="post" action="/alerts/run" class="sensitive-action">{% csrf_token %}<p><button type="submit">以目前資料版本評估規則（最近 3 個月）</button></p></form></div>
+<form class="filters" method="get"><label for="f_s">狀態<select id="f_s" name="status"><option value="">全部</option>{% for k, v in statuses %}<option value="{{ k }}" {% if status == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label><button type="submit">篩選</button></form>
+<div class="scroll"><table><thead><tr><th>觀察月</th><th>規則</th><th>群組</th><th>嚴重度</th><th class="n">n</th><th class="n">觀察值</th><th class="n">基準</th><th class="n">差異</th><th>狀態</th></tr></thead><tbody>
+{% for a in alerts %}<tr><td>{{ a.observation_month|ym }}</td><td>{{ a.rule_id }}</td><td><a href="/alerts/{{ a.pk }}">{{ a.group_key }}</a></td><td><span class="badge b-{{ a.severity|lower }}">{{ a.severity }}</span></td>
+<td class="n">{{ a.evidence_json.n|num }}</td><td class="n">{{ a.evidence_json.observed_rate|pct }}</td><td class="n">{{ a.evidence_json.baseline_rate|pct }}</td><td class="n">{% if a.evidence_json.diff_pp is not None %}{{ a.evidence_json.diff_pp|pp }}{% else %}—{% endif %}</td><td>{{ a.status }}</td></tr>
+{% empty %}<tr><td colspan="9">尚無預警事件。</td></tr>{% endfor %}</tbody></table></div>{% endblock %}

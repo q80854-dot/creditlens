@@ -1,0 +1,32 @@
+{% load static %}<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>{% block title %}CreditLens{% endblock %} · CreditLens</title>
+<link rel="stylesheet" href="{% static 'css/app.css' %}"></head>
+<body><a class="skip" href="#main">跳至主要內容</a>
+<header class="top"><div class="brand">CreditLens<small>授信分析與資安治理 · 研究 PoC</small></div>
+{% if user.is_authenticated %}<nav aria-label="主選單">{% with p=request.path %}
+{% if nav_role == "ANALYST" or nav_role == "RISK_REVIEWER" %}
+<a href="/portfolio" {% if p == '/portfolio' %}aria-current="page"{% endif %}>組合總覽</a>
+<a href="/datasets" {% if p|slice:':9' == '/datasets' %}aria-current="page"{% endif %}>資料集</a>
+<a href="/analytics/segments" {% if p == '/analytics/segments' %}aria-current="page"{% endif %}>客群</a>
+<a href="/analytics/vintage" {% if p == '/analytics/vintage' %}aria-current="page"{% endif %}>Vintage</a>
+<a href="/analytics/roll-rate" {% if p == '/analytics/roll-rate' %}aria-current="page"{% endif %}>Roll Rate</a>
+<a href="/analytics/stress" {% if p == '/analytics/stress' %}aria-current="page"{% endif %}>DBR/壓力</a>
+<a href="/analytics/sql" {% if p == '/analytics/sql' %}aria-current="page"{% endif %}>SQL 工作台</a>
+<a href="/alerts" {% if p|slice:':7' == '/alerts' %}aria-current="page"{% endif %}>預警</a>
+<a href="/reports" {% if p|slice:':8' == '/reports' %}aria-current="page"{% endif %}>報表</a>
+{% endif %}
+{% if user.is_system_admin %}<a href="/admin/accounts" {% if p == '/admin/accounts' %}aria-current="page"{% endif %}>帳號管理</a>{% endif %}
+{% if user.is_system_admin or request.auditor_scope or nav_role == None %}<a href="/security" {% if p == '/security' %}aria-current="page"{% endif %}>資安中心</a>{% endif %}
+{% if request.auditor_scope %}<a href="/security/audit" {% if p == '/security/audit' %}aria-current="page"{% endif %}>稽核事件</a>{% endif %}
+{% endwith %}</nav>
+<div class="who"><span>{{ user.username }}{% if nav_role %} · {{ nav_role }}{% elif user.is_system_admin %} · SYSTEM_ADMIN{% endif %}</span>
+<a href="/workspaces" class="wslink">切換工作區</a>
+<form method="post" action="/logout">{% csrf_token %}<button type="submit">登出</button></form></div>{% endif %}
+</header>
+<div class="banner" role="note"><span class="badge b-syn">SYNTHETIC / RESEARCH</span>
+<span>獨立作品集研究 PoC：僅合成資料、非任何銀行正式系統、非授信決策工具。本機 loopback HTTP 為未加密傳輸，不得對外開放。</span>
+{% if nav_workspace %}<span>工作區：{{ nav_workspace.name }}</span>{% endif %}</div>
+<main id="main">{% block content %}{% endblock %}</main>
+<footer>request_id {{ request_id }} · 日期以 Asia/Taipei 顯示、以 UTC 儲存 · 金額單位 TWD</footer>
+</body></html>

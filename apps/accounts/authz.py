@@ -101,8 +101,11 @@ def workspace_view(roles=BUSINESS_ROLES, rate="read", reauth=False):
             if reauth and time.time() - request.session.get("reauth_at", 0) > settings.REAUTH_SECONDS:
                 if request.path.startswith("/api/"):
                     return error_response(request, 401, "REAUTH_REQUIRED", "此操作需要重新驗證密碼。")
+                from urllib.parse import quote
+
                 from django.shortcuts import redirect
-                return redirect(f"/reauth?next={request.path}")
+                nxt = request.POST.get("next") if request.method == "POST" else request.path
+                return redirect(f"/reauth?next={quote(nxt or '/workspaces')}")
             request.membership = m
             request.workspace = m.workspace
             try:

@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% load fmt %}{% block title %}資安中心{% endblock %}{% block content %}
+<h1>資安中心（F10）</h1><p class="lead">所有控制項狀態皆來自實際執行之測試或掃描證據（PASS / FAIL / NOT_RUN / NA）。無證據者顯示 NOT_RUN，不代表安全。本機展示通過亦僅為 LOCAL_SYNTHETIC_DEMO_READY，非正式環境核可。</p>
+{% if msg %}<p class="okmsg" role="status">{{ msg }}</p>{% endif %}
+<div class="kpis"><div class="kpi"><div class="k">24h 登入成功 / 失敗</div><div class="v">{{ stats.login_success }} / {{ stats.login_failed }}</div><div class="s">失敗率 {{ stats.login_fail_rate|pct:1 }}</div></div>
+<div class="kpi"><div class="k">24h 拒絕事件</div><div class="v">{{ stats.denied }}</div><div class="s">其中跨工作區/越權 {{ stats.cross_ws }}</div></div>
+<div class="kpi"><div class="k">24h 報表匯出</div><div class="v">{{ stats.exports }}</div><div class="s">速率限制觸發 {{ stats.rate_limited }}</div></div>
+<div class="kpi"><div class="k">24h 匯入拒絕</div><div class="v">{{ stats.import_rejects }}</div></div>
+<div class="kpi"><div class="k">稽核鏈完整性</div><div class="v">{% if last_chain %}{% if last_chain.outcome == 'SUCCESS' %}<span class="badge b-pass">PASS</span>{% else %}<span class="badge b-fail">FAIL</span>{% endif %}{% else %}<span class="badge b-notrun">NOT_RUN</span>{% endif %}</div><div class="s">{% if last_chain %}{{ last_chain.ts_utc|taipei }} · {{ last_chain.meta.checked }} 筆{% else %}尚未驗證{% endif %}</div></div>
+<div class="kpi"><div class="k">控制項證據</div><div class="v">{{ summary.PASS }} PASS</div><div class="s">FAIL {{ summary.FAIL }} · NOT_RUN {{ summary.NOT_RUN }} · NA {{ summary.NA }}</div></div></div>
+{% if is_auditor %}<div class="row sensitive-action"><form method="post" action="/security/verify-chain">{% csrf_token %}<button type="submit">驗證稽核 hash chain</button></form>
+<form method="post" action="/security/detect">{% csrf_token %}<button type="submit" class="secondary">執行告警偵測</button></form>
+<form method="post" action="/security/audit/export">{% csrf_token %}<button type="submit" class="secondary">匯出稽核摘要（計數）</button></form></div>{% endif %}
+<h2>資安告警（未結案）</h2><div class="scroll"><table><thead><tr><th>偵測時間</th><th>類型</th><th>嚴重度</th><th class="n">事件數</th><th>狀態</th><th>期限</th><th>處理</th></tr></thead><tbody>
+{% for a in alerts %}<tr><td>{{ a.detected_at|taipei }}</td><td>{{ a.kind }}<br><span class="note">{{ rules|get:a.kind|get:"desc" }}</span></td><td><span class="badge b-{{ a.severity|lower }}">{{ a.severity }}</span></td><td class="n">{{ a.event_count }}</td><td>{{ a.status }}{% if a.last_reason %}<br><span class="note">{{ a.last_reason }}</span>{% endif %}</td><td>{{ a.due_at|taipei }}</td>
+<td>{% if is_auditor %}<form method="post" action="/security/alerts/{{ a.pk }}/transition" class="row">{% csrf_token %}<select name="status" aria-label="新狀態">{% if a.status == 'OPEN' %}<option>TRIAGE</option>{% elif a.status == 'TRIAGE' %}<option>CONTAINED</option><option>RESOLVED</option>{% else %}<option>RESOLVED</option>{% endif %}</select><input name="reason" placeholder="處理說明" maxlength="300" required aria-label="處理說明"><button type="submit" class="secondary">更新</button></form>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="7">無未結案告警。</td></tr>{% endfor %}</tbody></table></div>
+<h2>控制項證據（SEC01–SEC25）</h2><div class="scroll"><table><thead><tr><th>ID</th><th>控制</th><th>狀態</th><th>執行時間</th><th>工具/版本</th><th>證據</th><th>限制</th></tr></thead><tbody>
+{% for cid, title, e in controls %}<tr><td>{{ cid }}</td><td>{{ title }}</td><td>{% if e %}<span class="badge b-{{ e.status|lower|cut:'_' }}">{{ e.status }}</span>{% else %}<span class="badge b-notrun">NOT_RUN</span>{% endif %}</td>
+<td>{% if e %}{{ e.executed_at|taipei }}{% endif %}</td><td>{{ e.tool_version }}</td><td>{% if e.sanitized_artifact_path %}<code>{{ e.sanitized_artifact_path }}</code><br><span class="note">sha256 {{ e.checksum|short:12 }}… · commit {{ e.commit }}</span>{% endif %}</td><td class="note">{{ e.limitations }}</td></tr>{% endfor %}
+</tbody></table></div>{% endblock %}

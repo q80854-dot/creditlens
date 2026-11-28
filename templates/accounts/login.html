@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block title %}登入{% endblock %}{% block content %}
+<div class="login"><div class="card"><h1>登入 CreditLens</h1>
+<p class="note">本系統僅含合成資料。請勿輸入任何真實客戶資料或銀行帳密。</p>
+{% if expired %}<p class="warn">工作階段已逾時（閒置 15 分鐘或登入超過 8 小時），請重新登入。</p>{% endif %}
+{% if error %}<p class="err" role="alert">{{ error }}</p>{% endif %}
+<form method="post" novalidate>{% csrf_token %}
+<p><label for="id_username">帳號<input id="id_username" name="username" maxlength="64" autocomplete="username" required></label></p>
+<p><label for="id_password">密碼<input id="id_password" name="password" type="password" maxlength="256" autocomplete="current-password" required></label></p>
+<button type="submit">下一步</button></form></div></div>{% endblock %}

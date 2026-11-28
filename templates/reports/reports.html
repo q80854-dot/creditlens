@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% load fmt %}{% block title %}報表{% endblock %}{% block content %}
+<h1>受控聚合報表（F09）</h1><p class="lead">報表只含聚合結果與抑制後資料，不含客戶 ID、收入/負債明細或原始列。Analyst 建立草稿；Risk Reviewer 核准（不可核准自己建立的報表）後，需重新驗證密碼並填寫理由才可下載 CSV。每次下載重新驗權、限額（5 次/小時）並記錄稽核。報表保留 7 日。</p>
+<div class="card sensitive-action"><h2>建立報表草稿（{{ ds.name }} v{{ ds.version }}）</h2><form method="post" action="/reports/create" class="filters">{% csrf_token %}
+<label for="r_t">類型<select id="r_t" name="report_type">{% for k, v in types %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+<label for="r_title">標題<input id="r_title" name="title" maxlength="120"></label>
+<label for="r_asof">as_of<select id="r_asof" name="as_of">{% for m in months reversed %}<option value="{{ m|date:'Y-m-d' }}">{{ m|ym }}</option>{% endfor %}</select></label>
+<label for="r_p">產品<select id="r_p" name="product">{% for k, v in products %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+<label for="r_d">分群維度<select id="r_d" name="dimension">{% for k, v in dimensions %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+<button type="submit">建立草稿</button></form></div>
+<div class="scroll"><table><thead><tr><th>標題</th><th>類型</th><th>資料版本</th><th>狀態</th><th class="n">列數</th><th class="n">抑制</th><th>內容雜湊</th><th>建立</th><th>到期</th></tr></thead><tbody>
+{% for r in reports %}<tr><td><a href="/reports/{{ r.pk }}">{{ r.title }}</a></td><td>{{ r.report_type }}</td><td>v{{ r.dataset.version }}</td><td>{% if r.expires_at <= now %}<span class="badge b-notrun">已過期</span>{% else %}{{ r.status }}{% endif %}</td><td class="n">{{ r.row_count }}</td><td class="n">{{ r.suppressed_cells }}</td><td><code>{{ r.content_hash|short:12 }}…</code></td><td>{{ r.created_at|taipei }}</td><td>{{ r.expires_at|taipei }}</td></tr>
+{% empty %}<tr><td colspan="9">尚無報表。</td></tr>{% endfor %}</tbody></table></div>{% endblock %}

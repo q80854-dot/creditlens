@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block title %}設定 MFA{% endblock %}{% block content %}
+<h1>多因素驗證（TOTP）</h1>
+{% if codes %}<div class="card"><p class="okmsg">MFA 已啟用，其他工作階段已撤銷。</p><p><strong>復原碼（僅顯示這一次，每組只能使用一次；系統只保存雜湊）：</strong></p>
+<pre>{% for c in codes %}{{ c }}
+{% endfor %}</pre></div>
+{% elif enrolled %}<div class="card"><p>此帳號已啟用 MFA。如需重設請洽系統管理者。</p></div>
+{% else %}<div class="card">{% if error %}<p class="err">{{ error }}</p>{% endif %}
+<p>請在驗證器 App 以「手動輸入金鑰」加入以下金鑰（請勿截圖或分享）：</p><pre>{{ secret }}</pre>
+<p class="note">otpauth URI：<code>{{ uri }}</code></p>
+<form method="post">{% csrf_token %}<label for="id_code">輸入目前 6 位數驗證碼以確認<input id="id_code" name="code" maxlength="6" autocomplete="one-time-code" required></label>
+<p><button type="submit">啟用</button></p></form></div>{% endif %}{% endblock %}

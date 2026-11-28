@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block title %}重新驗證{% endblock %}{% block content %}
+<div class="login"><div class="card"><h1>敏感操作需重新驗證</h1><p class="note">匯出與帳號管理操作需在 5 分鐘內重新輸入密碼。</p>
+{% if error %}<p class="err" role="alert">{{ error }}</p>{% endif %}
+<form method="post">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+<p><label for="id_password">密碼<input id="id_password" name="password" type="password" maxlength="256" autocomplete="current-password" required></label></p>
+<button type="submit">確認</button></form><p class="note">驗證後請回到原頁面再次送出操作。</p></div></div>{% endblock %}

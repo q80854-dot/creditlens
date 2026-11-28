@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block content %}<h1>帳號憑證（僅顯示一次）</h1><div class="card warn">
+<p>以下資訊不會再次顯示、也不會寫入日誌。請以安全管道交付使用者，並要求首次登入後變更密碼。</p>
+<dl class="meta"><dt>帳號</dt><dd>{{ new_user.username }}</dd>{% if password %}<dt>一次性密碼</dt><dd><code>{{ password }}</code></dd>{% endif %}
+{% if secret %}<dt>TOTP 金鑰</dt><dd><code>{{ secret }}</code></dd><dt>otpauth URI</dt><dd><code>{{ uri }}</code></dd>{% endif %}</dl>
+{% if codes %}<p>復原碼（單次使用）：</p><pre>{% for c in codes %}{{ c }}
+{% endfor %}</pre>{% endif %}</div><p><a href="/admin/accounts">返回帳號管理</a></p>{% endblock %}
