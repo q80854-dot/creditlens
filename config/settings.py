@@ -182,7 +182,7 @@ IMPORT_PARSE_TIMEOUT_SECONDS = 30
 # Rate limits: (count, window seconds)
 RATE_LIMITS = {
     "read": (60, 60),
-    "import": (3, 3600),
+    "import": (10, 3600),  # ADR-012: tuned for live demos with retries; still bounded
     "export": (5, 3600),
     "login_account": (5, 300),
     "login_source": (20, 300),

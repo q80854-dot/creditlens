@@ -125,3 +125,18 @@ def test_research_page_is_aggregate_only(demo):
     page = c.get("/research").content.decode()
     assert "ROC-AUC" in page and str(res["test_metrics"]["roc_auc"]) in page
     assert F.logged_in(F.user(Role.SECURITY_AUDITOR, ws), ws).get("/research").status_code in (302, 403)
+
+
+def test_uci_roll_research_rows_sum_to_one_and_page_shows_it(demo):
+    import json
+    from decimal import Decimal
+    from pathlib import Path
+    ws, _ = demo
+    r = json.loads(Path("research/results/uci_roll.json").read_text())
+    assert r["data_quality"]["transition_pairs"] == 5 * r["dataset"]["accounts"]
+    for m in r["pooled_matrix"]:
+        if not m["suppressed"]:
+            assert abs(sum(Decimal(str(c["pct"])) for c in m["cells"]) - 1) <= Decimal("0.0005") * 4
+            assert sum(c["count"] for c in m["cells"]) == m["n"]
+    page = F.logged_in(F.user(Role.ANALYST, ws), ws).get("/research").content.decode()
+    assert "真實公開資料的逾期遷移" in page and "不可能的轉移" in page

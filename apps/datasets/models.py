@@ -48,6 +48,7 @@ class Dataset(models.Model):
     row_counts = models.JSONField(default=dict)
     file_hashes = models.JSONField(default=dict)
     source_declaration = models.CharField(max_length=200)
+    notes = models.JSONField(default=list)  # transformations applied by field-mapping import (shown to users)
     created_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
@@ -193,6 +194,7 @@ class ImportJob(models.Model):
     file_bytes = models.JSONField(default=dict)
     seed = models.IntegerField(null=True)
     declared_synthetic = models.BooleanField(default=False)
+    transformations = models.JSONField(default=list)
     actor_id = models.CharField(max_length=64)
     started_at = models.DateTimeField(default=timezone.now)
     ended_at = models.DateTimeField(null=True)

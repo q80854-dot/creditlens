@@ -1,0 +1,48 @@
+{% extends "base.html" %}{% load fmt %}{% block title %}外部檔案對應匯入{% endblock %}{% block content %}
+<h1>外部檔案對應匯入（欄位映射）</h1>
+<p class="lead">適用「<strong>一列 = 一筆貸款在某個月底的狀態</strong>」的單一 CSV。先上傳、再把來源欄位對應到 CreditLens 欄位；系統會轉換成標準四檔並走<strong>同一套驗證與原子發布</strong>。所有轉換都會記錄並顯示。只接受合成或公開測試資料。</p>
+{% if error %}<div class="err" role="alert"><p><strong>已拒絕：{{ error.code }}</strong>（不回顯原始值）</p>
+{% if error.code == 'PII_SUSPECTED' %}<p>檔案中有內容符合真實個資格式（身分證／居留證、手機、Email、帳號樣式），<strong>整份檔案已刪除、未保存</strong>。請勿上傳真實客戶資料；若為測試資料，請先移除或替換這些欄位。</p>{% endif %}
+{% if error.code == 'UNMAPPED_VALUE' or error.errors and error.errors.0.code == 'UNMAPPED_VALUE' %}<p>有產品／狀態／利率型態的值不在下方「值對應」清單中，請補上後再轉換。</p>{% endif %}
+{% if error.errors %}<table><thead><tr><th>列號</th><th>欄位</th><th>錯誤碼</th></tr></thead><tbody>{% for e in error.errors %}<tr><td>{{ e.row|default:"—" }}</td><td>{{ e.column }}</td><td>{{ e.code }}</td></tr>{% endfor %}</tbody></table>{% endif %}</div>{% endif %}
+
+{% if not s %}
+<div class="card"><h2 class="mt0">步驟 1：上傳檔案</h2>
+<form method="post" action="/datasets/map/upload" enctype="multipart/form-data">{% csrf_token %}
+<p><label for="m_enc">檔案編碼<select id="m_enc" name="encoding">{% for k, v in encodings %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label></p>
+<p class="note">Excel 另存新檔時：選「CSV UTF-8（逗號分隔）」→ 選 UTF-8；選「CSV（逗號分隔）」→ 通常是 Big5。XLSX 不直接支援（P1 刻意停用），請先另存為 CSV。</p>
+<p><label><span><input type="checkbox" name="declare_synthetic" value="yes" required> 我聲明此檔案為<strong>合成或公開測試資料</strong>，不含真實客戶個資。</span></label></p>
+<p><label for="m_file">CSV 檔（≤25 MiB）<input id="m_file" type="file" name="file" accept=".csv,text/csv" required></label></p>
+<button type="submit">上傳並檢查</button></form>
+<p class="note">上傳後會先做全檔個資樣式掃描；疑似真實個資即整份拒絕並刪除。暫存檔最長保留 1 小時，轉換後立即刪除，原始檔名不記錄。</p></div>
+{% else %}
+<div class="card"><h2 class="mt0">步驟 2：檔案概況（{{ profile.rows|num }} 列；暫存約 {{ expires_min }} 分鐘後自動刪除）</h2>
+<p class="note">為保護資料，只顯示欄位名稱、型態與統計；僅「短類別欄位」顯示其類別值，方便做值對應。</p>
+<div class="scroll"><table><thead><tr><th>來源欄位</th><th>推測型態</th><th class="n">空白數</th><th class="n">不同值數</th><th>類別值</th></tr></thead><tbody>
+{% for c in profile.columns %}<tr><td>{{ c.name }}{% if c.pii_header %} <span class="badge b-fail">疑似個資欄位：不可對應、不匯入</span>{% endif %}</td><td>{{ c.kind }}</td><td class="n">{{ c.blank|num }}</td><td class="n">{{ c.distinct|num }}</td>
+<td>{% if c.labels and not c.pii_header %}{{ c.labels|join:"、" }}{% else %}—{% endif %}</td></tr>{% endfor %}</tbody></table></div></div>
+
+<form method="post" action="/datasets/map/convert" class="card">{% csrf_token %}
+<h2 class="mt0">步驟 3：欄位對應</h2>
+<p><label for="m_name">新資料集名稱（英數、-、_）<input id="m_name" name="name" maxlength="60" required value="{{ posted.name|default:'mapped-test' }}"></label></p>
+<div class="scroll"><table><thead><tr><th>CreditLens 欄位</th><th>必填</th><th>來源欄位</th></tr></thead><tbody>
+{% for key, label, req, kind in fields %}<tr><td>{{ label }}<br><code>{{ key }}</code></td><td>{% if req %}<span class="badge b-warn">必填</span>{% endif %}</td>
+<td><select name="map_{{ key }}" aria-label="{{ label }}"><option value="">（不對應）</option>
+{% for c in profile.columns %}{% if not c.pii_header %}<option value="{{ c.name }}" {% if posted %}{% if posted.mapping|get:key == c.name %}selected{% endif %}{% elif profile.suggest|get:key == c.name %}selected{% endif %}>{{ c.name }}</option>{% endif %}{% endfor %}
+</select></td></tr>{% endfor %}</tbody></table></div>
+<h2>轉換選項</h2>
+<div class="filters">
+<label for="m_df">日期格式<select id="m_df" name="date_format">{% for k, v in date_formats %}<option value="{{ k }}" {% if posted.date_format == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+<label for="m_ru">利率單位<select id="m_ru" name="rate_unit"><option value="decimal">小數（0.05 = 5%）</option><option value="percent" {% if posted.rate_unit == 'percent' %}selected{% endif %}>百分比（5 或 5%）</option></select></label>
+<label><span><input type="checkbox" name="thousands" value="yes" {% if posted.thousands %}checked{% endif %}> 數值含千分位逗號</span></label>
+<label><span><input type="checkbox" name="align_month_end" value="yes" {% if posted.align_month_end or not posted %}checked{% endif %}> 資料月份對齊至當月月底（會記錄列數）</span></label>
+<label><span><input type="checkbox" name="exclude_invalid_rows" value="yes" {% if posted.exclude_invalid_rows %}checked{% endif %}> 排除驗證失敗的列（資料集將標註「部分匯入」與排除列數）</span></label>
+</div>
+<h2>值對應（逗號分隔；不分大小寫）</h2>
+<div class="scroll"><table><thead><tr><th>欄位</th><th>系統值</th><th>來源值</th></tr></thead><tbody>
+{% for f, targets in value_maps.items %}{% for t, v in targets.items %}<tr><td>{{ f }}</td><td><code>{{ t }}</code></td><td><input name="vm_{{ f }}_{{ t }}" value="{{ v }}" maxlength="300" aria-label="{{ f }} {{ t }}"></td></tr>{% endfor %}{% endfor %}
+</tbody></table></div>
+<p><button type="submit">轉換並匯入（完整驗證後原子發布）</button></p></form>
+<form method="post" action="/datasets/map/cancel">{% csrf_token %}<button type="submit" class="secondary">取消並刪除暫存檔</button></form>
+{% endif %}
+<p><a href="/datasets">返回資料集</a></p>{% endblock %}

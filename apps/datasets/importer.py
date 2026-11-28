@@ -302,7 +302,9 @@ def publish(job: ImportJob, actor) -> Dataset:
                 workspace_id=job.workspace_id, name=job.name, version=version, sha256=combined, seed=job.seed,
                 schema_version=SCHEMA_VERSION, as_of_date=as_of, first_month_end=first_m, imported_by=str(actor.pk if hasattr(actor, "pk") else actor),
                 row_count=job.received_rows, row_counts=dict(job.file_rows), file_hashes=dict(job.file_hashes),
-                source_declaration="使用者聲明：合成資料，不含真實個資（SYNTHETIC）")
+                notes=list(job.transformations or []),
+                source_declaration=("使用者聲明：合成資料，不含真實個資（SYNTHETIC）"
+                                    + ("；外部檔案欄位對應匯入" if job.transformations else ""))[:200])
             for target, (src, cols) in PUBLISH.items():
                 # identifiers come only from the fixed PUBLISH dict above; values are bound parameters
                 sql = (f"INSERT INTO {target} (workspace_id, dataset_id, created_at, {cols}) "  # nosec B608
@@ -324,11 +326,13 @@ def refresh_stats():
         cur.execute("SELECT refresh_planner_stats()")
 
 
-def import_directory(workspace_id, name, paths: dict, actor, seed=None) -> Dataset:
-    """Used by seed_demo / tests: same validation path as the web wizard."""
+def import_directory(workspace_id, name, paths: dict, actor, seed=None, transformations=None, rejected_rows=0) -> Dataset:
+    """Used by seed_demo, the field-mapping import and tests: same validation path as the web wizard."""
     from apps.core.db import workspace_context
     with workspace_context(workspace_id):
-        job = ImportJob.objects.create(workspace_id=workspace_id, name=name, actor_id=str(actor), declared_synthetic=True, seed=seed)
+        job = ImportJob.objects.create(workspace_id=workspace_id, name=name, actor_id=str(getattr(actor, "pk", actor)),
+                                       declared_synthetic=True, seed=seed, transformations=list(transformations or []),
+                                       rejected_rows=rejected_rows)
     try:
         with workspace_context(workspace_id):
             job = ImportJob.objects.get(pk=job.pk)

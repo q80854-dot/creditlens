@@ -20,4 +20,14 @@
 {% for c in res.calibration_deciles %}<tr><td>D{{ c.bin }}</td><td class="n">{{ c.n|num }}</td><td class="n">{{ c.mean_pred|pct }}</td><td class="n">{{ c.observed|pct }}</td></tr>{% endfor %}</tbody></table>
 <h2>標準化係數（模型層級、非因果、非個案解釋）</h2><div class="scroll"><table><thead><tr><th>特徵</th><th class="n">係數</th></tr></thead><tbody>{% for k, v in coef_rows %}<tr><td><code>{{ k }}</code></td><td class="n">{{ v }}</td></tr>{% endfor %}</tbody></table></div>
 <h2>限制</h2><ul>{% for l in res.limitations %}<li>{{ l }}</li>{% endfor %}<li>無法驗證跨期間或任何銀行實際外推；未做公平性評估（需正式治理流程與授權）。</li></ul>{% endif %}
+{% if roll %}<h2>真實公開資料的逾期遷移（Roll Rate）</h2>
+<p class="lead">同一套遷移分析方法，套用在 UCI 台灣信用卡資料的 6 個月繳款狀態（{{ roll.dataset.accounts|num }} 帳戶、{{ roll.dataset.period }}）。離線計算、僅聚合結果；與合成組合資料分開，不匯入主系統。</p>
+<div class="grid2"><div class="card">{{ roll_chart }}</div>
+<div class="card"><h2 class="mt0">資料品質檢查（先檢查、再解讀）</h2><p>不可能的轉移（延遲月數一個月內增加超過 1）：<strong>{{ roll.data_quality.impossible_jumps|num }}</strong> / {{ roll.data_quality.transition_pairs|num }}（{{ roll.data_quality.impossible_share|pct }}）。</p>
+<p class="note">{{ roll.data_quality.note }}</p><ul class="note">{% for a in roll.assumptions %}<li>{{ a }}</li>{% endfor %}</ul></div></div>
+<div class="scroll"><table><caption>合併 5 次月遷移之矩陣（列 = 上月狀態，每列合計 100%）</caption><thead><tr><th>上月 \ 本月</th><th class="n">樣本</th>{% for b in roll.buckets %}<th class="n">{{ b }}</th>{% endfor %}</tr></thead><tbody>
+{% for m in roll.pooled_matrix %}<tr><th scope="row">{{ m.from }}</th><td class="n">{{ m.n|num }}</td>{% for c in m.cells %}<td class="n {{ c.pct|heatn }}">{% if m.suppressed %}抑制{% else %}{{ c.pct|pct:1 }}<br><span class="note">{{ c.count|num }}</span>{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+<table><thead><tr><th>遷移</th><th class="n">正常帳戶</th><th class="n">正常→延遲</th><th class="n">延遲帳戶</th><th class="n">Cure rate</th></tr></thead><tbody>
+{% for s in roll.per_step %}<tr><td>{{ s.from }} → {{ s.to }}</td><td class="n">{{ s.current_n|num }}</td><td class="n">{{ s.current_to_delinquent|pct }}</td><td class="n">{{ s.delinquent_n|num }}</td><td class="n">{{ s.cure_rate|pct }}</td></tr>{% endfor %}</tbody></table>
+<p class="note">解讀：2005-09 的「正常→延遲」跳升到 11%、Cure rate 降到 10%，但同期不可能轉移的比例不低，需先確認資料編碼再下結論。限制：{{ roll.limitations|join:"；" }}。</p>{% endif %}
 <p class="note">詳見 docs/MODEL_CARD.md。外部 LLM／AI 未參與資料處理。</p>{% endblock %}

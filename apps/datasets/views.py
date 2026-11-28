@@ -1,5 +1,9 @@
 import io
+import time
 import uuid
+from pathlib import Path
+
+from django.conf import settings
 
 from django.db import connection
 from django.http import HttpResponse
@@ -41,7 +45,7 @@ def datasets_view(request):
               "worst": worst}
     return render(request, "datasets/datasets.html", {
         "datasets": datasets, "jobs": jobs, "ds": request.dataset, "dq": dq, "kinds": [(k, KIND_LABELS[k]) for k in KINDS],
-        "can_import": request.membership.role == ANALYST})
+        "can_import": request.membership.role == ANALYST, "map_done": request.session.pop("map_done", None)})
 
 
 @require_POST
@@ -148,3 +152,134 @@ def import_publish(request, job_id):
 
 
 _ = (io, workspace_context, rate_hit)
+
+
+# ---------------------------------------------------------------- external file field-mapping import (F02)
+def _map_session(request):
+    s = request.session.get("map_upload")
+    if not s or s.get("ws") != str(request.workspace.pk):
+        return None
+    return s
+
+
+@require_POST
+@workspace_view(roles=[ANALYST], rate="import")
+def map_upload(request):
+    from . import mapping as M
+    M.purge_expired()
+    if request.POST.get("declare_synthetic") != "yes":
+        raise AppError(400, "SOURCE_DECLARATION_REQUIRED", "必須聲明檔案為合成或公開測試資料、不含真實個資。")
+    if getattr(request, "upload_too_large", False):
+        raise AppError(413, "FILE_TOO_LARGE", "檔案超過 25 MiB 上限。")
+    f = request.FILES.get("file")
+    if f is None:
+        raise AppError(400, "FILE_REQUIRED", "請選擇 CSV 檔案。")
+    enc = request.POST.get("encoding", "utf-8-sig")
+    old = _map_session(request)
+    if old:
+        M.discard(old["token"])
+    try:
+        if not importer.safe_filename_ok(f.name):
+            raise importer.ImportRejected("BAD_FILENAME")
+        f.seek(0)
+        token = M.save_upload(f, f.size)
+    except importer.ImportRejected as e:
+        request.session["map_error"] = {"code": e.code, "errors": e.errors[:50]}
+        audit.record("import.map_rejected", actor=request.user, workspace_id=request.workspace.pk, resource_type="import_job",
+                     outcome="FAILURE", reason_code=e.code)
+        return redirect("/datasets/map")
+    finally:
+        f.close()
+    try:
+        M.inspect(token, enc)  # whole-file PII scan + encoding check before anything is shown
+    except importer.ImportRejected as e:
+        M.discard(token)       # nothing kept
+        request.session["map_error"] = {"code": e.code, "errors": e.errors[:50]}
+        audit.record("import.map_rejected", actor=request.user, workspace_id=request.workspace.pk, resource_type="import_job",
+                     outcome="FAILURE", reason_code=e.code)
+        return redirect("/datasets/map")
+    request.session["map_upload"] = {"token": token, "encoding": enc, "ws": str(request.workspace.pk), "ts": time.time()}
+    audit.record("import.map_uploaded", actor=request.user, workspace_id=request.workspace.pk, resource_type="import_job",
+                 meta={"encoding": enc})
+    return redirect("/datasets/map")
+
+
+@require_GET
+@workspace_view(roles=[ANALYST])
+def map_view(request):
+    from . import mapping as M
+    M.purge_expired()
+    s = _map_session(request)
+    err = request.session.pop("map_error", None)
+    profile = None
+    if s:
+        try:
+            profile = M.inspect(s["token"], s["encoding"])
+        except importer.ImportRejected as e:
+            M.discard(s["token"])
+            request.session.pop("map_upload", None)
+            err = {"code": e.code, "errors": e.errors[:50]}
+            s = None
+    posted = request.session.pop("map_form", None)
+    return render(request, "datasets/map.html", {
+        "s": s, "profile": profile, "error": err, "fields": M.FIELDS, "encodings": M.ENCODINGS.items(),
+        "date_formats": M.DATE_FORMATS.items(), "value_maps": (posted or {}).get("value_maps") or M.DEFAULT_VALUE_MAPS,
+        "posted": posted, "expires_min": int((M.TTL_SECONDS - (time.time() - s["ts"])) / 60) if s else None})
+
+
+@require_POST
+@workspace_view(roles=[ANALYST], rate=None)
+def map_convert(request):
+    import shutil
+
+    from . import mapping as M
+    s = _map_session(request)
+    if not s:
+        raise AppError(404, "UPLOAD_EXPIRED", "上傳的檔案已過期或不存在，請重新上傳。")
+    name = (request.POST.get("name") or "").strip()
+    if not name or len(name) > 60 or not all(ch.isalnum() or ch in "-_ " for ch in name):
+        raise AppError(400, "INVALID_NAME", "資料集名稱僅允許英數、空白、- 與 _，最長 60 字。")
+    mapping = {f: request.POST.get(f"map_{f}", "") for f in M.FIELD_KEYS}
+    value_maps = {f: {t: request.POST.get(f"vm_{f}_{t}", "")[:300] for t in targets} for f, targets in M.DEFAULT_VALUE_MAPS.items()}
+    cfg = {"encoding": s["encoding"], "mapping": mapping, "value_maps": value_maps,
+           "date_format": request.POST.get("date_format", "%Y-%m-%d"), "thousands": request.POST.get("thousands") == "yes",
+           "rate_unit": "percent" if request.POST.get("rate_unit") == "percent" else "decimal",
+           "align_month_end": request.POST.get("align_month_end") == "yes",
+           "exclude_invalid_rows": request.POST.get("exclude_invalid_rows") == "yes"}
+    if cfg["date_format"] not in M.DATE_FORMATS:
+        raise AppError(400, "INVALID_DATE_FORMAT", "日期格式不在清單中。")
+    request.session["map_form"] = {"mapping": mapping, "value_maps": value_maps, "name": name,
+                                   **{k: cfg[k] for k in ("date_format", "thousands", "rate_unit", "align_month_end", "exclude_invalid_rows")}}
+    out = Path(settings.STAGING_DIR) / f"conv-{uuid.uuid4().hex}"
+    try:
+        res = M.convert(s["token"], cfg, out)
+        ds = importer.import_directory(request.workspace.pk, name, res["paths"], request.user, transformations=res["notes"],
+                                       rejected_rows=res["excluded"])
+    except importer.ImportRejected as e:
+        request.session["map_error"] = {"code": e.code, "errors": e.errors[:50]}
+        audit.record("import.map_rejected", actor=request.user, workspace_id=request.workspace.pk, resource_type="import_job",
+                     outcome="FAILURE", reason_code=e.code, meta={"errors": len(e.errors)})
+        return redirect("/datasets/map")
+    finally:
+        shutil.rmtree(out, ignore_errors=True)   # converted CSVs never persist
+    M.discard(s["token"])                          # uploaded file deleted after successful conversion
+    request.session.pop("map_upload", None)
+    request.session.pop("map_form", None)
+    request.session["dataset_id"] = str(ds.pk)
+    request.session["map_done"] = {"rows": res["rows"], "excluded": res["excluded"], "notes": res["notes"], "dataset": f"{ds.name} v{ds.version}"}
+    audit.record("import.map_converted", actor=request.user, workspace_id=request.workspace.pk, resource_type="dataset",
+                 resource_id=str(ds.pk), meta={"rows": res["rows"], "excluded": res["excluded"]})
+    return redirect("/datasets")
+
+
+@require_POST
+@workspace_view(roles=[ANALYST], rate=None)
+def map_cancel(request):
+    from . import mapping as M
+    s = _map_session(request)
+    if s:
+        M.discard(s["token"])
+    request.session.pop("map_upload", None)
+    request.session.pop("map_form", None)
+    audit.record("import.map_cancelled", actor=request.user, workspace_id=request.workspace.pk, resource_type="import_job")
+    return redirect("/datasets")

@@ -2,5 +2,6 @@
 <dt>資料版本</dt><dd>{{ ds.name }} v{{ ds.version }} <span class="badge b-syn">{{ ds.source_type }}</span> seed={{ ds.seed|default:"—" }}</dd>
 <dt>內容雜湊</dt><dd><code>{{ ds.sha256 }}</code></dd>
 <dt>觀察期間</dt><dd>{{ ds.first_month_end }} ~ {{ ds.as_of_date }}（資料時間點 as_of；不使用觀察日之後資料）{% if params.as_of %}；本頁 as_of：<strong>{{ params.as_of }}</strong>{% endif %}</dd>
+{% if ds.notes %}<dt>匯入轉換</dt><dd><span class="badge b-warn">外部檔案對應匯入</span> {{ ds.notes|join:"；" }}</dd>{% endif %}
 <dt>定義版本</dt><dd>{{ metric_version }}；最小群組 n=30；零分母顯示 N/A</dd>
 </dl></div>{% endif %}

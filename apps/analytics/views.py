@@ -259,5 +259,14 @@ def research_view(request):
                                                                 ("實際違約率", [c["observed"] for c in cb])],
                                  title="校準：依預測分數十分位之平均預測 vs 實際（測試集）")
         coef_rows = sorted(res["standardized_coefficients"].items(), key=lambda kv: abs(kv[1]), reverse=True)
+    rpath = dj.BASE_DIR / "research" / "results" / "uci_roll.json"
+    roll = json.loads(rpath.read_text(encoding="utf-8")) if rpath.exists() else None
+    roll_chart = None
+    if roll:
+        st = roll["per_step"]
+        roll_chart = line_chart([f"{s['from'][5:]}→{s['to'][5:]}" for s in st],
+                                [("正常→延遲", [s["current_to_delinquent"] for s in st]), ("Cure rate", [s["cure_rate"] for s in st])],
+                                title="UCI 真實資料：逐月遷移（2005 年 4–9 月）")
     audit.record("research.viewed", actor=request.user, workspace_id=request.workspace.pk, resource_type="research", resource_id="uci_350")
-    return render(request, "analytics/research.html", {"res": res, "calib_chart": calib_chart, "coef_rows": coef_rows})
+    return render(request, "analytics/research.html", {"res": res, "calib_chart": calib_chart, "coef_rows": coef_rows, "roll": roll,
+                                                       "roll_chart": roll_chart})

@@ -1,0 +1,222 @@
+{
+ "dataset": {
+  "name": "UCI Default of Credit Card Clients (id 350)",
+  "license": "CC BY 4.0",
+  "sha256_zip": "56c885f84457f6680f8438f02bfcdac9579323d8a94465ee5f26e32baa727602",
+  "period": "2005-04 → 2005-09（6 個月、5 次遷移）",
+  "accounts": 30000
+ },
+ "assumptions": [
+  "PAY 值 -2、-1、0 視為「未延遲」（資料文件未完整定義 -2 與 0）",
+  "延遲 N 個月 ≈ 逾期 30×N 天以上（月資料無法精確換算 DPD）",
+  "5 次月遷移合併計算；每列最小樣本 30"
+ ],
+ "pooled_matrix": [
+  {
+   "from": "正常",
+   "n": 131792,
+   "suppressed": false,
+   "cells": [
+    {
+     "to": "正常",
+     "count": 123723,
+     "pct": 0.9388
+    },
+    {
+     "to": "延遲1個月",
+     "count": 1860,
+     "pct": 0.0141
+    },
+    {
+     "to": "延遲2個月",
+     "count": 6209,
+     "pct": 0.0471
+    },
+    {
+     "to": "延遲3個月以上",
+     "count": 0,
+     "pct": 0.0
+    }
+   ]
+  },
+  {
+   "from": "延遲1個月",
+   "n": 34,
+   "suppressed": false,
+   "cells": [
+    {
+     "to": "正常",
+     "count": 0,
+     "pct": 0.0
+    },
+    {
+     "to": "延遲1個月",
+     "count": 34,
+     "pct": 1.0
+    },
+    {
+     "to": "延遲2個月",
+     "count": 0,
+     "pct": 0.0
+    },
+    {
+     "to": "延遲3個月以上",
+     "count": 0,
+     "pct": 0.0
+    }
+   ]
+  },
+  {
+   "from": "延遲2個月",
+   "n": 16297,
+   "suppressed": false,
+   "cells": [
+    {
+     "to": "正常",
+     "count": 4130,
+     "pct": 0.2534
+    },
+    {
+     "to": "延遲1個月",
+     "count": 1676,
+     "pct": 0.1028
+    },
+    {
+     "to": "延遲2個月",
+     "count": 9460,
+     "pct": 0.5805
+    },
+    {
+     "to": "延遲3個月以上",
+     "count": 1031,
+     "pct": 0.0633
+    }
+   ]
+  },
+  {
+   "from": "延遲3個月以上",
+   "n": 1877,
+   "suppressed": false,
+   "cells": [
+    {
+     "to": "正常",
+     "count": 200,
+     "pct": 0.1066
+    },
+    {
+     "to": "延遲1個月",
+     "count": 152,
+     "pct": 0.081
+    },
+    {
+     "to": "延遲2個月",
+     "count": 529,
+     "pct": 0.2818
+    },
+    {
+     "to": "延遲3個月以上",
+     "count": 996,
+     "pct": 0.5306
+    }
+   ]
+  }
+ ],
+ "buckets": [
+  "正常",
+  "延遲1個月",
+  "延遲2個月",
+  "延遲3個月以上"
+ ],
+ "per_step": [
+  {
+   "from": "2005-04",
+   "to": "2005-05",
+   "current_n": 26921,
+   "current_to_delinquent": 0.032,
+   "delinquent_n": 3079,
+   "cure_rate": 0.316
+  },
+  {
+   "from": "2005-05",
+   "to": "2005-06",
+   "current_n": 27032,
+   "current_to_delinquent": 0.0464,
+   "delinquent_n": 2968,
+   "cure_rate": 0.2402
+  },
+  {
+   "from": "2005-06",
+   "to": "2005-07",
+   "current_n": 26490,
+   "current_to_delinquent": 0.0613,
+   "delinquent_n": 3510,
+   "cure_rate": 0.2624
+  },
+  {
+   "from": "2005-07",
+   "to": "2005-08",
+   "current_n": 25787,
+   "current_to_delinquent": 0.0582,
+   "delinquent_n": 4213,
+   "cure_rate": 0.3029
+  },
+  {
+   "from": "2005-08",
+   "to": "2005-09",
+   "current_n": 25562,
+   "current_to_delinquent": 0.1106,
+   "delinquent_n": 4438,
+   "cure_rate": 0.1007
+  }
+ ],
+ "monthly_delay_share": [
+  {
+   "month": "2005-04",
+   "n": 30000,
+   "delayed_share": 0.1026,
+   "delayed_2plus_share": 0.1026
+  },
+  {
+   "month": "2005-05",
+   "n": 30000,
+   "delayed_share": 0.0989,
+   "delayed_2plus_share": 0.0989
+  },
+  {
+   "month": "2005-06",
+   "n": 30000,
+   "delayed_share": 0.117,
+   "delayed_2plus_share": 0.1169
+  },
+  {
+   "month": "2005-07",
+   "n": 30000,
+   "delayed_share": 0.1404,
+   "delayed_2plus_share": 0.1403
+  },
+  {
+   "month": "2005-08",
+   "n": 30000,
+   "delayed_share": 0.1479,
+   "delayed_2plus_share": 0.147
+  },
+  {
+   "month": "2005-09",
+   "n": 30000,
+   "delayed_share": 0.2273,
+   "delayed_2plus_share": 0.1043
+  }
+ ],
+ "data_quality": {
+  "transition_pairs": 150000,
+  "impossible_jumps": 6209,
+  "impossible_share": 0.0414,
+  "note": "延遲月數在一個月內增加超過 1，邏輯上不可能；顯示原始資料的編碼不一致，結果應審慎解讀"
+ },
+ "limitations": [
+  "2005 年台灣信用卡歷史資料，不代表任何現行銀行組合",
+  "僅 6 個月，無法做 Vintage／帳齡分析",
+  "描述性統計，非因果"
+ ],
+ "executed_at": "2026-11-28T16:25:27+00:00"
+}

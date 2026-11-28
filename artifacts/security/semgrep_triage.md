@@ -6,4 +6,6 @@
 | insecure-file-permissions | scripts/backup_restore_test.py:72 | False positive | `os.chmod(dir, 0o700)` — owner-only, stricter than default. |
 | insecure-file-permissions | scripts/init_secrets.py:23 | False positive | `os.chmod(secrets_dir, 0o700)` — owner-only. Secret files are created with `O_EXCL` mode 0600. |
 
+| django-no-csrf-token | templates/datasets/map.html:25 | False positive | The form line itself contains `{% csrf_token %}`; the rule's pattern does not handle this long multi-line form. CSRF is additionally enforced globally by `CsrfViewMiddleware` (SEC08 tests: POST without token → 403). |
+
 No Critical/High findings. Scanner output does not replace manual review or penetration testing.
