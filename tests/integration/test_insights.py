@@ -110,3 +110,18 @@ def test_deviation_screen_ignores_zero_event_groups():
     series = [("A", [Decimal(0), Decimal(0)]), ("B", [Decimal(0), Decimal(0)])]
     counts = {"A": [(0, 700), (0, 700)], "B": [(0, 600), (0, 600)]}
     assert I.most_deviating(series, counts) == (None, None, None)
+
+
+def test_research_page_is_aggregate_only(demo):
+    import json
+    from pathlib import Path
+    ws, _ = demo
+    res = json.loads(Path("research/results/uci_logreg.json").read_text())
+    assert set(res["dataset"]) >= {"license", "attribution", "sha256_zip"} and res["dataset"]["license"] == "CC BY 4.0"
+    assert not {"ID", "SEX", "EDUCATION", "MARRIAGE", "AGE"} & set(res["design"]["features"])
+    assert all(c["n"] >= 100 for c in res["calibration_deciles"])            # only large aggregate bins
+    assert "predictions" not in json.dumps(res) and len(json.dumps(res)) < 20000
+    c = F.logged_in(F.user(Role.ANALYST, ws), ws)
+    page = c.get("/research").content.decode()
+    assert "ROC-AUC" in page and str(res["test_metrics"]["roc_auc"]) in page
+    assert F.logged_in(F.user(Role.SECURITY_AUDITOR, ws), ws).get("/research").status_code in (302, 403)

@@ -42,6 +42,7 @@ urlpatterns = [
     path("analytics/stress", an.stress_view, name="stress"),
     path("analytics/sql", an.sql_workbench, name="sql"),
     path("analytics/quality", an.quality_view, name="quality"),
+    path("research", an.research_view, name="research"),
     path("alerts", al.alerts_view, name="alerts"),
     path("alerts/run", al.alerts_run, name="alerts_run"),
     path("alerts/<uuid:alert_id>", al.alert_detail, name="alert_detail"),

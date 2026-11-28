@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% load fmt %}{% block title %}公開資料研究{% endblock %}{% block content %}
+<h1>公開資料研究（P1）：UCI 信用卡違約資料</h1>
+<p class="lead"><strong>歷史研究 benchmark</strong>：台灣 2005 年單一期間橫斷面資料。與本系統合成組合資料<strong>完全分離、不混訓</strong>；不產生、不儲存、不顯示任何個人分數；非授信決策模型。僅展示聚合評估結果。</p>
+{% if not res %}<div class="card warn">尚未執行研究流程（<code>make research</code>）。沒有結果時不顯示任何替代數字。</div>{% else %}
+<div class="card"><dl class="meta"><dt>資料來源</dt><dd><a href="{{ res.dataset.url }}" rel="noopener noreferrer">{{ res.dataset.name }}</a>（授權 {{ res.dataset.license }}）</dd>
+<dt>出處標示</dt><dd>{{ res.dataset.attribution }}</dd><dt>期間</dt><dd>{{ res.dataset.period }}；{{ res.dataset.rows|num }} 筆；違約盛行率 {{ res.dataset.prevalence_all|pct }}</dd>
+<dt>檔案 SHA-256</dt><dd><code>{{ res.dataset.sha256_zip }}</code>（UCI 未公布官方 checksum；以首次下載值固定，不符即拒絕執行）</dd>
+<dt>排除欄位</dt><dd>{{ res.design.excluded_columns|join:"、" }}（識別碼與敏感/代理特徵）</dd>
+<dt>設計</dt><dd>{{ res.design.split }}，seed={{ res.design.seed }}；{{ res.design.pipeline }}；前處理僅於訓練集 fit；超參數僅依驗證集選擇（C={{ res.design.chosen_C }}）；測試集只評估一次</dd>
+<dt>環境</dt><dd>Python {{ res.environment.python }} · scikit-learn {{ res.environment.sklearn }} · commit {{ res.environment.commit }} · {{ res.environment.executed_at }}</dd></dl></div>
+<h2>測試集評估（vs 基準：一律預測訓練集盛行率）</h2>
+<div class="kpis"><div class="kpi"><div class="k">ROC-AUC</div><div class="v">{{ res.test_metrics.roc_auc }}</div><div class="s">bootstrap 95% CI {{ res.test_metrics.roc_auc_bootstrap_95ci.0 }}–{{ res.test_metrics.roc_auc_bootstrap_95ci.1 }}；基準 0.5</div></div>
+<div class="kpi"><div class="k">PR-AUC</div><div class="v">{{ res.test_metrics.pr_auc }}</div><div class="s">基準 {{ res.baseline_base_rate.pr_auc }}（= 盛行率）</div></div>
+<div class="kpi"><div class="k">Brier score</div><div class="v">{{ res.test_metrics.brier }}</div><div class="s">基準 {{ res.baseline_base_rate.brier }}（越低越好）</div></div>
+<div class="kpi"><div class="k">Log loss</div><div class="v">{{ res.test_metrics.log_loss }}</div><div class="s">基準 {{ res.baseline_base_rate.log_loss }}</div></div>
+<div class="kpi"><div class="k">KS / 前 10% lift</div><div class="v">{{ res.test_metrics.ks }}</div><div class="s">lift {{ res.test_metrics.lift_top_decile }}×；測試集盛行率 {{ res.test_metrics.prevalence_test|pct }}</div></div></div>
+<div class="grid2"><div class="card">{{ calib_chart }}</div>
+<div class="card"><h2 class="mt0">驗證集超參數搜尋</h2><table><thead><tr><th>C</th><th class="n">驗證 ROC-AUC</th></tr></thead><tbody>{% for s in res.design.hyperparameter_search_on_validation %}<tr><td>{{ s.C }}</td><td class="n">{{ s.val_roc_auc }}</td></tr>{% endfor %}</tbody></table></div></div>
+<h2>校準十分位（測試集聚合）</h2><table><thead><tr><th>十分位</th><th class="n">n</th><th class="n">平均預測</th><th class="n">實際違約率</th></tr></thead><tbody>
+{% for c in res.calibration_deciles %}<tr><td>D{{ c.bin }}</td><td class="n">{{ c.n|num }}</td><td class="n">{{ c.mean_pred|pct }}</td><td class="n">{{ c.observed|pct }}</td></tr>{% endfor %}</tbody></table>
+<h2>標準化係數（模型層級、非因果、非個案解釋）</h2><div class="scroll"><table><thead><tr><th>特徵</th><th class="n">係數</th></tr></thead><tbody>{% for k, v in coef_rows %}<tr><td><code>{{ k }}</code></td><td class="n">{{ v }}</td></tr>{% endfor %}</tbody></table></div>
+<h2>限制</h2><ul>{% for l in res.limitations %}<li>{{ l }}</li>{% endfor %}<li>無法驗證跨期間或任何銀行實際外推；未做公平性評估（需正式治理流程與授權）。</li></ul>{% endif %}
+<p class="note">詳見 docs/MODEL_CARD.md。外部 LLM／AI 未參與資料處理。</p>{% endblock %}

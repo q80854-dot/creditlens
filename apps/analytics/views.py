@@ -240,3 +240,23 @@ def sql_workbench(request):
 
 
 _ = line_chart
+
+
+@require_GET
+@workspace_view(roles=BUSINESS_ROLES)
+def research_view(request):
+    """P1: offline public-data benchmark results (aggregate only, produced by research/uci_default/run.py)."""
+    import json
+
+    from django.conf import settings as dj
+    path = dj.BASE_DIR / "research" / "results" / "uci_logreg.json"
+    res = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+    calib_chart = coef_rows = None
+    if res:
+        cb = res["calibration_deciles"]
+        calib_chart = line_chart([f"D{c['bin']}" for c in cb], [("模型平均預測", [c["mean_pred"] for c in cb]),
+                                                                ("實際違約率", [c["observed"] for c in cb])],
+                                 title="校準：依預測分數十分位之平均預測 vs 實際（測試集）")
+        coef_rows = sorted(res["standardized_coefficients"].items(), key=lambda kv: abs(kv[1]), reverse=True)
+    audit.record("research.viewed", actor=request.user, workspace_id=request.workspace.pk, resource_type="research", resource_id="uci_350")
+    return render(request, "analytics/research.html", {"res": res, "calib_chart": calib_chart, "coef_rows": coef_rows})

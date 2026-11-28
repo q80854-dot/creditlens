@@ -1,0 +1,190 @@
+{
+ "dataset": {
+  "name": "UCI Default of Credit Card Clients (id 350)",
+  "url": "https://archive.ics.uci.edu/dataset/350/default+of+credit+card+clients",
+  "license": "CC BY 4.0",
+  "attribution": "Yeh, I-C. (2009). Default of Credit Card Clients [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C55S3H",
+  "period": "Taiwan, 2005 (single cross-section)",
+  "sha256_zip": "56c885f84457f6680f8438f02bfcdac9579323d8a94465ee5f26e32baa727602",
+  "rows": 30000,
+  "label": "default payment next month",
+  "prevalence_all": 0.2212
+ },
+ "design": {
+  "split": "stratified 60/20/20 train/validation/test",
+  "seed": 42,
+  "rows_train_val_test": [
+   18000,
+   6000,
+   6000
+  ],
+  "excluded_columns": [
+   "ID",
+   "SEX",
+   "EDUCATION",
+   "MARRIAGE",
+   "AGE"
+  ],
+  "features": [
+   "LIMIT_BAL",
+   "PAY_1",
+   "PAY_2",
+   "PAY_3",
+   "PAY_4",
+   "PAY_5",
+   "PAY_6",
+   "BILL_AMT1",
+   "BILL_AMT2",
+   "BILL_AMT3",
+   "BILL_AMT4",
+   "BILL_AMT5",
+   "BILL_AMT6",
+   "PAY_AMT1",
+   "PAY_AMT2",
+   "PAY_AMT3",
+   "PAY_AMT4",
+   "PAY_AMT5",
+   "PAY_AMT6"
+  ],
+  "pipeline": "median impute -> standard scale -> logistic regression (L2)",
+  "hyperparameter_search_on_validation": [
+   {
+    "C": 0.001,
+    "val_roc_auc": 0.7163
+   },
+   {
+    "C": 0.01,
+    "val_roc_auc": 0.7191
+   },
+   {
+    "C": 0.1,
+    "val_roc_auc": 0.719
+   },
+   {
+    "C": 1.0,
+    "val_roc_auc": 0.719
+   },
+   {
+    "C": 10.0,
+    "val_roc_auc": 0.719
+   }
+  ],
+  "chosen_C": 0.01,
+  "no_time_split_reason": "single observation period; cross-period or bank-specific generalisation cannot be validated"
+ },
+ "test_metrics": {
+  "roc_auc": 0.7067,
+  "roc_auc_bootstrap_95ci": [
+   0.6887,
+   0.7248
+  ],
+  "pr_auc": 0.4918,
+  "brier": 0.1471,
+  "log_loss": 0.472,
+  "ks": 0.3693,
+  "lift_top_decile": 3.082,
+  "prevalence_test": 0.2212
+ },
+ "baseline_base_rate": {
+  "roc_auc": 0.5,
+  "pr_auc": 0.2212,
+  "brier": 0.1723,
+  "log_loss": 0.5284
+ },
+ "calibration_deciles": [
+  {
+   "bin": 1,
+   "n": 600,
+   "mean_pred": 0.0446,
+   "observed": 0.1383
+  },
+  {
+   "bin": 2,
+   "n": 600,
+   "mean_pred": 0.0846,
+   "observed": 0.1017
+  },
+  {
+   "bin": 3,
+   "n": 600,
+   "mean_pred": 0.1155,
+   "observed": 0.1633
+  },
+  {
+   "bin": 4,
+   "n": 600,
+   "mean_pred": 0.1478,
+   "observed": 0.16
+  },
+  {
+   "bin": 5,
+   "n": 600,
+   "mean_pred": 0.1838,
+   "observed": 0.1017
+  },
+  {
+   "bin": 6,
+   "n": 600,
+   "mean_pred": 0.2082,
+   "observed": 0.1433
+  },
+  {
+   "bin": 7,
+   "n": 600,
+   "mean_pred": 0.2273,
+   "observed": 0.1417
+  },
+  {
+   "bin": 8,
+   "n": 600,
+   "mean_pred": 0.2488,
+   "observed": 0.205
+  },
+  {
+   "bin": 9,
+   "n": 600,
+   "mean_pred": 0.3571,
+   "observed": 0.375
+  },
+  {
+   "bin": 10,
+   "n": 600,
+   "mean_pred": 0.5813,
+   "observed": 0.6817
+  }
+ ],
+ "standardized_coefficients": {
+  "LIMIT_BAL": -0.1066,
+  "PAY_1": 0.6536,
+  "PAY_2": 0.0955,
+  "PAY_3": 0.102,
+  "PAY_4": 0.0338,
+  "PAY_5": 0.0213,
+  "PAY_6": -0.0016,
+  "BILL_AMT1": -0.19,
+  "BILL_AMT2": -0.0536,
+  "BILL_AMT3": 0.0154,
+  "BILL_AMT4": 0.058,
+  "BILL_AMT5": 0.0508,
+  "BILL_AMT6": 0.0256,
+  "PAY_AMT1": -0.1425,
+  "PAY_AMT2": -0.1757,
+  "PAY_AMT3": -0.0159,
+  "PAY_AMT4": -0.0612,
+  "PAY_AMT5": -0.0784,
+  "PAY_AMT6": -0.0441
+ },
+ "limitations": [
+  "historical 2005 Taiwan credit-card data; not representative of any current bank portfolio",
+  "association, not causation; coefficients are not individual explanations",
+  "no fairness evaluation (sensitive attributes deliberately excluded; formal governance required)",
+  "not a credit decision tool; no individual scores are stored or displayed"
+ ],
+ "environment": {
+  "python": "3.13.18",
+  "sklearn": "1.7.2",
+  "pandas": "2.3.3",
+  "commit": "e736117",
+  "executed_at": "2026-11-28T14:25:25+00:00"
+ }
+}

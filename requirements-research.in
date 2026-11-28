@@ -1,0 +1,4 @@
+# P1 offline research only (never installed into the app image)
+pandas==2.3.3
+scikit-learn==1.7.2
+xlrd==2.0.2

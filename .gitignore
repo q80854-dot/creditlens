@@ -22,3 +22,4 @@ staticfiles/
 artifacts/**/raw/
 wheelhouse/*
 !wheelhouse/.gitkeep
+.venv-research/
