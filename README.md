@@ -77,6 +77,15 @@ MFA 帳號登入時，執行 `docker compose run --rm creds` 取得**當下**的
 | 查看帳號／驗證碼 | `docker compose run --rm creds` |
 | **完全清除**（資料庫、金鑰都刪除，回到初始狀態） | `docker compose down -v`，然後重做上面 2–5 步 |
 
+### Windows 特別注意（實際安裝時遇到的問題）
+
+- **「Virtual Machine Platform is not enabled」/ 安裝失敗**：安裝檔需「以系統管理員身分執行」並選 **All-users installation**；或在**系統管理員** PowerShell 執行 `Enable-WindowsOptionalFeature -Online -FeatureName VirtualMachinePlatform` 後重新開機。
+- **錯誤 14098「元件存放區已損毀」**：先以系統管理員執行 `DISM /Online /Cleanup-Image /RestoreHealth`（執行期間勿點擊視窗，否則會被「選取」模式暫停）；仍不行則用「設定 → 系統 → 復原 → 使用 Windows Update 修正問題」。
+- **找不到資料夾**：桌面可能被 OneDrive 或其他磁碟（例如 `D:\...\Desktop`）接管。最簡單的方法：在檔案總管開啟含有 `compose.yaml` 的資料夾，於網址列輸入 `powershell` 按 Enter。
+- **指令要一個一個執行**：等前一個出現新的 `PS ...>` 提示再輸入下一個；在前一個還在跑時預先輸入的指令可能被吃掉。
+- **瀏覽器顯示 `ERR_CONNECTION_REFUSED`**：用 `docker compose ps -a` 檢查；清單為空代表還沒執行 `docker compose up -d`。
+- 實測：Windows 11 + Docker Desktop 4.100.1，示範資料集雜湊 `a963e2a395eb…` 與 Linux 開發環境完全相同（seed=42 可跨平台重現）。
+
 ### 常見問題
 
 - `Cannot connect to the Docker daemon`：Docker Desktop 尚未啟動。
