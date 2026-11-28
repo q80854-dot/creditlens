@@ -32,11 +32,11 @@ def portfolio_view(request):
     labels_p, series_p = I.product_trends(ctx, params["as_of"], measure)
     prod_chart = line_chart([m.strftime("%Y-%m") for m in labels_p],
                             [(n, [float(v) if v is not None else None for v in vals]) for n, vals in series_p],
-                            title=f"各產品 30+ DPD {'餘額' if measure == 'balance' else '件數'}比率走勢")
+                            title=f"各產品 30+ DPD {'餘額' if measure == 'balance' else '件數'}比率走勢", width=600, height=340)
     dist = I.dpd_distribution(by_prod)
     keys = ["CURRENT", "1-29", "30-59", "60-89", "90+"]
-    dist_chart = stacked_bar([(d["label"], d["shares"]) for d in dist], keys, ["#0F8A8A", "#E9C46A", "#E09F3E", "#D1603D", "#A8313E"],
-                             title="as_of 月末 DPD 區間分布（DPD 已知之 OPEN 帳戶）")
+    dist_chart = stacked_bar([(d["label"], d["shares"]) for d in dist], keys, ["#CFE0F1", "#8DB7E0", "#4F8DC9", "#1F5E9E", "#0B2F5C"],
+                             title="as_of 月末 DPD 區間分布（DPD 已知之 OPEN 帳戶）", width=600)
     facts = I.key_facts(ctx, params["product"], params["as_of"])
     return render(request, "portfolio/portfolio.html", base_ctx(request, ctx, rows=rows, latest=latest, prev=prev, by_prod=by_prod,
                   lu=lu, chart=chart, expo=expo, measure=measure, params=params, prod_chart=prod_chart, dist=dist,

@@ -29,7 +29,7 @@ class Command(BaseCommand):
         checksum = ""
         if o["artifact"]:
             p = (Path(settings.BASE_DIR) / o["artifact"]).resolve()
-            if not str(p).startswith(str((Path(settings.BASE_DIR) / "artifacts").resolve())):
+            if not p.is_relative_to((Path(settings.BASE_DIR) / "artifacts").resolve()):
                 raise CommandError("artifact must live under artifacts/ (sanitized evidence only)")
             checksum = hashlib.sha256(p.read_bytes()).hexdigest()
         try:

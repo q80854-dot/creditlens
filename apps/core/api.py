@@ -77,6 +77,11 @@ def api_roll_rate(request):
         return _need(request)
     res, p = E.roll_rate(ctx, request.GET.get("obs_month"), request.GET.get("product") or "ALL")
     _audit_query(request, "roll_rate", p)
+    for m in res["matrix"]:
+        if m["suppressed"]:
+            m["total"] = None   # same suppression as the UI ("<30")
+    if res["cure"]["suppressed"]:
+        res["cure"].update(cured=None, denominator=None)
     return ok(request, res)
 
 

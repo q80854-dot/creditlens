@@ -59,9 +59,11 @@ class Command(BaseCommand):
                     creds[username] = entry
                     audit.record("account.created", actor="system:seed", resource_type="user", resource_id=str(u.pk),
                                  meta={"new_role": entry["role"]})
-        fd = os.open(cred_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        tmp = cred_path.with_suffix(".tmp")
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(fd, "w") as fh:
             json.dump(creds, fh, ensure_ascii=False, indent=1)
+        os.replace(tmp, cred_path)   # atomic; works even if an earlier file was made read-only
         self.stdout.write("demo credentials -> secrets/demo_credentials.json (0600, not printed)")
 
         for wsname, n, extra, seed, name in [(WS_A, opts["customers"], opts["customers"] // 5, opts["seed"], "synthetic-portfolio"),

@@ -1,5 +1,7 @@
+import time
 from datetime import timedelta
 
+from django.conf import settings
 from django.db.models import Count, Q
 from django.db.models.functions import TruncDate
 from django.http import HttpResponse
@@ -128,6 +130,12 @@ def audit_events(request):
 @require_POST
 @security_view(allow_admin=False)
 def audit_summary_export(request):
+    """Export = sensitive: fresh re-authentication + reason (5–200), like report downloads."""
+    if time.time() - request.session.get("reauth_at", 0) > settings.REAUTH_SECONDS:
+        return redirect("/reauth?next=/security")
+    reason = (request.POST.get("reason") or "").strip()
+    if not 5 <= len(reason) <= 200:
+        raise AppError(400, "REASON_REQUIRED", "匯出理由必填（5–200 字）。")
     ok, retry = rate_hit("export", str(request.user.pk))
     if not ok:
         raise AppError(429, "RATE_LIMIT_EXPORT", "匯出次數已達上限。", retry_after=retry)
@@ -138,7 +146,7 @@ def audit_summary_export(request):
     body = write_csv([["# CreditLens 稽核摘要（僅計數，無個資/原始參數）— SYNTHETIC DEMO"],
                       [f"# exported_by={request.user.pk}", f"exported_at_utc={timezone.now().isoformat(timespec='seconds')}"]],
                      ["day", "action", "decision", "outcome", "n"], rows)
-    audit.record("audit.summary_exported", actor=request.user, resource_type="audit_event", meta={"rows": len(rows)})
+    audit.record("audit.summary_exported", actor=request.user, resource_type="audit_event", meta={"rows": len(rows), "reason": reason})
     resp = HttpResponse(body.encode("utf-8-sig"), content_type="text/csv; charset=utf-8")
     resp["Content-Disposition"] = 'attachment; filename="creditlens_audit_summary.csv"'
     return resp

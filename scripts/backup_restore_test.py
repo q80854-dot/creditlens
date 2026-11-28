@@ -5,6 +5,7 @@ corrupted backup is refused. Local synthetic data only; backups are NOT encrypte
 import hashlib
 import json
 import os
+import pwd
 import subprocess  # nosec B404 - fixed local commands only
 import sys
 import time
@@ -70,7 +71,8 @@ def restore(dump, target):
 def main():
     BK.mkdir(mode=0o700, exist_ok=True)
     os.chmod(BK, 0o700)
-    os.chown(BK, 102, 104) if os.geteuid() == 0 else None  # postgres must read the dump during restore
+    pg = pwd.getpwnam("postgres")
+    os.chown(BK, pg.pw_uid, pg.pw_gid) if os.geteuid() == 0 else None  # postgres must read the dump during restore
     ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     dump = BK / f"creditlens-{ts}.dump"
     result = {"executed_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "source_db": SRC, "encrypted": False,
@@ -81,7 +83,7 @@ def main():
     subprocess.run([f"{PGBIN}/pg_dump", "-h", SOCK, "-U", "creditlens_backup", "-d", SRC, "-Fc", "--no-owner", "-f", str(dump)],  # nosec
                    env=backup_env(), check=True)
     os.chmod(dump, 0o600)
-    os.chown(dump, 102, 104) if os.geteuid() == 0 else None
+    os.chown(dump, pg.pw_uid, pg.pw_gid) if os.geteuid() == 0 else None
     digest = sha256(dump)
     (BK / (dump.name + ".sha256")).write_text(f"{digest}  {dump.name}\n")
     t_backup = time.monotonic() - t0

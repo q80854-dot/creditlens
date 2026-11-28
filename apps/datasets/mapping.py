@@ -29,7 +29,7 @@ from pathlib import Path
 from django.conf import settings
 
 from .importer import ImportRejected, _has_control, _sniff
-from .schemas import PII_PATTERNS, header
+from .schemas import header
 
 TTL_SECONDS = 3600
 ENCODINGS = {"utf-8-sig": "UTF-8（含／不含 BOM）", "cp950": "Big5（Excel 繁體中文預設「CSV（逗號分隔）」）"}
@@ -41,8 +41,30 @@ PII_HEADER = re.compile(r"(姓名|名字|客戶名稱|戶名|聯絡人|身分證
                         r"account_?no|card_?no)", re.I)
 # Content detection also finds identifiers EMBEDDED in free text (e.g. a phone number inside a remark), which the
 # anchored strict-import patterns would miss (found by an end-to-end test with fake data).
-PII_EMBEDDED = [re.compile(r"(?<!\d)09\d{8}(?!\d)"), re.compile(r"(?<!\d)09\d{2}-\d{3}-\d{3}(?!\d)")]
-PII_VALUE = re.compile("|".join(f"(?:{p.pattern})" for p in [*PII_PATTERNS, *PII_EMBEDDED]))
+_B, _E = r"(?<![A-Za-z0-9])", r"(?![A-Za-z0-9])"
+PII_VALUE = re.compile("|".join([
+    _B + r"09\d{8}" + _E, _B + r"09\d{2}-\d{3}-\d{3}" + _E,        # mobile, also embedded in free text
+    r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}",                # e-mail
+    _B + r"[A-Z][A-D89]\d{8}" + _E,                                   # resident certificate formats
+    _B + r"\d{3,4}-\d{6,8}" + _E,                                     # landline / account-like
+]))
+_NID = re.compile(_B + r"([A-Z])([12]\d{8})" + _E)
+_NID_CODE = dict(zip("ABCDEFGHJKLMNPQRSTUVXYWZIO", range(10, 36), strict=True))
+
+
+def _valid_national_id(letter: str, digits: str) -> bool:
+    """Taiwan national ID checksum: real IDs always pass, so requiring it removes false positives on ordinary
+    codes such as L100000001 while still catching genuine identifiers."""
+    code = _NID_CODE[letter]
+    total = code // 10 + (code % 10) * 9 + sum(int(d) * w for d, w in zip(digits[:8], range(8, 0, -1), strict=True)) + int(digits[8])
+    return total % 10 == 0
+
+
+def looks_personal(v: str) -> bool:
+    v = v.strip()
+    if PII_VALUE.search(v):
+        return True
+    return any(_valid_national_id(m.group(1), m.group(2)) for m in _NID.finditer(v))
 
 FIELDS = [
     # key, label, required, kind
@@ -161,7 +183,7 @@ def _pii_scan(rows):
     """Defensive check after stripping: no PII-pattern value may remain anywhere."""
     for i, row in enumerate(rows, start=2):
         for v in row:
-            if PII_VALUE.search(v.strip()):
+            if looks_personal(v):
                 raise ImportRejected("PII_SUSPECTED", [{"row": i, "column": "*", "code": "PII_SUSPECTED"}])
 
 
@@ -181,7 +203,7 @@ def strip_pii(token: str, encoding: str) -> list:
         if len(r) != len(hdr):
             continue
         for j, v in enumerate(r):
-            if j not in removed and v and PII_VALUE.search(v.strip()):
+            if j not in removed and v and looks_personal(v):
                 removed[j] = "內容樣式"
     keep = [j for j in range(len(hdr)) if j not in removed]
     if not keep:
@@ -369,6 +391,7 @@ def convert(token: str, cfg: dict, out_dir: Path) -> dict:
     for i, r in enumerate(rows, start=2):
         if len(r) != len(hdr):
             errors.append({"row": i, "column": "*", "code": "COLUMN_COUNT"})
+            excluded += 1
             continue
         rec, bad = {}, False
         for f, j in idx.items():

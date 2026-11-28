@@ -26,7 +26,7 @@ Linux 容器（4 CPU）、Python 3.13.18、PostgreSQL 16.15（unix socket，無 
 | F12 | UCI 公開資料 Logistic Regression 研究 + **真實資料逾期遷移矩陣**（離線、聚合） | `research/`、`/research` | `test_research_page_is_aggregate_only`、`test_uci_roll_research_*`、MODEL_CARD |
 
 ## 測試總覽（`make test`）
-- **313 passed、2 skipped、0 failed**，194 秒（2026-11-29 最新一次）。
+- **318 passed、2 skipped、0 failed**，193 秒，覆蓋率 87%（2026-11-28 最新一次；新增 `tests/security/test_review_fixes.py` 5 項回歸測試）。
 - 2 個 skipped：「缺漏資料型」變異測試在完全乾淨的資料設定下本來就觀察不到（設計使然）。
 - 覆蓋率（`apps/`）：**87%**。核心：finance 100%、engine 99%、importer 97%、audit 95%、rules 93%、authz 92%、insights 92%、csvsafe 90%。
 
@@ -64,7 +64,7 @@ Linux 容器（4 CPU）、Python 3.13.18、PostgreSQL 16.15（unix socket，無 
 | SEC12 | PASS | 角色、他人核准、重新驗證、理由、過期、限額、GET 405 | 無 DLP |
 | SEC13 | PASS | 公式注入（含全形/控制字元）5,000 例、抑制、差分防護 | 抑制非完整匿名保證 |
 | SEC14 | PASS | 設定/headers/no-store 測試；detect-secrets 7 候選皆非秘密 | loopback 無 TLS（不宣稱） |
-| SEC15 | PASS（附條件） | pip-audit 0（app + research）；Bandit 0；Semgrep 0 ERROR（4 WARNING 已判讀）；Trivy 可修補 Critical/High = **0**；CycloneDX SBOM（python 13、image） | **Debian 12 上游未修補 CVE：CRITICAL 1、HIGH 34**，判讀不在 app 執行路徑，有補償控制；**僅限本機展示接受**，正式環境前須重評或更換基底 |
+| SEC15 | PASS（附條件） | pip-audit 0（app + research）；Bandit 0；Semgrep 0 ERROR（3 WARNING 已判讀，見 `semgrep_triage.md`）；Trivy 可修補 Critical/High = **0**；CycloneDX SBOM（python 13、image） | **Debian 12 上游未修補 CVE：CRITICAL 1、HIGH 34**，判讀不在 app 執行路徑，有補償控制；**僅限本機展示接受**，正式環境前須重評或更換基底 |
 | SEC16 | PASS | app 角色 UPDATE/DELETE/TRUNCATE 稽核表被拒；CR/LF 編碼 | — |
 | SEC17 | PASS | superuser 竄改被 hash chain 偵測；稽核失敗 → 503 且無資料寫入 | 無外部 WORM 錨定（P2） |
 | SEC18 | PASS | 5 人並行 p95 1,967 ms、0 錯誤；讀取第 61 次 429 | 單機 4 CPU；非 DDoS 測試 |
@@ -87,7 +87,7 @@ Linux 容器（4 CPU）、Python 3.13.18、PostgreSQL 16.15（unix socket，無 
 | 匯入 | 25 MiB 內完成或清楚拒絕 | 10k 客戶（24.8 萬列）約 32 s；50k 客戶約 152 s（測試程式路徑，ADR-009） |
 
 ## 已執行命令（皆 exit 0，除另註明）
-`make test` · `scripts/accuracy_at_scale.py` · `pip-audit`（app/research）· `bandit` · `semgrep`（4 WARNING）· `trivy image` + CycloneDX · `detect-secrets` · `scripts/container_check.sh` · `zap-baseline.py`/`zap-full-scan.py` · `scripts/backup_restore_test.py` · `scripts/load_test.py` · `node tests/e2e/flow.spec.mjs` · `research/uci_default/run.py` · `scripts/record_all_evidence.py` · `ruff check`（All checks passed）
+`make test` · `scripts/accuracy_at_scale.py` · `pip-audit`（app/research）· `bandit` · `semgrep`（3 WARNING）· `trivy image` + CycloneDX · `detect-secrets` · `scripts/container_check.sh` · `zap-baseline.py`/`zap-full-scan.py` · `scripts/backup_restore_test.py` · `scripts/load_test.py` · `node tests/e2e/flow.spec.mjs` · `research/uci_default/run.py` · `scripts/record_all_evidence.py` · `ruff check`（All checks passed）
 
 ## 驗證中發現並修正的實際缺陷（14 項）
 1. `Referrer-Policy: no-referrer` 使 Chromium 送 `Origin: null` → 所有表單 CSRF 失敗（E2E 發現；ADR-005）
@@ -104,6 +104,19 @@ Linux 容器（4 CPU）、Python 3.13.18、PostgreSQL 16.15（unix socket，無 
 12. 證據腳本 XML 解析與環境變數決定執行檔（Semgrep ERROR）→ defusedxml、移除環境變數
 13. 研究虛擬環境被打包進正式映像，帶回 pip 附帶套件的 HIGH 弱點（Trivy 發現）→ `.dockerignore`，並新增回歸檢查
 14. 預警嚴重度僅看倍數，低基準年輕批次被列 HIGH → v2 同時考量絕對差距
+15. 程式碼審查（2026-11-28，10 項，全部修正並加回歸測試）：
+    - 跨工作區物件 404 未寫稽核 → 補 `access.denied`。
+    - `init` 把整個 secrets 目錄設 400，導致重新 seed 失敗 → 只鎖金鑰檔，憑證檔改原子寫入（Docker 實測 init→seed 重跑成功）。
+    - 內容個資偵測把 `L100000001` 這類編號誤判為身分證 → 加身分證檢查碼與英數邊界。
+    - 欄位數錯誤的列未計入「排除列數」。
+    - 管理員重新驗證後導回 POST 專用網址（405）。
+    - Roll-rate API 對已抑制（n<30）的列仍回傳合計 → 改為 null。
+    - 稽核摘要匯出未要求重新驗證與理由 → 補上，理由寫入稽核。
+    - 證據路徑檢查改用 `is_relative_to`。
+    - 備份腳本寫死 postgres uid → 改查 `pwd`。
+    - 「<30」標籤改讀 `MIN_GROUP_SIZE`。
+    - 外部 AI（Codex）交叉審查：**NOT RUN**（OpenAI 帳戶額度用盡，API 回 `insufficient_quota`）。
+16. 視覺改版：圖表改用經色盲模擬驗證的 8 色類別色盤（相鄰 CVD ΔE ≥ 11.8）、2px 線、白環資料點、≤4 條直接標示終點值、重點批次加粗、整齊刻度、放大的滑鼠提示熱區；DPD 分布改單一色相深淺；全站卡片、表格、導覽列重新設計（仍無 JS、無 CDN、CSP 不變）。
 
 ## 剩餘缺口
 | 嚴重度 | 項目 | 責任人 | 原因 | 建議處理 |

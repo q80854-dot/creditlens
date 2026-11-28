@@ -62,7 +62,8 @@ PASS: WSDL File Detection [90030]
 PASS: Loosely Scoped Cookie [90033]
 WARN-NEW: Authentication Request Identified [10111] x 1 
 	http://127.0.0.1:8000/login (400 Bad Request)
-WARN-NEW: Session Management Response Identified [10112] x 2 
+WARN-NEW: Session Management Response Identified [10112] x 3 
 	http://127.0.0.1:8000/ (200 OK)
+	http://127.0.0.1:8000/login (200 OK)
 	http://127.0.0.1:8000/login (400 Bad Request)
 FAIL-NEW: 0	FAIL-INPROG: 0	WARN-NEW: 2	WARN-INPROG: 0	INFO: 0	IGNORE: 0	PASS: 60

@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.shortcuts import render
 from django.views.decorators.http import require_GET, require_http_methods
 
@@ -111,9 +112,9 @@ def roll_rate_view(request):
     f = lambda v: float(v) if v is not None else None  # noqa: E731
     labels_t = [t["month"].strftime("%Y-%m") for t in trend]
     trend_chart = line_chart(labels_t, [("CURRENT→逾期/轉銷（roll-forward）", [f(t["current_to_delinquent"]) for t in trend])],
-                             title="CURRENT 帳戶下月轉為逾期之比率", height=200)
+                             title="CURRENT 帳戶下月轉為逾期之比率", width=600, height=340)
     trend_chart2 = line_chart(labels_t, [("30-59→60+/轉銷", [f(t["early_to_late"]) for t in trend]), ("Cure rate", [f(t["cure"]) for t in trend])],
-                              title="早期逾期惡化與 Cure rate", height=220)
+                              title="早期逾期惡化與 Cure rate", width=600, height=340)
     return render(request, "analytics/roll_rate.html", base_ctx(request, ctx, res=res, params=params,
                   obs_months=ctx.months[:-1], trend=trend, trend_chart=trend_chart, trend_chart2=trend_chart2))
 
@@ -174,9 +175,9 @@ def workbench_rows(ctx, name, raw):
         cols = ["cohort", "mob", "cum_known", "cum_unknown", "cum_rate", "open_known", "cur_rate"]
         for r in rows:
             if r["suppressed_cum"]:
-                r["cum_known"] = f"<{30}"
+                r["cum_known"] = f"<{settings.MIN_GROUP_SIZE}"
             if r["suppressed_cur"]:
-                r["open_known"] = f"<{30}"
+                r["open_known"] = f"<{settings.MIN_GROUP_SIZE}"
     elif name == "roll_rate":
         res, p = E.roll_rate(ctx, raw.get("obs_month"), raw.get("product") or "ALL")
         rows = []
@@ -257,7 +258,7 @@ def research_view(request):
         cb = res["calibration_deciles"]
         calib_chart = line_chart([f"D{c['bin']}" for c in cb], [("模型平均預測", [c["mean_pred"] for c in cb]),
                                                                 ("實際違約率", [c["observed"] for c in cb])],
-                                 title="校準：依預測分數十分位之平均預測 vs 實際（測試集）")
+                                 title="校準：依預測分數十分位之平均預測 vs 實際（測試集）", width=600, height=340)
         coef_rows = sorted(res["standardized_coefficients"].items(), key=lambda kv: abs(kv[1]), reverse=True)
     rpath = dj.BASE_DIR / "research" / "results" / "uci_roll.json"
     roll = json.loads(rpath.read_text(encoding="utf-8")) if rpath.exists() else None
@@ -266,7 +267,7 @@ def research_view(request):
         st = roll["per_step"]
         roll_chart = line_chart([f"{s['from'][5:]}→{s['to'][5:]}" for s in st],
                                 [("正常→延遲", [s["current_to_delinquent"] for s in st]), ("Cure rate", [s["cure_rate"] for s in st])],
-                                title="UCI 真實資料：逐月遷移（2005 年 4–9 月）")
+                                title="UCI 真實資料：逐月遷移（2005 年 4–9 月）", width=600, height=340)
     audit.record("research.viewed", actor=request.user, workspace_id=request.workspace.pk, resource_type="research", resource_id="uci_350")
     return render(request, "analytics/research.html", {"res": res, "calib_chart": calib_chart, "coef_rows": coef_rows, "roll": roll,
                                                        "roll_chart": roll_chart})

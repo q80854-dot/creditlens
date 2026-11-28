@@ -6,6 +6,7 @@ import uuid
 
 from django.conf import settings
 from django.db import transaction
+from django.http import Http404
 
 from apps.audit import service as audit
 from apps.audit.service import AuditWriteError
@@ -115,6 +116,8 @@ def workspace_view(roles=BUSINESS_ROLES, rate="read", reauth=False):
                 if e.status in (403, 404):
                     return _deny(request, e.status, e.code, "access.denied", m.workspace_id)
                 return error_response(request, e.status, e.code, e.message, e.retry_after)
+            except Http404:   # get_object_or_404 on another workspace's id (or unknown id): audited like any denial
+                return _deny(request, 404, "NOT_FOUND", "access.denied", m.workspace_id)
             except AuditWriteError:
                 return error_response(request, 503, "AUDIT_UNAVAILABLE")
 
@@ -138,12 +141,14 @@ def admin_view(reauth=False):
                     return limited
             if reauth and request.method == "POST" and time.time() - request.session.get("reauth_at", 0) > settings.REAUTH_SECONDS:
                 from django.shortcuts import redirect
-                return redirect(f"/reauth?next={request.path}")
+                return redirect("/reauth?next=/admin/accounts")   # POST-only endpoints cannot be a GET redirect target
             try:
                 with transaction.atomic():
                     return view(request, *a, **kw)
             except AppError as e:
                 return error_response(request, e.status, e.code, e.message)
+            except Http404:
+                return _deny(request, 404, "NOT_FOUND", "access.denied")
             except AuditWriteError:
                 return error_response(request, 503, "AUDIT_UNAVAILABLE")
 
@@ -177,6 +182,8 @@ def security_view(allow_admin=True):
                 return view(request, *a, **kw)
             except AppError as e:
                 return error_response(request, e.status, e.code, e.message)
+            except Http404:
+                return _deny(request, 404, "NOT_FOUND", "access.denied")
             except AuditWriteError:
                 return error_response(request, 503, "AUDIT_UNAVAILABLE")
 
