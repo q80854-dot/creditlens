@@ -34,9 +34,12 @@ def _date(v):
     if not _DATE.match(v):
         raise FieldError("INVALID_DATE")
     try:
-        return date.fromisoformat(v)
+        d = date.fromisoformat(v)
     except ValueError:
         raise FieldError("INVALID_DATE") from None
+    if not (1900 <= d.year <= 2100):
+        raise FieldError("DATE_OUT_OF_RANGE")  # also keeps month arithmetic away from date.max (found by fuzzing)
+    return d
 
 
 def _month_end(v):

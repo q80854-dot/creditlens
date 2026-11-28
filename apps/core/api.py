@@ -31,8 +31,8 @@ def _need(request):
     return error_response(request, 404, "NO_DATASET", "此工作區尚無已發布的資料版本。")
 
 
-@workspace_view(roles=BUSINESS_ROLES)
 @require_GET
+@workspace_view(roles=BUSINESS_ROLES)
 def api_portfolio(request):
     ctx = _ctx(request)
     if not ctx:
@@ -42,8 +42,8 @@ def api_portfolio(request):
     return ok(request, rows)
 
 
-@workspace_view(roles=BUSINESS_ROLES)
 @require_GET
+@workspace_view(roles=BUSINESS_ROLES)
 def api_segments(request):
     ctx = _ctx(request)
     if not ctx:
@@ -53,8 +53,8 @@ def api_segments(request):
     return ok(request, res)
 
 
-@workspace_view(roles=BUSINESS_ROLES)
 @require_GET
+@workspace_view(roles=BUSINESS_ROLES)
 def api_vintage(request):
     ctx = _ctx(request)
     if not ctx:
@@ -69,8 +69,8 @@ def api_vintage(request):
     return ok(request, rows)
 
 
-@workspace_view(roles=BUSINESS_ROLES)
 @require_GET
+@workspace_view(roles=BUSINESS_ROLES)
 def api_roll_rate(request):
     ctx = _ctx(request)
     if not ctx:
@@ -80,8 +80,8 @@ def api_roll_rate(request):
     return ok(request, res)
 
 
-@workspace_view(roles=BUSINESS_ROLES)
 @require_GET
+@workspace_view(roles=BUSINESS_ROLES)
 def api_stress(request):
     ctx = _ctx(request)
     if not ctx:
@@ -91,38 +91,38 @@ def api_stress(request):
     return ok(request, rows)
 
 
-@workspace_view(roles=BUSINESS_ROLES)
 @require_GET
+@workspace_view(roles=BUSINESS_ROLES)
 def api_sql_templates(request):
     return ok(request, [{"name": t.name, "title": t.title, "params": t.params, "description": t.description} for t in E.TEMPLATES.values()])
 
 
-@workspace_view(roles=BUSINESS_ROLES)
 @require_GET
+@workspace_view(roles=BUSINESS_ROLES)
 def api_imports(request):
     jobs = ImportJob.objects.filter(workspace_id=request.workspace.pk).order_by("-started_at")[:50]
     return ok(request, [{"id": str(j.pk), "status": j.status, "received_rows": j.received_rows, "accepted_rows": j.accepted_rows,
                          "safe_error_codes": j.safe_error_codes, "input_hash": j.input_hash, "started_at": j.started_at} for j in jobs])
 
 
-@workspace_view(roles=BUSINESS_ROLES)
 @require_GET
+@workspace_view(roles=BUSINESS_ROLES)
 def api_alerts(request):
     qs = Alert.objects.filter(workspace_id=request.workspace.pk).order_by("-observation_month")[:200]
     return ok(request, [{"id": str(a.pk), "rule_id": a.rule_id, "group_key": a.group_key, "observation_month": a.observation_month,
                          "severity": a.severity, "status": a.status, "evidence": a.evidence_json} for a in qs])
 
 
-@workspace_view(roles=BUSINESS_ROLES)
 @require_GET
+@workspace_view(roles=BUSINESS_ROLES)
 def api_reports(request):
     qs = Report.objects.filter(workspace_id=request.workspace.pk).order_by("-created_at")[:100]
     return ok(request, [{"id": str(r.pk), "type": r.report_type, "status": r.status, "rows": r.row_count, "content_sha256": r.content_hash,
                          "expires_at": r.expires_at} for r in qs])
 
 
-@security_view()
 @require_GET
+@security_view()
 def api_security_evidence(request):
     qs = SecurityEvidence.objects.order_by("-executed_at")[:200]
     return JsonResponse({"data": [{"control_id": e.control_id, "status": e.status, "executed_at": e.executed_at, "tool_version": e.tool_version,

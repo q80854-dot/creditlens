@@ -141,7 +141,7 @@ CSRF_COOKIE_SECURE = HTTPS_PROFILE
 CSRF_FAILURE_VIEW = "apps.core.views.csrf_failure"
 
 SECURE_CONTENT_TYPE_NOSNIFF = True
-SECURE_REFERRER_POLICY = "no-referrer"
+SECURE_REFERRER_POLICY = "same-origin"  # ADR-005
 SECURE_CROSS_ORIGIN_OPENER_POLICY = "same-origin"
 X_FRAME_OPTIONS = "DENY"
 if HTTPS_PROFILE:
@@ -205,3 +205,6 @@ LOGGING = {
         "django.security": {"handlers": ["console"], "level": "WARNING", "propagate": False},
     },
 }
+from apps.core.middleware import static_headers as _static_headers  # noqa: E402 (stdlib-only module)
+
+WHITENOISE_ADD_HEADERS_FUNCTION = _static_headers

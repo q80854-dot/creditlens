@@ -32,7 +32,7 @@ def test_SEC14_headers_and_no_store_on_pages_and_api(tmp_path):
     for path in ["/login", "/workspaces", "/api/v1/sql/templates", "/reports"]:
         r = c.get(path)
         assert r["Cache-Control"] == "no-store", path
-        assert r["X-Content-Type-Options"] == "nosniff" and r["Referrer-Policy"] == "no-referrer"
+        assert r["X-Content-Type-Options"] == "nosniff" and r["Referrer-Policy"] == "same-origin"
         assert "camera=()" in r["Permissions-Policy"] and r["X-Frame-Options"] == "DENY"
         assert re.fullmatch(r"[0-9a-f]{24}", r["X-Request-ID"])
 
@@ -158,3 +158,10 @@ def test_SEC21_synthetic_events_raise_security_alerts_visible_in_center():
     auditor = F.user(Role.SECURITY_AUDITOR, ws)
     page = F.logged_in(auditor, ws).get("/security").content.decode()
     assert "LOGIN_FAILURE_BURST" in page and "CROSS_WORKSPACE_DENIES" in page
+
+
+def test_SEC08_static_assets_have_no_wildcard_cors():
+    from django.contrib.staticfiles.storage import staticfiles_storage
+    r = F.client().get("/static/" + staticfiles_storage.stored_name("css/app.css"))
+    assert r.status_code == 200
+    assert "Access-Control-Allow-Origin" not in r and r["X-Content-Type-Options"] == "nosniff"

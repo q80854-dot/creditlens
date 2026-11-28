@@ -1,0 +1,5 @@
+[run]
+source = apps
+omit = */migrations/*, */management/commands/seed_demo.py
+[report]
+skip_empty = True

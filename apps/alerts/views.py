@@ -12,8 +12,8 @@ from . import rules
 from .models import STATUSES, TRANSITIONS, Alert
 
 
-@workspace_view(roles=BUSINESS_ROLES)
 @require_GET
+@workspace_view(roles=BUSINESS_ROLES)
 def alerts_view(request):
     ctx = current_dataset(request, required=False)
     if ctx is None:
@@ -26,8 +26,8 @@ def alerts_view(request):
                                                   "statuses": STATUSES, "status": status, "msg": request.session.pop("alert_msg", None)})
 
 
-@workspace_view(roles=BUSINESS_ROLES)
 @require_POST
+@workspace_view(roles=BUSINESS_ROLES)
 def alerts_run(request):
     ctx = current_dataset(request)
     run, found, created = rules.evaluate(ctx, request.user)
@@ -35,16 +35,16 @@ def alerts_run(request):
     return redirect("/alerts")
 
 
-@workspace_view(roles=BUSINESS_ROLES)
 @require_GET
+@workspace_view(roles=BUSINESS_ROLES)
 def alert_detail(request, alert_id):
     a = get_object_or_404(Alert, pk=alert_id, workspace_id=request.workspace.pk)
     return render(request, "alerts/detail.html", {"a": a, "next_states": sorted(TRANSITIONS[a.status]),
                                                   "can_review": request.membership.role == REVIEWER, "ruleset": rules.RULESET})
 
 
-@workspace_view(roles=[REVIEWER])
 @require_POST
+@workspace_view(roles=[REVIEWER])
 def alert_transition(request, alert_id):
     a = get_object_or_404(Alert.objects.select_for_update(), pk=alert_id, workspace_id=request.workspace.pk)
     new = request.POST.get("status")

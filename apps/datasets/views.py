@@ -19,8 +19,8 @@ from .models import Dataset, ImportJob
 from .schemas import KIND_LABELS, KINDS, SCHEMAS, header
 
 
-@workspace_view(roles=BUSINESS_ROLES)
 @require_GET
+@workspace_view(roles=BUSINESS_ROLES)
 def datasets_view(request):
     ctx = current_dataset(request, required=False)
     datasets = Dataset.objects.filter(workspace_id=request.workspace.pk).order_by("-created_at")
@@ -44,8 +44,8 @@ def datasets_view(request):
         "can_import": request.membership.role == ANALYST})
 
 
-@workspace_view(roles=BUSINESS_ROLES)
 @require_POST
+@workspace_view(roles=BUSINESS_ROLES)
 def select_dataset(request):
     try:
         ds_id = uuid.UUID(request.POST.get("dataset_id", ""))
@@ -58,8 +58,8 @@ def select_dataset(request):
     return redirect(nxt if nxt in ("/portfolio", "/datasets", "/analytics/vintage", "/analytics/segments") else "/portfolio")
 
 
-@workspace_view(roles=BUSINESS_ROLES, rate=None)
 @require_GET
+@workspace_view(roles=BUSINESS_ROLES, rate=None)
 def schema_template(request, kind):
     if kind not in SCHEMAS:
         raise AppError(404, "NOT_FOUND")
@@ -68,8 +68,8 @@ def schema_template(request, kind):
     return resp
 
 
-@workspace_view(roles=[ANALYST], rate="import")
 @require_POST
+@workspace_view(roles=[ANALYST], rate="import")
 def import_start(request):
     name = (request.POST.get("name") or "").strip()
     if not name or len(name) > 60 or not all(ch.isalnum() or ch in "-_ " for ch in name):
@@ -81,8 +81,8 @@ def import_start(request):
     return redirect(f"/datasets/imports/{job.pk}")
 
 
-@workspace_view(roles=BUSINESS_ROLES)
 @require_GET
+@workspace_view(roles=BUSINESS_ROLES)
 def import_detail(request, job_id):
     job = get_object_or_404(ImportJob, pk=job_id, workspace_id=request.workspace.pk)
     return render(request, "datasets/import.html", {"job": job, "kinds": [(k, KIND_LABELS[k], job.file_rows.get(k), job.file_hashes.get(k)) for k in KINDS],
@@ -101,8 +101,8 @@ def _reject(request, job, e: importer.ImportRejected):
                      resource_id=str(job.pk), outcome="FAILURE", reason_code=e.code, meta={"errors": len(e.errors)})
 
 
-@workspace_view(roles=[ANALYST], rate=None)
 @require_POST
+@workspace_view(roles=[ANALYST], rate=None)
 def import_upload(request, job_id):
     job = get_object_or_404(ImportJob, pk=job_id, workspace_id=request.workspace.pk)
     kind = request.POST.get("kind")
@@ -127,8 +127,8 @@ def import_upload(request, job_id):
     return redirect(f"/datasets/imports/{job.pk}")
 
 
-@workspace_view(roles=[ANALYST], rate=None)
 @require_POST
+@workspace_view(roles=[ANALYST], rate=None)
 def import_publish(request, job_id):
     job = get_object_or_404(ImportJob, pk=job_id, workspace_id=request.workspace.pk)
     if job.status != "STAGING":

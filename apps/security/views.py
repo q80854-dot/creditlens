@@ -36,8 +36,8 @@ def _scoped_events(request):
     return AuditEvent.objects.none()  # System Admin: no audit-event browsing (counts only via evidence)
 
 
-@security_view()
 @require_GET
+@security_view()
 def security_view_page(request):
     now = timezone.now()
     since = now - timedelta(hours=24)
@@ -67,8 +67,8 @@ def security_view_page(request):
                                                       "msg": request.session.pop("sec_msg", None)})
 
 
-@security_view(allow_admin=False)
 @require_POST
+@security_view(allow_admin=False)
 def verify_chain_view(request):
     res = audit.verify_chain()
     audit.record("audit.chain_verified", actor=request.user, resource_type="audit_event", outcome="SUCCESS" if res["ok"] else "FAILURE",
@@ -78,8 +78,8 @@ def verify_chain_view(request):
     return redirect("/security")
 
 
-@security_view(allow_admin=False)
 @require_POST
+@security_view(allow_admin=False)
 def detect_view(request):
     created, chain = run_detection()
     audit.record("security.detection_run", actor=request.user, resource_type="security_alert", meta={"created": created})
@@ -87,8 +87,8 @@ def detect_view(request):
     return redirect("/security")
 
 
-@security_view(allow_admin=False)
 @require_POST
+@security_view(allow_admin=False)
 def alert_transition(request, alert_id):
     a = get_object_or_404(SecurityAlert, pk=alert_id)
     if a.workspace_id is not None and a.workspace_id not in request.auditor_scope:
@@ -106,8 +106,8 @@ def alert_transition(request, alert_id):
     return redirect("/security")
 
 
-@security_view(allow_admin=False)
 @require_GET
+@security_view(allow_admin=False)
 def audit_events(request):
     qs = _scoped_events(request).order_by("-id")
     action, decision = request.GET.get("action"), request.GET.get("decision")
@@ -124,8 +124,8 @@ def audit_events(request):
     return render(request, "security/audit.html", {"events": events, "page": page, "actions": actions, "action": action, "decision": decision})
 
 
-@security_view(allow_admin=False)
 @require_POST
+@security_view(allow_admin=False)
 def audit_summary_export(request):
     ok, retry = rate_hit("export", str(request.user.pk))
     if not ok:

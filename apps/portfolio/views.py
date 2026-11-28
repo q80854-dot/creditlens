@@ -8,8 +8,8 @@ from apps.core.charts import line_chart
 from apps.datasets.context import current_dataset
 
 
-@workspace_view(roles=BUSINESS_ROLES)
 @require_GET
+@workspace_view(roles=BUSINESS_ROLES)
 def portfolio_view(request):
     ctx = current_dataset(request, required=False)
     if ctx is None:

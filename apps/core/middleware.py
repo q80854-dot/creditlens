@@ -46,7 +46,7 @@ class SecurityHeadersMiddleware:
         response["Permissions-Policy"] = PERMISSIONS_POLICY
         response["Cross-Origin-Resource-Policy"] = "same-origin"
         response["X-Content-Type-Options"] = "nosniff"
-        response["Referrer-Policy"] = "no-referrer"
+        response["Referrer-Policy"] = "same-origin"  # ADR-005: no-referrer makes Chromium send Origin: null -> CSRF fails
         if not request.path.startswith("/static/"):
             response["Cache-Control"] = "no-store"
             response["Pragma"] = "no-cache"
@@ -54,3 +54,10 @@ class SecurityHeadersMiddleware:
         if "Server" in response:
             del response["Server"]
         return response
+
+
+def static_headers(headers, path, url):
+    """whitenoise hook: no wildcard CORS on static assets (spec: no wildcard CORS anywhere)."""
+    if "Access-Control-Allow-Origin" in headers:
+        del headers["Access-Control-Allow-Origin"]
+    headers["X-Content-Type-Options"] = "nosniff"

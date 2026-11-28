@@ -44,8 +44,8 @@ def _complete_login(request, user, method):
     audit.record("auth.login_success", actor=user, resource_type="session", meta={"mfa": method})
 
 
-@public
 @require_http_methods(["GET", "POST"])
+@public
 def login_view(request):
     if request.user.is_authenticated:
         return redirect("/workspaces")
@@ -82,8 +82,8 @@ def login_view(request):
                                                    "expired": request.GET.get("expired")}, status=status)
 
 
-@public
 @require_http_methods(["GET", "POST"])
+@public
 def login_mfa_view(request):
     pre = request.session.get("pre_mfa")
     if not pre or time.time() - pre.get("ts", 0) > PRE_MFA_TTL:
@@ -114,8 +114,8 @@ def login_mfa_view(request):
     return render(request, "accounts/mfa.html", {"form": MfaForm(), "error": error}, status=400 if error else 200)
 
 
-@public
 @require_POST
+@public
 def logout_view(request):
     if request.user.is_authenticated:
         actor = str(request.user.pk)
@@ -131,8 +131,8 @@ def _safe_next(request, default="/workspaces"):
     return nxt
 
 
-@authenticated
 @require_http_methods(["GET", "POST"])
+@authenticated
 def reauth_view(request):
     form = ReauthForm(request.POST or None)
     error = None
@@ -149,8 +149,8 @@ def reauth_view(request):
                   status=400 if error else 200)
 
 
-@authenticated
 @require_http_methods(["GET", "POST"])
+@authenticated
 def workspace_select(request):
     memberships = (Membership.objects.select_related("workspace")
                    .filter(user=request.user, active=True, workspace__status="ACTIVE").order_by("workspace__name"))
@@ -174,8 +174,8 @@ def workspace_select(request):
     return render(request, "accounts/workspaces.html", {"memberships": memberships})
 
 
-@authenticated
 @require_http_methods(["GET", "POST"])
+@authenticated
 def password_change(request):
     form = PasswordChangeForm(request.user, request.POST or None)
     if request.method == "POST" and form.is_valid():
@@ -192,8 +192,8 @@ def password_change(request):
     return render(request, "accounts/password.html", {"form": form})
 
 
-@authenticated
 @require_http_methods(["GET", "POST"])
+@authenticated
 def mfa_enroll(request):
     """Self-service TOTP enrolment for any role (mandatory roles are provisioned by an admin)."""
     user = request.user
@@ -216,8 +216,8 @@ def _one_time_password() -> str:
     return secrets.token_urlsafe(18)  # 24 chars, shown once, never logged
 
 
-@admin_view()
 @require_http_methods(["GET"])
+@admin_view()
 def admin_accounts(request):
     users = User.objects.order_by("username").prefetch_related("memberships__workspace")
     return render(request, "accounts/admin_accounts.html", {
@@ -225,8 +225,8 @@ def admin_accounts(request):
         "workspaces": Workspace.objects.order_by("name")})
 
 
-@admin_view(reauth=True)
 @require_POST
+@admin_view(reauth=True)
 def admin_create_user(request):
     form = CreateUserForm(request.POST)
     if not form.is_valid():
@@ -249,8 +249,8 @@ def admin_create_user(request):
     return render(request, "accounts/admin_created.html", {"new_user": user, "password": pw, "secret": secret, "uri": uri, "codes": codes})
 
 
-@admin_view(reauth=True)
 @require_POST
+@admin_view(reauth=True)
 def admin_set_active(request, user_id):
     target = get_object_or_404(User, pk=user_id)
     form = ReasonForm(request.POST)
@@ -268,8 +268,8 @@ def admin_set_active(request, user_id):
     return redirect("/admin/accounts")
 
 
-@admin_view(reauth=True)
 @require_POST
+@admin_view(reauth=True)
 def admin_set_membership(request, user_id):
     target = get_object_or_404(User, pk=user_id)
     form = MembershipForm(request.POST)
@@ -302,8 +302,8 @@ def admin_set_membership(request, user_id):
     return redirect("/admin/accounts")
 
 
-@admin_view(reauth=True)
 @require_POST
+@admin_view(reauth=True)
 def admin_reset_mfa(request, user_id):
     target = get_object_or_404(User, pk=user_id)
     if not ReasonForm(request.POST).is_valid():
@@ -318,8 +318,8 @@ def admin_reset_mfa(request, user_id):
                                                            "uri": services.provisioning_uri(target, secret), "codes": codes})
 
 
-@admin_view(reauth=True)
 @require_POST
+@admin_view(reauth=True)
 def admin_create_workspace(request):
     form = WorkspaceForm(request.POST)
     if not form.is_valid():

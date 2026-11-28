@@ -32,8 +32,8 @@ def empty(request, page):
     return render(request, "empty.html", {"page": page})
 
 
-@workspace_view(roles=BUSINESS_ROLES)
 @require_GET
+@workspace_view(roles=BUSINESS_ROLES)
 def segments_view(request):
     ctx = current_dataset(request, required=False)
     if ctx is None:
@@ -47,8 +47,8 @@ def segments_view(request):
                   dimensions=[(k, v[0]) for k, v in E.GROUP_EXPRS.items()]))
 
 
-@workspace_view(roles=BUSINESS_ROLES)
 @require_GET
+@workspace_view(roles=BUSINESS_ROLES)
 def vintage_view(request):
     ctx = current_dataset(request, required=False)
     if ctx is None:
@@ -78,8 +78,8 @@ def vintage_view(request):
                   mode=mode, params=params))
 
 
-@workspace_view(roles=BUSINESS_ROLES)
 @require_GET
+@workspace_view(roles=BUSINESS_ROLES)
 def roll_rate_view(request):
     ctx = current_dataset(request, required=False)
     if ctx is None:
@@ -94,8 +94,8 @@ def roll_rate_view(request):
                   obs_months=ctx.months[:-1]))
 
 
-@workspace_view(roles=BUSINESS_ROLES)
 @require_GET
+@workspace_view(roles=BUSINESS_ROLES)
 def stress_view(request):
     ctx = current_dataset(request, required=False)
     if ctx is None:
@@ -157,8 +157,8 @@ def workbench_rows(ctx, name, raw):
     return cols, [{c: r.get(c) for c in cols} for r in rows], p
 
 
-@workspace_view(roles=BUSINESS_ROLES)
 @require_http_methods(["GET", "POST"])
+@workspace_view(roles=BUSINESS_ROLES)
 def sql_workbench(request):
     """GET shows the approved templates; POST (CSRF-protected) executes one and records a MetricRun."""
     ctx = current_dataset(request, required=False)

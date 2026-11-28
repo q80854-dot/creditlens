@@ -19,8 +19,8 @@ from . import service
 from .models import Report
 
 
-@workspace_view(roles=BUSINESS_ROLES)
 @require_GET
+@workspace_view(roles=BUSINESS_ROLES)
 def reports_view(request):
     ctx = current_dataset(request, required=False)
     if ctx is None:
@@ -32,8 +32,8 @@ def reports_view(request):
                                                     "now": timezone.now(), "role": request.membership.role})
 
 
-@workspace_view(roles=[ANALYST, REVIEWER], rate="report_create")
 @require_POST
+@workspace_view(roles=[ANALYST, REVIEWER], rate="report_create")
 def report_create(request):
     ctx = current_dataset(request)
     rtype = request.POST.get("report_type")
@@ -45,8 +45,8 @@ def report_create(request):
     return redirect(f"/reports/{rep.pk}")
 
 
-@workspace_view(roles=BUSINESS_ROLES)
 @require_GET
+@workspace_view(roles=BUSINESS_ROLES)
 def report_detail(request, report_id):
     rep = get_object_or_404(Report.objects.select_related("dataset", "metric_run"), pk=report_id, workspace_id=request.workspace.pk)
     rows = list(csv.reader(io.StringIO(rep.content)))
@@ -55,8 +55,8 @@ def report_detail(request, report_id):
                                                    "self_created": rep.created_by == str(request.user.pk)})
 
 
-@workspace_view(roles=[REVIEWER])
 @require_POST
+@workspace_view(roles=[REVIEWER])
 def report_approve(request, report_id):
     rep = get_object_or_404(Report, pk=report_id, workspace_id=request.workspace.pk)
     if rep.status != "DRAFT":
@@ -69,8 +69,8 @@ def report_approve(request, report_id):
     return redirect(f"/reports/{rep.pk}")
 
 
-@workspace_view(roles=[REVIEWER], rate=None, reauth=True)
 @require_http_methods(["POST"])
+@workspace_view(roles=[REVIEWER], rate=None, reauth=True)
 def report_download(request, report_id):
     """Re-authorised on every call; approved + unexpired only; reason required; rate-limited; audited (fail closed)."""
     rep = get_object_or_404(Report.objects.select_related("dataset", "metric_run"), pk=report_id, workspace_id=request.workspace.pk)
