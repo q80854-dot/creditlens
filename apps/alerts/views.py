@@ -39,7 +39,24 @@ def alerts_run(request):
 @workspace_view(roles=BUSINESS_ROLES)
 def alert_detail(request, alert_id):
     a = get_object_or_404(Alert, pk=alert_id, workspace_id=request.workspace.pk)
-    return render(request, "alerts/detail.html", {"a": a, "next_states": sorted(TRANSITIONS[a.status]),
+    _, product, group = (a.group_key.split("|") + ["", ""])[:3]
+    links, chart = [], None
+    if a.rule_id in ("A1", "A2"):
+        from apps.analytics import insights as I
+        from apps.analytics.engine import DatasetCtx
+        from apps.core.charts import line_chart
+        hist = I.group_history(DatasetCtx.of(a.dataset), product, group)
+        chart = line_chart([h["month"].strftime("%Y-%m") for h in hist],
+                           [(f"{product} {group}", [float(h["rate"]) if h["rate"] is not None else None for h in hist])],
+                           title="此群組逐月 30+ DPD 件數比率（n<30 不繪點）")
+        links = [("Vintage 曲線", f"/analytics/vintage?product={product}"),
+                 ("撥款季別分群", f"/analytics/segments?dimension=cohort_quarter&product={product}"),
+                 ("Roll Rate", f"/analytics/roll-rate?product={product}")]
+    elif a.rule_id == "A3":
+        links = [("資料品質", "/analytics/quality")]
+    elif a.rule_id == "A4":
+        links = [("Roll Rate", f"/analytics/roll-rate?product={product}&obs_month={a.evidence_json.get('from_month', '')}")]
+    return render(request, "alerts/detail.html", {"a": a, "next_states": sorted(TRANSITIONS[a.status]), "links": links, "chart": chart,
                                                   "can_review": request.membership.role == REVIEWER, "ruleset": rules.RULESET})
 
 

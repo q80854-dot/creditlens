@@ -9,6 +9,7 @@
 <dt>基準</dt><dd>{{ a.evidence_json.baseline_rate|pct }}{% if a.evidence_json.baseline_month %}（{{ a.evidence_json.baseline_month }}）{% endif %}{% if a.evidence_json.baseline_months %}（{{ a.evidence_json.baseline_months|join:", " }} 平均）{% endif %}</dd>
 {% if a.evidence_json.diff_pp is not None %}<dt>差異</dt><dd>{{ a.evidence_json.diff_pp|pp }}</dd>{% endif %}{% if a.evidence_json.relative %}<dt>相對倍數</dt><dd>{{ a.evidence_json.relative|ratio_x }}×</dd>{% endif %}
 {% if a.evidence_json.threshold %}<dt>門檻</dt><dd>{{ a.evidence_json.threshold|pct }}</dd>{% endif %}</dl></div></div>
+{% if links %}<div class="card"><h2>下鑽分析</h2><p>{% for label, href in links %}<a class="btn secondary" href="{{ href }}">{{ label }}</a> {% endfor %}</p>{% if chart %}{{ chart }}{% endif %}</div>{% endif %}
 {% if can_review and next_states %}<div class="card sensitive-action"><h2>人工覆核</h2><form method="post" action="/alerts/{{ a.pk }}/transition">{% csrf_token %}
 <p><label for="t_s">新狀態<select id="t_s" name="status">{% for s in next_states %}<option value="{{ s }}">{{ s }}</option>{% endfor %}</select></label></p>
 <p><label for="t_r">覆核理由（必填，5–300 字）<textarea id="t_r" name="reason" maxlength="300" minlength="5" required rows="3"></textarea></label></p><button type="submit">送出</button></form></div>

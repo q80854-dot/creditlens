@@ -50,7 +50,7 @@ class Ref:
         for r in csv.DictReader(open(paths["monthly_snapshots"])):
             self.snaps[r["loan_key"]][_dt(r["snapshot_month_end"])] = {
                 "bal": _d(r["principal_balance"]), "rem": _i(r["remaining_term_months"]), "rate": _d(r["current_annual_rate"]),
-                "dpd": _i(r["dpd"]), "state": r["account_state"]}
+                "dpd": _i(r["dpd"]), "state": r["account_state"], "fdd": _dt(r["first_due_date"])}
         self.csnaps = defaultdict(dict)
         for r in csv.DictReader(open(paths["customer_monthly_snapshots"])):
             self.csnaps[_dt(r["snapshot_month_end"])][r["customer_key"]] = {
@@ -83,6 +83,7 @@ class Ref:
                     else:
                         a["dpd_known_accounts"] += 1
                         a["dpd_known_balance"] += r["bal"]
+                        a["dpd1_accounts"] += r["dpd"] >= 1
                         for b in (30, 60, 90):
                             if r["dpd"] >= b:
                                 a[f"dpd{b}_accounts"] += 1
@@ -92,7 +93,7 @@ class Ref:
                 else:
                     a["charged_off_in_month"] += 1
             out.append({"month": m, **{k: a[k] for k in ["open_accounts", "open_balance", "dpd_known_accounts", "dpd_known_balance",
-                                                         "dpd_missing_accounts", "dpd30_accounts", "dpd60_accounts", "dpd90_accounts",
+                                                         "dpd_missing_accounts", "dpd1_accounts", "dpd30_accounts", "dpd60_accounts", "dpd90_accounts",
                                                          "dpd30_balance", "dpd60_balance", "dpd90_balance", "closed_in_month",
                                                          "charged_off_in_month"]}})
         return out
@@ -258,3 +259,35 @@ class Ref:
                          "dsr_s_median": self.pct(vals["dsr_s"], .5), "dsr_s_p90": self.pct(vals["dsr_s"], .9), "dsr_s_over": sum(x > dsr_t for x in vals["dsr_s"]),
                          "floating_loans_simulated": sum(r["sim"] for r in recs), "floating_loans_missing_params": sum(r["ms"] for r in recs)}
         return out
+
+    # M11 proxy
+    def fpd(self, product, as_of):
+        out = defaultdict(lambda: defaultdict(int))
+        for lk, ln in self.loans.items():
+            if not self._prod_ok(lk, product) or ln["orig"] > as_of:
+                continue
+            cohort = month_end(ln["orig"].year, ln["orig"].month)
+            if cohort < self.first:
+                continue
+            s = self.snaps.get(lk, {})
+            fdds = [r["fdd"] for r in s.values() if r["fdd"] is not None]
+            if not fdds:
+                continue
+            w0 = month_end(min(fdds).year, min(fdds).month)
+            w2 = add_months_end(w0, 2)
+            obs = {months_diff(w0, m): r for m, r in s.items()
+                   if w0 <= m <= w2 and m <= as_of and not (r["state"] == "OPEN" and r["dpd"] is None)}
+            ct = -1
+            while (ct + 1) in obs:
+                ct += 1
+            term = min((k for k, r in obs.items() if r["state"] != "OPEN"), default=None)
+            ev = min((k for k, r in obs.items() if (r["state"] == "OPEN" and r["dpd"] >= 30) or r["state"] == "CHARGED_OFF"), default=None)
+            known = ct >= 2 or (term is not None and term <= ct)
+            matured = w2 <= as_of or (term is not None and term <= ct)
+            c = out[(cohort, ln["product"])]
+            c["loans"] += 1
+            c["eligible"] += known
+            c["events"] += known and ev is not None and ev <= ct
+            c["unknown"] += matured and not known
+            c["immature"] += not matured
+        return {k: dict(v) for k, v in out.items()}

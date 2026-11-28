@@ -20,6 +20,7 @@ REPORT_TYPES = {
     "group_event_rate": "分群事件率",
     "data_quality": "資料品質",
     "dbr_stress": "DBR／償債比壓力測試",
+    "first_payment_default": "首期逾期 proxy",
     "alerts_summary": "早期預警摘要",
 }
 RETENTION_DAYS = 7

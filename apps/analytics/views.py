@@ -8,6 +8,7 @@ from apps.core.errors import AppError
 from apps.datasets.context import current_dataset
 
 from . import engine as E
+from . import insights as I
 from .models import MetricRun
 
 
@@ -43,8 +44,13 @@ def segments_view(request):
     _audit_query(request, "group_event_rate", params)
     chart = bar_chart([(r["label"], float(r["rate"]) if r["rate"] is not None else None) for r in res["rows"]],
                       title="分群 30+ DPD 事件率")
+    t_months, t_series = I.segment_trend(ctx, params["dimension"], q["product"] or "ALL")
+    trend_chart = line_chart([m.strftime("%Y-%m") for m in t_months],
+                             [(n.split(":", 1)[-1] if ":" in n else n, [float(v) if v is not None else None for v in vals]) for n, vals in t_series],
+                             title="近 6 個月各群組 30+ 事件率（抑制格不繪點）")
     return render(request, "analytics/segments.html", base_ctx(request, ctx, res=res, params=params, chart=chart,
-                  dimensions=[(k, v[0]) for k, v in E.GROUP_EXPRS.items()]))
+                  dimensions=[(k, v[0]) for k, v in E.GROUP_EXPRS.items()], trend_chart=trend_chart,
+                  t_months=t_months, t_series=t_series))
 
 
 @require_GET
@@ -74,8 +80,18 @@ def vintage_view(request):
                               "closed": r["cum_closed"]})
         size = grid.get((c, 0))
         table.append({"cohort": c, "size": size["cohort_n"] if size else None, "cells": cells})
+    mobs_c, curves, counts = I.vintage_curves(ctx, q["product"] or "ALL", params["as_of"])
+    worst, worst_gap, worst_mob = I.most_deviating(curves, counts)
+    ref = I.peer_reference(curves, worst) if worst else None
+    curve_chart = line_chart([f"M{m}" for m in mobs_c], [(n, [float(x) if x is not None else None for x in v]) for n, v in curves],
+                             title="累計曾 30+ 事件率曲線（依撥款季別彙總）", highlight={worst} if worst else None,
+                             reference=(f"其他季別平均（對照 {worst}）", [float(x) if x is not None else None for x in ref]) if ref else None)
+    fpd, _ = E.first_payment_default(ctx, q["product"] or "ALL", params["as_of"])
+    _audit_query(request, "first_payment_default", params)
+    fpd_chart = bar_chart([(r["cohort"].strftime("%Y-%m"), float(r["rate"]) if r["rate"] is not None else None) for r in fpd["rows"]],
+                          title="首期逾期 proxy（依撥款月）")
     return render(request, "analytics/vintage.html", base_ctx(request, ctx, table=table, mobs=list(range(max_mob + 1)),
-                  mode=mode, params=params))
+                  mode=mode, params=params, curve_chart=curve_chart, worst=worst, worst_gap=worst_gap, worst_mob=worst_mob, fpd=fpd, fpd_chart=fpd_chart))
 
 
 @require_GET
@@ -90,8 +106,15 @@ def roll_rate_view(request):
                       notice="此資料版本僅有一個月份，沒有下一期資料，無法計算遷移（不可將缺漏視為結清）。"))
     res, params = E.roll_rate(ctx, q["obs_month"], q["product"] or "ALL")
     _audit_query(request, "roll_rate", params)
+    trend = I.roll_trend(ctx, q["product"] or "ALL")
+    f = lambda v: float(v) if v is not None else None  # noqa: E731
+    labels_t = [t["month"].strftime("%Y-%m") for t in trend]
+    trend_chart = line_chart(labels_t, [("CURRENT→逾期/轉銷（roll-forward）", [f(t["current_to_delinquent"]) for t in trend])],
+                             title="CURRENT 帳戶下月轉為逾期之比率", height=200)
+    trend_chart2 = line_chart(labels_t, [("30-59→60+/轉銷", [f(t["early_to_late"]) for t in trend]), ("Cure rate", [f(t["cure"]) for t in trend])],
+                              title="早期逾期惡化與 Cure rate", height=220)
     return render(request, "analytics/roll_rate.html", base_ctx(request, ctx, res=res, params=params,
-                  obs_months=ctx.months[:-1]))
+                  obs_months=ctx.months[:-1], trend=trend, trend_chart=trend_chart, trend_chart2=trend_chart2))
 
 
 @require_GET
@@ -108,6 +131,30 @@ def stress_view(request):
                   income_shock=q["income_shock"] or "0", rate_shock=q["rate_shock"] or "0",
                   income_shocks=list(E.INCOME_SHOCKS), rate_shocks=list(E.RATE_SHOCKS),
                   dbr_threshold=E.DBR_THRESHOLD, dsr_threshold=E.DSR_THRESHOLD))
+
+
+@require_GET
+@workspace_view(roles=BUSINESS_ROLES)
+def quality_view(request):
+    ctx = current_dataset(request, required=False)
+    if ctx is None:
+        return empty(request, "資料品質")
+    rows, params = E.data_quality(ctx)
+    _audit_query(request, "data_quality", params)
+    grid, months = {}, []
+    for r in rows:
+        if r["metric"] == "missing_month_after_open":
+            grid[(r["product"], r["month"])] = r
+            if r["month"] not in months:
+                months.append(r["month"])
+    months.sort()
+    heat = [{"product": p, "label": E.PRODUCT_LABELS[p], "cells": [grid.get((p, m)) for m in months]} for p in I.PRODUCTS]
+    summary = [r for r in rows if r["metric"] != "missing_month_after_open"]
+    fpd, _ = E.first_payment_default(ctx)
+    from datetime import date
+    stale_days = (date.today() - ctx.dataset.as_of_date).days
+    return render(request, "analytics/quality.html", base_ctx(request, ctx, heat=heat, q_months=months, summary=summary, params=params,
+                  fpd=fpd, stale_days=stale_days, stale=stale_days > 60))
 
 
 # ---------------------------------------------------------------- SQL workbench (F08)
@@ -149,6 +196,10 @@ def workbench_rows(ctx, name, raw):
         cols = ["label", "n", "na_income", "dbr_median", "dbr_p90", "dbr_over_share", "dsr_median", "dsr_p90",
                 "dsr_over_share", "dbr_s_median", "dsr_s_median", "dsr_s_over_share", "floating_loans_simulated",
                 "floating_loans_missing_params"]
+    elif name == "first_payment_default":
+        res, p = E.first_payment_default(ctx, raw.get("product") or "ALL", raw.get("as_of"))
+        rows = [{**r, "eligible": r["eligible"] if not r["suppressed"] else "<30", "events": None if r["suppressed"] else r["events"]} for r in res["rows"]]
+        cols = ["cohort", "loans", "eligible", "events", "rate", "unknown", "immature", "suppressed"]
     elif name == "ltv_utilization":
         rows, p = E.ltv_utilization(ctx, raw.get("as_of"))
         cols = ["metric", "n", "na_count", "median", "p90", "over_share", "threshold"]

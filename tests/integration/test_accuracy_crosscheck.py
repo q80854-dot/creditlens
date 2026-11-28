@@ -109,6 +109,16 @@ def test_dbr_stress_matches_reference(case, inc, rate):
                 assert got[band][k] == v, (band, k, got[band][k], v)
 
 
+def test_first_payment_default_matches_reference(case):
+    ctx, ref = case
+    for product in E.PRODUCTS:
+        for as_of in (ctx.months[-1], ctx.months[-6]):
+            _, rows, _ = E.execute(ctx, "first_payment_default", {"product": product, "as_of": as_of})
+            got = {(r["cohort"], r["product"]): {k: r[k] for k in ("loans", "eligible", "events", "unknown", "immature")} for r in rows}
+            exp = {k: {f: v.get(f, 0) for f in ("loans", "eligible", "events", "unknown", "immature")} for k, v in ref.fpd(product, as_of).items()}
+            assert got == exp, (product, as_of)
+
+
 def test_engine_rates_consistent_with_counts(case):
     """Post-processing (ratios, N/A, suppression) never invents values: every shown rate == events/denominator."""
     ctx, _ = case

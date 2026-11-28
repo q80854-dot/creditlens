@@ -62,6 +62,8 @@ TEMPLATES = {
     "data_quality": Template("data_quality", "資料品質（M13）", ["as_of"], "缺漏與缺月比例（明確分母）"),
     "dbr_stress": Template("dbr_stress", "DBR／償債比與壓力測試（M04/M05/F06）", ["as_of", "income_shock", "rate_shock"], "收入區間分布與情境"),
     "ltv_utilization": Template("ltv_utilization", "LTV 與額度使用率（M06/M07）", ["as_of"], "房貸 LTV、信用卡使用率"),
+    "first_payment_default": Template("first_payment_default", "首期逾期 proxy（M11）", ["as_of", "product"],
+                                      "首期到期後 3 個月末內 30+／轉銷；僅含觀察窗完整者"),
 }
 
 
@@ -339,6 +341,28 @@ def dbr_stress(ctx, income_shock="0", rate_shock="0", as_of=None, min_n=None):
         r["na_share"] = ratio(r["na_income"], r["n"])
         r["label"] = r["band"].split(":", 1)[-1] if r["band"] != "ALL" else "全部客戶"
     return rows, params
+
+
+def first_payment_default(ctx, product="ALL", as_of=None, min_n=None):
+    """M11 proxy by origination cohort (product filter applied in SQL)."""
+    min_n = settings.MIN_GROUP_SIZE if min_n is None else min_n
+    _, rows, params = execute(ctx, "first_payment_default", {"product": product, "as_of": as_of})
+    by = {}
+    for r in rows:
+        a = by.setdefault(r["cohort"], {"cohort": r["cohort"], "loans": 0, "eligible": 0, "events": 0, "unknown": 0, "immature": 0})
+        for k in ("loans", "eligible", "events", "unknown", "immature"):
+            a[k] += r[k]
+    out = []
+    for c in sorted(by):
+        a = by[c]
+        a["suppressed"] = a["eligible"] < min_n
+        a["rate"] = None if a["suppressed"] else ratio(a["events"], a["eligible"])
+        a["ci"] = (None, None) if a["suppressed"] else wilson(a["events"], a["eligible"])
+        out.append(a)
+    tot_e = sum(a["eligible"] for a in out)
+    tot_ev = sum(a["events"] for a in out)
+    return {"rows": out, "total": {"eligible": tot_e, "events": tot_ev, "rate": ratio(tot_ev, tot_e),
+                                   "unknown": sum(a["unknown"] for a in out), "immature": sum(a["immature"] for a in out)}}, params
 
 
 def ltv_utilization(ctx, as_of=None):

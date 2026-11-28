@@ -242,3 +242,29 @@ def test_M13_data_quality_explicit_denominators(tmp_path):
     assert (gap["numerator"], gap["denominator"]) == (1, 2) and gap["rate"] == Decimal("0.5")
     dpd = by[("dpd_missing_open_rows", "PERSONAL_LOAN", "None")]
     assert (dpd["numerator"], dpd["denominator"]) == (1, 3)
+
+
+def test_M11_first_payment_delinquency_proxy_hand_values(tmp_path):
+    """4 loans originated 2026-01 with first due 2026-02-10 -> window Feb/Mar/Apr month-ends.
+    L1: 30+ at Mar (event)  L2: clean (non-event)  L3: missing Mar row (unknown)  L4: charged off in Feb? no -> closed at Feb (known, non-event).
+    L5: originated 2026-03, first due 2026-04 -> window ends Jun > as_of (immature)."""
+    ws = F.workspace()
+    customers = [{"customer_key": F.ck(i)} for i in range(1, 6)]
+    loans = [{"loan_key": F.lk(i), "customer_key": F.ck(i), "origination_date": "2026-01-10"} for i in range(1, 5)]
+    loans.append({"loan_key": F.lk(5), "customer_key": F.ck(5), "origination_date": "2026-03-10"})
+    fd = {"first_due_date": "2026-02-10"}
+    months = ["2026-01-31", "2026-02-28", "2026-03-31", "2026-04-30"]
+    snaps = []
+    for i, dpds in [(1, [0, 0, 35, 0]), (2, [0, 0, 0, 0])]:
+        snaps += [{"loan_key": F.lk(i), "snapshot_month_end": m, "dpd": str(d), **fd} for m, d in zip(months, dpds, strict=True)]
+    snaps += [{"loan_key": F.lk(3), "snapshot_month_end": m, **fd} for m in ("2026-01-31", "2026-02-28", "2026-04-30")]
+    snaps += [{"loan_key": F.lk(4), "snapshot_month_end": "2026-01-31", **fd},
+              {"loan_key": F.lk(4), "snapshot_month_end": "2026-02-28", "account_state": "CLOSED", "principal_balance": "0.00", **fd}]
+    snaps += [{"loan_key": F.lk(5), "snapshot_month_end": m, "first_due_date": "2026-04-10"} for m in ("2026-03-31", "2026-04-30")]
+    ds = F.publish(ws, tmp_path, customers, loans, snaps)
+    res, _ = E.first_payment_default(F.ctx_for(ds), min_n=1)
+    jan = next(r for r in res["rows"] if str(r["cohort"]) == "2026-01-31")
+    assert (jan["loans"], jan["eligible"], jan["events"], jan["unknown"], jan["immature"]) == (4, 3, 1, 1, 0)
+    assert jan["rate"] == Decimal(1) / Decimal(3)
+    mar = next(r for r in res["rows"] if str(r["cohort"]) == "2026-03-31")
+    assert (mar["eligible"], mar["immature"], mar["rate"]) == (0, 1, None)

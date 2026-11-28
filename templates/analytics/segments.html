@@ -11,4 +11,7 @@
 <td class="n">{% if r.ci_low is not None %}{{ r.ci_low|pct }} – {{ r.ci_high|pct }}{% else %}N/A{% endif %}</td><td class="n">{{ r.pp_diff|pp }}</td><td class="n">{{ r.rel|ratio_x }}{% if r.rel is not None %}×{% endif %}</td>
 <td>{% if r.suppressed == 'MIN_N' %}<span class="badge b-warn">n&lt;{{ res.min_n }}</span>{% elif r.suppressed == 'COMPLEMENTARY' %}<span class="badge b-warn">互補抑制</span>{% elif r.suppressed == 'DIFFERENCING_GUARD' %}<span class="badge b-warn">差分防護</span>{% endif %}</td></tr>{% endfor %}
 </tbody></table></div>
+<h2>近 6 個月群組走勢</h2><div class="card">{{ trend_chart }}</div>
+<div class="scroll"><table><thead><tr><th>群組</th>{% for m in t_months %}<th class="n">{{ m|ym }}</th>{% endfor %}</tr></thead><tbody>
+{% for name, vals in t_series %}<tr><td>{{ name }}</td>{% for v in vals %}<td class="n {% if v is None %}heat-sup{% endif %}">{% if v is None %}抑制{% else %}{{ v|pct }}{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
 <p class="note">抑制規則：樣本 &lt; {{ res.min_n }} 不顯示；僅一格被抑制時另抑制次小群組（避免由總數反推）；產品篩選下若同群組任一產品格 1–29，則該群組不顯示（防差分）。閾值無法提供完整匿名保證。查詢次數受速率限制並記錄稽核。</p>{% endblock %}

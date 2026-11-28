@@ -79,3 +79,15 @@ def heat(v):
 @register.filter
 def short(v, n=12):
     return str(v)[: int(n)]
+
+
+@register.filter
+def heatn(v):
+    """Neutral (blue) sequential scale for transition shares, where a high value is not 'bad'."""
+    if v is None:
+        return "heat-na"
+    x = float(v)
+    for i, edge in enumerate([0.01, 0.05, 0.15, 0.3, 0.5, 0.7, 0.9]):
+        if x < edge:
+            return f"heatn-{i}"
+    return "heatn-7"
