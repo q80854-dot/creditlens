@@ -192,6 +192,7 @@ Linux 容器（4 CPU）、Python 3.13.18、PostgreSQL 16.15（unix socket，無 
     - **匯入**：上傳時快取自動判斷結果；錯誤說明補齊（BAD_TOKEN、UNKNOWN_COLUMN、HEADER_MISMATCH、MISSING_FILE）；範本儲存時驗證欄位存在於表頭並掃描個資欄名。
     - **安裝**：`首次安裝.bat` 先執行 `docker compose down -v` 清除舊資料，確保雜湊一致。
     - **文件**：`docs/DEMO.md` 重寫（展示前檢查清單、植入訊號揭露、難題問答）；`docs/LEARNING_GUIDE.md`、`docs/SQL_GUIDE.md` 全部數字以全新 Docker 安裝實測更新（資料集雜湊 `d2b00fcf0bc3`）。
+    - **排版檢查（全新 Docker 安裝，19 頁 × 4 種寬度）**：1280px 以上 0 項；1024px 有 3 張寬表（Vintage 熱度表 ×2、資料品質熱度表）在卡片內橫向捲動，內容未被遮擋。
     - **外部 AI 意見（Codex）**：`NOT_RUN`——OpenAI API 回應 429 `credit_balance_exhausted`（帳戶額度不足），未取得意見。
 
 ## 剩餘缺口
