@@ -1,6 +1,6 @@
 # SQL 面試準備指南（用 CreditLens 自己的資料學）
 
-> 本文所有查詢都**實際執行過**，結果數字與網站畫面一致（合成資料 seed=42，你電腦上的資料集雜湊 `a963e2a395eb` 與開發環境相同，所以跑出來的數字也會一樣）。
+> 本文所有查詢都**實際執行過**，結果數字與網站畫面一致（合成資料 seed=42，在 Linux 開發環境與全新 Docker 安裝上的資料集雜湊都是 `d2b00fcf0bc3`；若你電腦「資料集」頁顯示相同雜湊，跑出來的數字就會一樣）。
 > 練習方式：Docker 啟動後雙擊 **`SQL練習.bat`**（唯讀模式，無法改到資料），把下面的查詢貼進去按 Enter。題目原檔：[`sql_practice.sql`](sql_practice.sql)。
 
 **建議讀法（約 60 分鐘）**：第 1 節背熟 →第 2–4 節邊看邊在練習視窗執行 → 第 5 節陷阱一定要會講 → 第 6 節面試題至少讀兩遍。
@@ -38,7 +38,7 @@ GROUP BY snapshot_month_end
 ORDER BY snapshot_month_end DESC
 LIMIT 3;
 ```
-結果：2026-10-31 有 11,092 列、2026-09-30 有 11,052 列、2026-08-31 有 10,314 列。`ORDER BY … DESC` 由新到舊，`LIMIT 3` 只取 3 列。
+結果：2026-10-31 有 10,735 列、2026-09-30 有 10,095 列、2026-08-31 有 9,730 列（含已結清、轉銷的列）。`ORDER BY … DESC` 由新到舊，`LIMIT 3` 只取 3 列。
 
 ### 3.2 `GROUP BY` + 聚合函數：分組統計
 ```sql
@@ -50,7 +50,7 @@ WHERE s.dataset_id = (SELECT id FROM dataset WHERE name = 'synthetic-portfolio')
 GROUP BY l.product
 ORDER BY l.product;
 ```
-結果：信用卡 4,810 戶、房貸 1,772 戶、信貸 4,417 戶。`count(*)` 數列數，`sum()` 加總金額；SELECT 裡沒被聚合的欄位（product）一定要出現在 GROUP BY。
+結果：信用卡 4,708 個帳戶、房貸 1,749 個、信貸 4,191 個。`count(*)` 數列數，`sum()` 加總金額；SELECT 裡沒被聚合的欄位（product）一定要出現在 GROUP BY。
 
 ### 3.3 `JOIN`：把兩張表接起來
 上一題就用了 JOIN：快照表沒有產品別，要用 `loan_key` 接到 `loan` 表拿 `product`。
@@ -67,7 +67,7 @@ WHERE dataset_id = (SELECT id FROM dataset WHERE name = 'synthetic-portfolio')
   AND snapshot_month_end = '2026-10-31' AND account_state = 'OPEN'
 GROUP BY 1 ORDER BY 1;
 ```
-結果：CURRENT 10,446、1-29 249、30-59 102、60-89 75、90+ 102、UNKNOWN 25。`GROUP BY 1` 表示用第 1 個欄位分組。**注意順序**：先判斷 `IS NULL`，缺漏的 dpd 不能被歸到任何逾期區間。
+結果：CURRENT 10,157、1-29 208、30-59 97、60-89 70、90+ 97、UNKNOWN 19。`GROUP BY 1` 表示用第 1 個欄位分組。**注意順序**：先判斷 `IS NULL`，缺漏的 dpd 不能被歸到任何逾期區間。
 
 ### 3.5 `FILTER` 與 `NULLIF`：算比率的正確寫法
 ```sql
@@ -82,7 +82,7 @@ WHERE s.dataset_id = (SELECT id FROM dataset WHERE name = 'synthetic-portfolio')
   AND s.snapshot_month_end = '2026-10-31' AND s.account_state = 'OPEN'
 GROUP BY l.product ORDER BY rate30_pct DESC;
 ```
-結果：信貸 176/4,408 = **3.99%**、信用卡 1.79%、房貸 0.96%（和網站「組合總覽」一致）。
+結果：信貸 174/4,183 = **4.16%**、信用卡 1.62%、房貸 0.80%（和網站「組合總覽」一致）。
 - `FILTER (WHERE …)`：只數符合條件的列，一次算出分子和分母。
 - `NULLIF(x, 0)`：分母是 0 時變 NULL，結果是 NULL（畫面顯示 N/A），不會出錯，也不會假裝是 0%。
 - `100.0` 而不是 `100`：避免整數除法把小數吃掉。
@@ -102,7 +102,7 @@ WHERE t.dataset_id = (SELECT id FROM dataset WHERE name = 'synthetic-portfolio')
   AND t.snapshot_month_end = '2026-09-30' AND t.account_state = 'OPEN' AND t.dpd IS NOT NULL
 GROUP BY 1, 2 ORDER BY 1, 2;
 ```
-結果節錄：9 月正常的帳戶，10 月有 10,085 戶仍正常、210 戶變成 1–29、**70 戶下月沒有資料 → UNKNOWN**。
+結果節錄：9 月正常的帳戶，10 月有 9,209 個仍正常、168 個變成 1–29、**57 個下月沒有資料 → UNKNOWN**。
 > 面試重點：「為什麼用 LEFT JOIN？」因為用 INNER JOIN 時，下個月缺資料的帳戶會**直接消失**，分母變小、遷移率被高估。LEFT JOIN 讓它們留下來並標成 UNKNOWN，而且**我不把缺資料當成結清**。
 
 ### 4.2 Window function `LAG`：和上個月比較
@@ -117,7 +117,7 @@ SELECT month, round(rate30, 2) AS rate30_pct,
        round(rate30 - lag(rate30) OVER (ORDER BY month), 2) AS change_pp
 FROM m ORDER BY month DESC LIMIT 3;
 ```
-結果：2026-10 **2.54%（+0.30 pp）**、2026-09 2.24%（+0.27 pp）、2026-08 1.97%（−0.10 pp）。和網站「重點摘要」一致。
+結果：2026-10 **2.48%（−0.01 pp）**、2026-09 2.49%（+0.34 pp）、2026-08 2.15%（+0.35 pp）。和網站「重點摘要」一致。
 - `WITH m AS (…)` 是 **CTE**：先算出一張暫時的表 m，再對它查詢，讓複雜查詢分段好讀。
 - `lag(rate30) OVER (ORDER BY month)`：取「上一列」的值。window function 不會把列合併掉，這是它和 GROUP BY 的差別。
 
@@ -131,19 +131,19 @@ SELECT count(*) AS customers,
        round(percentile_cont(0.5) WITHIN GROUP (ORDER BY ub / inc) FILTER (WHERE inc > 0)::numeric, 2) AS median_dbr
 FROM c;
 ```
-結果：9,424 位客戶、330 位收入缺漏或為 0（另計為 N/A）、DBR 中位數 **3.31 倍**月收入。用中位數而不是平均，是因為負債比的分布右偏，少數極端值會把平均數拉高。
+結果：9,157 位客戶、314 位收入缺漏或為 0（另計為 N/A）、DBR 中位數 **3.20 倍**月收入。用中位數而不是平均，是因為負債比的分布右偏，少數極端值會把平均數拉高。
 
 ## 5. 五個陷阱（面試官最愛追問，一定要會講）
 
 | 陷阱 | 錯誤做法 | 正確做法 | 本專案實例 |
 |---|---|---|---|
-| **JOIN 後重複計算** | 客戶表 JOIN 貸款表再加總收入 | 在正確的粒度（客戶表）加總 | 錯：667,718,300；對：556,643,900（**多算了 20%**，因為有貸款兩筆的客戶收入被算兩次） |
-| **分母錯誤** | 逾期率分母用全部帳戶（含 dpd 缺漏） | 分母只用 dpd 已知的 OPEN 帳戶，缺漏另列 | 10,999 列中 dpd 已知 10,974（`count(*)` vs `count(dpd)`） |
-| **NULL 當成 0** | `coalesce(dpd, 0)` | 缺漏另計；比率分母為 0 時用 `NULLIF` 顯示 N/A | 25 筆 dpd 缺漏不被算成正常 |
+| **JOIN 後重複計算** | 客戶表 JOIN 貸款表再加總收入 | 在正確的粒度（客戶表）加總 | 錯：648,062,800；對：556,643,900（**多算了 16%**，因為有兩筆貸款的客戶收入被算兩次） |
+| **分母錯誤** | 逾期率分母用全部帳戶（含 dpd 缺漏） | 分母只用 dpd 已知的 OPEN 帳戶，缺漏另列 | 10,648 列中 dpd 已知 10,629（`count(*)` vs `count(dpd)`） |
+| **NULL 當成 0** | `coalesce(dpd, 0)` | 缺漏另計；比率分母為 0 時用 `NULLIF` 顯示 N/A | 19 筆 dpd 缺漏不被算成正常 |
 | **用到未來資料** | 算 9 月指標時用了 10 月才知道的資訊 | 一律 `snapshot_month_end <= as_of` | 測試證實：加入未來資料不會改變歷史結果 |
-| **小樣本** | 只看比率不看 n | 同時呈現 n、信賴區間；n<30 抑制 | 2023-Q2 批次比率 7.78% 看似高，但 n 只有 90，信賴區間很寬 |
+| **小樣本** | 只看比率不看 n | 同時呈現 n、信賴區間；n<30 抑制 | 2023-Q3 批次比率 11.36% 看似高，但 n 只有 88，95% 信賴區間約 6%–20%，很寬 |
 
-缺月檢查（資料品質）也是同一個 LEFT JOIN 技巧：8 月 OPEN 的房貸有 1,636 筆，其中 **130 筆在 9 月沒有快照**（7.95%，網站「資料品質」頁的橘色格子）。
+缺月檢查（資料品質）也是同一個 LEFT JOIN 技巧：8 月 OPEN 的房貸有 1,577 筆，其中 **121 筆在 9 月沒有快照**（7.67%，網站「資料品質」頁的橘色格子）。
 
 ## 6. 面試常見題目與參考答案
 
@@ -151,7 +151,7 @@ FROM c;
 答：見 3.5。邊寫邊講三件事：分母只算 dpd 已知的 OPEN 帳戶、用 `NULLIF` 防零分母、件數率與餘額率要分開。
 
 **Q2. `COUNT(*)` 和 `COUNT(欄位)` 差在哪？**
-答：`COUNT(*)` 數所有列；`COUNT(dpd)` 不數 dpd 是 NULL 的列。例如 10 月 OPEN 帳戶 10,999 列，`count(dpd)` 是 10,974，差的 25 列就是 dpd 缺漏。
+答：`COUNT(*)` 數所有列；`COUNT(dpd)` 不數 dpd 是 NULL 的列。例如 10 月 OPEN 帳戶 10,648 列，`count(dpd)` 是 10,629，差的 19 列就是 dpd 缺漏。
 
 **Q3. `WHERE` 和 `HAVING` 差在哪？**
 答：`WHERE` 在分組**前**過濾列；`HAVING` 在分組**後**過濾群組。例如「只顯示樣本數 ≥ 30 的撥款季別」要用 `HAVING count(*) >= 30`：
@@ -163,7 +163,7 @@ WHERE s.dataset_id = (SELECT id FROM dataset WHERE name = 'synthetic-portfolio')
   AND s.snapshot_month_end = '2026-10-31' AND s.account_state = 'OPEN' AND s.dpd IS NOT NULL AND l.product = 'PERSONAL_LOAN'
 GROUP BY 1 HAVING count(*) >= 30 ORDER BY rate30_pct DESC LIMIT 5;
 ```
-結果第一名：**2025-Q4，n=460，19.13%**，就是網站上找到的異常批次。小技巧：`avg(CASE WHEN 條件 THEN 1 ELSE 0 END)` 就是比例。
+結果第一名：**2025-Q4，n=473，19.03%**，就是網站上找到的異常批次。小技巧：`avg(CASE WHEN 條件 THEN 1 ELSE 0 END)` 就是比例。
 
 **Q4. INNER JOIN 和 LEFT JOIN 什麼時候用？**
 答：見 4.1 的 Roll Rate。需要保留「右邊沒有對應資料」的列時用 LEFT JOIN，否則缺資料的帳戶會消失，造成偏誤。
@@ -185,7 +185,7 @@ WITH r AS (
   FROM monthly_snapshot WHERE dataset_id = (SELECT id FROM dataset WHERE name = 'synthetic-portfolio'))
 SELECT account_state, count(*) AS loans FROM r WHERE rn = 1 GROUP BY account_state ORDER BY loans DESC;
 ```
-結果：OPEN 11,073、CLOSED 773、CHARGED_OFF 154。`ROW_NUMBER() OVER (PARTITION BY … ORDER BY …)`：每筆貸款各自編號，最新的那一列 rn = 1。
+結果：OPEN 10,711、CLOSED 747、CHARGED_OFF 172。`ROW_NUMBER() OVER (PARTITION BY … ORDER BY …)`：每筆貸款各自編號，最新的那一列 rn = 1。
 
 **Q7. 什麼是 window function？跟 GROUP BY 差在哪？**
 答：GROUP BY 會把多列合併成一列；window function 保留每一列，但可以參考同一組的其他列，例如上個月的值（`LAG`）、排名（`ROW_NUMBER`）、累計。見 4.2。

@@ -99,7 +99,7 @@ MFA 帳號登入時，執行 `docker compose run --rm creds` 取得**當下**的
 - **找不到資料夾**：桌面可能被 OneDrive 或其他磁碟（例如 `D:\...\Desktop`）接管。最簡單的方法：在檔案總管開啟含有 `compose.yaml` 的資料夾，於網址列輸入 `powershell` 按 Enter。
 - **指令要一個一個執行**：等前一個出現新的 `PS ...>` 提示再輸入下一個；在前一個還在跑時預先輸入的指令可能被吃掉。
 - **瀏覽器顯示 `ERR_CONNECTION_REFUSED`**：用 `docker compose ps -a` 檢查；清單為空代表還沒執行 `docker compose up -d`。
-- 實測：Windows 11 + Docker Desktop 4.100.1，示範資料集雜湊 `a963e2a395eb…` 與 Linux 開發環境完全相同（seed=42 可跨平台重現）。
+- 實測（前一版產生器）：Windows 11 + Docker Desktop 4.100.1 產生的資料集雜湊與 Linux 開發環境完全相同（seed=42 可跨平台重現）。目前版本在 Linux 的雜湊為 `d2b00fcf0bc3…`；Windows 上請自行比對「資料集」頁的雜湊（本版尚未在 Windows 重測）。
 
 ### 常見問題
 

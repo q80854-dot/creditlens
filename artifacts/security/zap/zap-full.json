@@ -1,8 +1,8 @@
 {
 	"@programName": "ZAP",
 	"@version": "2.17.0",
-	"@generated": "Sun, 29 Nov 2026 06:35:35",
-	"created": "2026-11-29T06:35:35.577351916Z",
+	"@generated": "Sun, 29 Nov 2026 09:25:55",
+	"created": "2026-11-29T09:25:55.757101693Z",
 	"insights":[
 		{
 			"level": "Medium",
@@ -26,7 +26,7 @@
 			"site": "",
 			"key": "insight.log.warn",
 			"description": "ZAP warnings logged - see the zap.log file for details",
-			"statistic": "18"
+			"statistic": "16"
 		},
 		{
 			"level": "Info",
@@ -58,7 +58,7 @@
 			"site": "http://127.0.0.1:8000",
 			"key": "insight.endpoint.ctype.text/css",
 			"description": "Percentage of endpoints with content type text/css",
-			"statistic": "14"
+			"statistic": "12"
 		},
 		{
 			"level": "Info",
@@ -66,7 +66,7 @@
 			"site": "http://127.0.0.1:8000",
 			"key": "insight.endpoint.ctype.text/html",
 			"description": "Percentage of endpoints with content type text/html",
-			"statistic": "85"
+			"statistic": "87"
 		},
 		{
 			"level": "Info",
@@ -74,7 +74,7 @@
 			"site": "http://127.0.0.1:8000",
 			"key": "insight.endpoint.method.GET",
 			"description": "Percentage of endpoints with method GET",
-			"statistic": "85"
+			"statistic": "87"
 		},
 		{
 			"level": "Info",
@@ -82,7 +82,7 @@
 			"site": "http://127.0.0.1:8000",
 			"key": "insight.endpoint.method.POST",
 			"description": "Percentage of endpoints with method POST",
-			"statistic": "14"
+			"statistic": "12"
 		},
 		{
 			"level": "Info",
@@ -90,7 +90,15 @@
 			"site": "http://127.0.0.1:8000",
 			"key": "insight.endpoint.total",
 			"description": "Count of total endpoints",
-			"statistic": "7"
+			"statistic": "8"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://127.0.0.1:8000",
+			"key": "insight.response.slow",
+			"description": "Percentage of slow responses",
+			"statistic": "1"
 		}
 	],
 	"site":[ 
@@ -181,16 +189,6 @@
 					"desc": "<p>Check for differences in response based on fuzzed User Agent (eg. mobile sites, access as a Search Engine Crawler). Compares the response statuscode and the hashcode of the response body with the original response.</p>",
 					"instances":[ 
 						{
-							"id": "8",
-							"uri": "http://127.0.0.1:8000",
-							"nodeName": "http:\/\/127.0.0.1:8000",
-							"method": "GET",
-							"param": "Header User-Agent",
-							"attack": "Mozilla/4.0 (compatible; MSIE 8.0; Windows NT 6.1)",
-							"evidence": "",
-							"otherinfo": ""
-						},
-						{
 							"id": "4",
 							"uri": "http://127.0.0.1:8000/",
 							"nodeName": "http:\/\/127.0.0.1:8000\/",
@@ -201,9 +199,9 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "7",
-							"uri": "http://127.0.0.1:8000/login",
-							"nodeName": "http:\/\/127.0.0.1:8000\/login",
+							"id": "6",
+							"uri": "http://127.0.0.1:8000/robots.txt",
+							"nodeName": "http:\/\/127.0.0.1:8000\/robots.txt",
 							"method": "GET",
 							"param": "Header User-Agent",
 							"attack": "Mozilla/4.0 (compatible; MSIE 8.0; Windows NT 6.1)",
@@ -211,9 +209,19 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "6",
+							"id": "9",
 							"uri": "http://127.0.0.1:8000/sitemap.xml",
 							"nodeName": "http:\/\/127.0.0.1:8000\/sitemap.xml",
+							"method": "GET",
+							"param": "Header User-Agent",
+							"attack": "Mozilla/4.0 (compatible; MSIE 8.0; Windows NT 6.1)",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "10",
+							"uri": "http://127.0.0.1:8000/static/css",
+							"nodeName": "http:\/\/127.0.0.1:8000\/static\/css",
 							"method": "GET",
 							"param": "Header User-Agent",
 							"attack": "Mozilla/4.0 (compatible; MSIE 8.0; Windows NT 6.1)",
@@ -238,7 +246,7 @@
 					"reference": "<p>https://owasp.org/www-project-web-security-testing-guide/</p>",
 					"cweid": "0",
 					"wascid": "0",
-					"sourceid": "1154"
+					"sourceid": "1143"
 				}
 			]
 		}

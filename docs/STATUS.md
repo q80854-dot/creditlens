@@ -1,4 +1,4 @@
-# STATUS — CreditLens（2026-11-28，台北時間）
+# STATUS — CreditLens（2026-11-29，台北時間）
 
 ```text
 Release status: LOCAL_SYNTHETIC_DEMO_READY
@@ -6,7 +6,7 @@ Release status: LOCAL_SYNTHETIC_DEMO_READY
 **意義**：本機、合成資料、loopback 展示可用。**不是 production-ready**；正式銀行環境門檻（SEC23/SEC24）未執行，見文末。所有數字均來自實際執行的證據檔（`artifacts/`），沒有執行的項目標 `NOT_RUN`。
 
 ## 驗收執行環境
-Linux 容器（4 CPU）、Python 3.13.18、PostgreSQL 16.15（unix socket，無 TCP）、Docker 29.9.3 / Compose v5.7.1、Chromium（Playwright）。證據對應 commit `2fbd481` 之工作樹（後續 commit 僅含本文件、截圖與畫面微調）。
+Linux 容器（4 CPU）、Python 3.13.18、PostgreSQL 16.15（unix socket，無 TCP）、Docker 29.9.3 / Compose v5.7.1、Chromium（Playwright）。證據為 2026-11-29 第三輪修正後、與本文件同一個 commit 的工作樹上重新執行（測試、E2E、規模比對、靜態掃描、Trivy、容器檢查、備份復原、ZAP；截圖為全新 Docker 安裝）。
 
 ## 已完成功能（P0 全部 + P1）
 
@@ -26,9 +26,9 @@ Linux 容器（4 CPU）、Python 3.13.18、PostgreSQL 16.15（unix socket，無 
 | F12 | UCI 公開資料 Logistic Regression 研究 + **真實資料逾期遷移矩陣**（離線、聚合） | `research/`、`/research` | `test_research_page_is_aggregate_only`、`test_uci_roll_research_*`、MODEL_CARD |
 
 ## 測試總覽（`make test`）
-- **361 passed、2 skipped、0 failed**，206 秒，覆蓋率 89%（2026-11-29 最新一次）。
+- **365 passed、2 skipped、0 failed**，219 秒，覆蓋率 89%（2026-11-29 第三輪修正後）。
 - 2 個 skipped：「缺漏資料型」變異測試在完全乾淨的資料設定下本來就觀察不到（設計使然）。
-- 覆蓋率（`apps/`）：**87%**。核心：finance 100%、engine 99%、importer 97%、audit 95%、rules 93%、authz 92%、insights 92%、csvsafe 90%。
+- 覆蓋率（`apps/`）：**89%**（見 `artifacts/test-results/coverage.txt`）。核心：finance 100%、engine 99%、importer 97%、summary 96%、stats 95%、audit 95%、csvsafe 94%、rules 93%、insights 90%、authz 88%。
 
 ## 金融驗算（Financial validation）
 
@@ -44,7 +44,7 @@ Linux 容器（4 CPU）、Python 3.13.18、PostgreSQL 16.15（unix socket，無 
 | M13 | 收入缺漏 1/2、缺月 1/2、dpd 缺漏 1/3 | 全部列 |
 | 時間旅行 | as_of 之後的資料不影響歷史結果 | — |
 
-**規模驗證（50,000 客戶，約 124 萬列）**：5,349 項比對，**0 不一致**。變異測試證明，故意改錯的 SQL 會被比對抓出。
+**規模驗證（50,000 客戶，約 126 萬列）**：5,377 項比對，**0 不一致**（2026-11-29 第三輪修正後重跑，`artifacts/benchmarks/accuracy_scale_50000.json`）。變異測試證明，故意改錯的 SQL 會被比對抓出。
 
 ## 資安控制（SEC01–SEC25）
 
@@ -83,13 +83,13 @@ Linux 容器（4 CPU）、Python 3.13.18、PostgreSQL 16.15（unix socket，無 
 |---|---|---|
 | 單人頁面 p95（10k 客戶） | < 2 s | 最慢 組合總覽 767 ms（新增產品別抑制檢查）；Vintage 664 ms |
 | 5 人並行分析 p95 | < 5 s | 2,368 ms（max 2,503 ms），0 個非 200 |
-| 聚合查詢 p95（50k 客戶） | < 3 s | Vintage 1,749 ms 最慢；其餘 ≤ 1,364 ms（2026-11-29 重跑） |
-| 匯入 | 25 MiB 內完成或清楚拒絕 | 10k 客戶（24.8 萬列）約 32 s；50k 客戶約 152 s（測試程式路徑，ADR-009） |
+| 聚合查詢 p95（50k 客戶） | < 3 s | Vintage 1,931 ms 最慢；其餘 ≤ 1,221 ms（2026-11-29 第三輪後重跑） |
+| 匯入 | 25 MiB 內完成或清楚拒絕 | 10k 客戶（24.8 萬列）約 32 s；50k 客戶約 148 s（測試程式路徑，ADR-009） |
 
 ## 已執行命令（皆 exit 0，除另註明）
 `make test` · `scripts/accuracy_at_scale.py` · `pip-audit`（app/research）· `bandit` · `semgrep`（2 WARNING）· `trivy image` + CycloneDX · `detect-secrets` · `scripts/container_check.sh` · `zap-baseline.py`/`zap-full-scan.py` · `scripts/backup_restore_test.py` · `scripts/load_test.py` · `node tests/e2e/flow.spec.mjs` · `research/uci_default/run.py` · `scripts/record_all_evidence.py` · `ruff check`（All checks passed）
 
-## 驗證中發現並修正的實際缺陷（14 項）
+## 驗證中發現並修正的實際缺陷（1–14 為單項缺陷；15–19 為各輪審查的彙整）
 1. `Referrer-Policy: no-referrer` 使 Chromium 送 `Origin: null` → 所有表單 CSRF 失敗（E2E 發現；ADR-005）
 2. 速率限制在 HTTP 方法檢查前計數（fuzz 發現）
 3. 日期 9999-12-31 造成 500（fuzz 發現）
@@ -161,7 +161,7 @@ Linux 容器（4 CPU）、Python 3.13.18、PostgreSQL 16.15（unix socket，無 
       - Mann-Kendall 趨勢檢定＋Sen 斜率
       - p 管制圖（±3σ、連續 8 點、連續 6 點上升）
       - 套用在主管摘要、組合總覽（管制圖）、客群（每組 q 值、整體卡方）、Vintage（異常批次正式檢定）、Roll Rate（Cure 與惡化比例的 Wilson CI）。
-    - **用詞跟隨檢定結果**：不顯著的變化不會寫成「明顯變差」。示範資料上月→本月 +0.30 pp，p = 0.144，不顯著；但近 12 月趨勢 p = 0.003，且本月超出管制上限。
+    - **用詞跟隨檢定結果**：不顯著的變化不會寫成「明顯變差」。（當時版本的示範資料：上月→本月 +0.30 pp，p = 0.144；趨勢 p = 0.003。第 19 項改用配對檢定與新資料後的數字見 `docs/DEMO.md`。）
     - **方法說明頁** `/methodology`：指標公式、分子分母、缺漏處理、統計方法公式與解讀、驗證方式、限制。驗證數字直接讀取測試輸出檔。
     - **匯入強化**：
       - 自動判斷編碼、日期格式、千分位、利率單位與月底對齊（附判斷依據）。
@@ -176,13 +176,32 @@ Linux 容器（4 CPU）、Python 3.13.18、PostgreSQL 16.15（unix socket，無 
       - 修正：圖表最後一個月份標籤被截斷；13 個導覽項目在 1280px 換行。
       - 結果：1280px 以上 0 項；1024px 僅資安中心兩張表在卡片內橫向捲動（內容未被遮擋）。
 
+19. 第三輪審查（兩組找碴團隊＋面試官視角，2026-11-29）：
+    - **統計方法**：
+      - 月對月比較改用 **McNemar 精確檢定**（同一批帳戶前後配對；舊版當成兩個獨立樣本）。示範資料：進入逾期 74、離開 55，p = 0.113。
+      - 預期次數 <5 時自動改用 **Fisher 精確檢定**（以 Fisher 品茶例 0.4857 驗證）。
+      - 趨勢檢定改用 **Hamed-Rao 自我相關校正**的 Mann-Kendall：p = 0.005。
+      - p 管制圖改為 **Phase-I 基準**（前 12 個月，不含本月），避免本月拉高自己的界限。
+      - 熱點群組只和**已熟成（帳齡 ≥6）的同產品其他批次**比較，並對全部比較一起做 BH 校正（39 組中只有個人信貸 2025-Q4 顯著）。
+    - **指標定義**：`m-2026.11-v3`——首期逾期只計算觀察窗已完整（W2 ≤ as_of）的貸款，避免未成熟貸款壓低比率。
+    - **預警規則**：`rules-2026.11-v4`——A2 不比較帳齡 <6 個月的批次（舊版會把新批次的自然熟成誤報為異常）；A2 基準為合併比率且每月 n ≥ 30；A1 嚴重度看倍數。
+    - **抑制（差分攻擊）**：全產品檢視中，只要任一單一產品該格為 1–29 筆就隱藏，套用到 Roll Rate、Vintage、首期逾期、季別曲線、預警分群；單一產品檢視不受影響。
+    - **合成資料真實度**：視窗前已撥款的貸款有暖身期、每月都有撥款、DSR 與風險相關、房貸金額 40–110 倍月收入、逾期天數依日曆天推進、撥款首月一定有資料。
+    - **白話層**：主管摘要依配對檢定結果撰寫；「每 100 個帳戶約有 N 個」；資料缺漏 >1% 時不比較餘額月變動；名詞解釋新增「同一個批次，為什麼各頁數字不同？」（示範資料 8.27%／19.03%／17.87% 的分母與定義差異見 `docs/DEMO.md`）。
+    - **資安**：所有被拒絕的請求（AppError）在交易回滾後仍寫入稽核 `request.rejected`；切換工作區時清除重新驗證時間與匯入暫存；改密碼加節流；匯入步驟加 `select_for_update` 與速率限制。
+    - **匯入**：上傳時快取自動判斷結果；錯誤說明補齊（BAD_TOKEN、UNKNOWN_COLUMN、HEADER_MISMATCH、MISSING_FILE）；範本儲存時驗證欄位存在於表頭並掃描個資欄名。
+    - **安裝**：`首次安裝.bat` 先執行 `docker compose down -v` 清除舊資料，確保雜湊一致。
+    - **文件**：`docs/DEMO.md` 重寫（展示前檢查清單、植入訊號揭露、難題問答）；`docs/LEARNING_GUIDE.md`、`docs/SQL_GUIDE.md` 全部數字以全新 Docker 安裝實測更新（資料集雜湊 `d2b00fcf0bc3`）。
+    - **外部 AI 意見（Codex）**：`NOT_RUN`——OpenAI API 回應 429 `credit_balance_exhausted`（帳戶額度不足），未取得意見。
+
 ## 剩餘缺口
 | 嚴重度 | 項目 | 責任人 | 原因 | 建議處理 |
 |---|---|---|---|---|
 | 高（正式環境） | SEC23/SEC24 正式門檻 | 銀行資安/IT/法遵 | 本機 PoC 不具條件 | 正式導入時建置 TLS/KMS/IdP/DLP/SIEM/WORM 與獨立滲透測試 |
 | 中 | Debian 上游未修補 CVE（1 CRITICAL、34 HIGH） | 專案擁有者 | 尚無上游修補 | 追蹤修補；評估 distroless 或最小化基底 |
 | 中 | 備份未加密、非排程 | 專案擁有者 | 本機無 KMS | 正式環境加密 + 異地不可變備份 |
-| 低 | A2 對年輕批次的熟成效應 | 風險分析 | 規則設計限制 | 以 MOB 對齊基準（P2）；目前由人工覆核 DISMISS |
+| 低 | A2 對年輕批次的熟成效應 | 風險分析 | **已處理**（`rules-2026.11-v4`：帳齡 <6 個月的批次不與老批次比較） | 正式導入時以 MOB 對齊基準再評估 |
+| 低 | 趨勢檢定只有 12 個點 | 風險分析 | 樣本長度限制 | 已採 Hamed-Rao 自我相關校正；結論保守解讀 |
 | 低 | UCI 模型低分段校準不佳 | 研究 | 實測發現 | 再校準後於驗證集評估（P2） |
 | — | P2 項目（LightGBM、PSI、PDF、SIEM/SSO、ECL、生成式 AI） | — | 不在本次範圍 | — |
 

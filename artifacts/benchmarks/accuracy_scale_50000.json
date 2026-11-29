@@ -6,70 +6,70 @@
   "cpus": 4,
   "postgres": "16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)"
  },
- "generate_s": 11.5,
+ "generate_s": 12.4,
  "file_rows": {
   "customers": 50000,
-  "loans": 60000,
-  "monthly_snapshots": 596080,
-  "customer_monthly_snapshots": 536839
+  "loans": 58163,
+  "monthly_snapshots": 606875,
+  "customer_monthly_snapshots": 546694
  },
  "file_mib": {
   "customers": 2.3,
-  "loans": 4.9,
-  "monthly_snapshots": 48.5,
-  "customer_monthly_snapshots": 30.4
+  "loans": 4.7,
+  "monthly_snapshots": 49.3,
+  "customer_monthly_snapshots": 31.0
  },
- "import_publish_s": 138.1,
+ "import_publish_s": 147.6,
  "crosscheck": {
-  "checks": 5349,
+  "checks": 5377,
   "mismatches": 0,
   "examples": []
  },
  "latency_warm_15runs": {
   "portfolio_monthly": {
-   "p50_ms": 378.4,
-   "p95_ms": 398.7,
-   "max_ms": 435.3
+   "p50_ms": 383.5,
+   "p95_ms": 431.9,
+   "max_ms": 433.7
   },
   "dpd_by_product": {
-   "p50_ms": 74.7,
-   "p95_ms": 96.0,
-   "max_ms": 114.3
+   "p50_ms": 82.5,
+   "p95_ms": 87.0,
+   "max_ms": 87.4
   },
   "vintage_by_cohort": {
-   "p50_ms": 1674.1,
-   "p95_ms": 1748.8,
-   "max_ms": 1820.9
+   "p50_ms": 1772.1,
+   "p95_ms": 1931.4,
+   "max_ms": 2103.1
   },
   "roll_rate": {
-   "p50_ms": 118.5,
-   "p95_ms": 140.9,
-   "max_ms": 143.2
+   "p50_ms": 103.4,
+   "p95_ms": 109.8,
+   "max_ms": 150.3
   },
   "group_event_rate": {
-   "p50_ms": 247.9,
-   "p95_ms": 301.4,
-   "max_ms": 325.0
+   "p50_ms": 224.1,
+   "p95_ms": 243.5,
+   "max_ms": 245.8
   },
   "data_quality": {
-   "p50_ms": 1320.6,
-   "p95_ms": 1363.6,
-   "max_ms": 1372.6
+   "p50_ms": 1206.1,
+   "p95_ms": 1221.0,
+   "max_ms": 1270.8
   },
   "dbr_stress": {
-   "p50_ms": 357.7,
-   "p95_ms": 396.9,
-   "max_ms": 402.8
+   "p50_ms": 360.9,
+   "p95_ms": 438.6,
+   "max_ms": 452.5
   },
   "ltv_utilization": {
-   "p50_ms": 124.1,
-   "p95_ms": 128.6,
-   "max_ms": 128.9
+   "p50_ms": 129.3,
+   "p95_ms": 135.7,
+   "max_ms": 136.4
   },
   "first_payment_default": {
-   "p50_ms": 490.5,
-   "p95_ms": 549.0,
-   "max_ms": 577.7
+   "p50_ms": 499.2,
+   "p95_ms": 532.5,
+   "max_ms": 570.3
   }
  }
 }

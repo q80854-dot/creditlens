@@ -39,7 +39,7 @@
 
 <h2>重點清單</h2>
 <div class="scroll"><table class="plain"><thead><tr><th>看什麼</th><th class="n">現在</th><th>跟什麼比</th><th>白話意思</th><th>細節</th></tr></thead><tbody>
-{% for r in s.table %}<tr><th scope="row">{{ r.item }}</th><td class="n"><strong>{{ r.now }}</strong></td><td>{{ r.vs }}</td><td>{{ r.meaning }}</td><td><a href="{{ r.link }}">看細節</a></td></tr>{% endfor %}
+{% for r in s.table %}<tr><th scope="row">{{ r.item }}</th><td class="n"><strong>{{ r.now }}</strong></td><td>{{ r.vs }}</td><td>{{ r.meaning }}</td><td class="nowrap"><a href="{{ r.link }}">看細節</a></td></tr>{% endfor %}
 </tbody></table></div>
 
 <div class="card note-card"><h3 class="chart-h">這份摘要「不是」什麼</h3><ul>

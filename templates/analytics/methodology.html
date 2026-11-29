@@ -66,7 +66,7 @@
 
 <div class="card method"><h3>Mann-Kendall 趨勢檢定＋Sen 斜率（是不是持續上升／下降）</h3>
 <p class="formula">S = Σ<sub>i&lt;j</sub> sign(x<sub>j</sub> − x<sub>i</sub>)；Var(S) = [n(n−1)(2n+5) − Σ t(t−1)(2t+5)] ÷ 18；z = (S ∓ 1) ÷ √Var(S)；Sen 斜率 = 所有兩點斜率的中位數</p>
-<p><strong>用在：</strong>近 12 個月逾期率走勢。<strong>為什麼用它：</strong>不假設資料呈常態分布、不受單一極端月份影響；Sen 斜率說明平均每月變化多少個百分點。</p></div>
+<p><strong>用在：</strong>近 12 個月逾期率走勢。<strong>為什麼用它：</strong>不假設資料呈常態分布、不受單一極端月份影響；Sen 斜率說明平均每月變化多少個百分點。<strong>自我相關校正：</strong>逾期率每月之間彼此相關，會讓一般 Mann-Kendall 的 p 值偏小；本系統採 Hamed-Rao（1998）修正——以去趨勢後序列的顯著自我相關放大 Var(S)，主管摘要顯示的 p 值即為校正後的結果。只有 12 個點，結論仍應保守解讀。</p></div>
 
 <div class="card method"><h3>p 管制圖（Shewhart；判斷是否超出正常波動）</h3>
 <p class="formula">中心線 p̄ = Σ 事件 ÷ Σ 樣本；第 i 月管制界限 = p̄ ± 3·√( p̄(1−p̄) ÷ n<sub>i</sub> )</p>
