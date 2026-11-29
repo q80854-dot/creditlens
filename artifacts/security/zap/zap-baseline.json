@@ -1,8 +1,8 @@
 {
 	"@programName": "ZAP",
 	"@version": "2.17.0",
-	"@generated": "Sun, 29 Nov 2026 05:46:19",
-	"created": "2026-11-29T05:46:19.452444629Z",
+	"@generated": "Sun, 29 Nov 2026 06:33:25",
+	"created": "2026-11-29T06:33:25.997709732Z",
 	"insights":[
 		{
 			"level": "Low",
@@ -18,7 +18,7 @@
 			"site": "",
 			"key": "insight.log.warn",
 			"description": "ZAP warnings logged - see the zap.log file for details",
-			"statistic": "3"
+			"statistic": "5"
 		},
 		{
 			"level": "Info",
@@ -26,7 +26,7 @@
 			"site": "",
 			"key": "insight.network.failure",
 			"description": "Percentage of network failures",
-			"statistic": "33"
+			"statistic": "41"
 		},
 		{
 			"level": "Info",
@@ -149,7 +149,7 @@
 					"desc": "<p>The given response has been identified as containing a session management token. The 'Other Info' field contains a set of header tokens that can be used in the Header Based Session Management Method. If the request is in a context which has a Session Management Method set to \"Auto-Detect\" then this rule will change the session management to use the tokens identified.</p>",
 					"instances":[ 
 						{
-							"id": "0",
+							"id": "1",
 							"uri": "http://127.0.0.1:8000/login",
 							"nodeName": "http:\/\/127.0.0.1:8000\/login",
 							"method": "GET",

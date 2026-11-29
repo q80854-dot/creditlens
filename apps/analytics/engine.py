@@ -323,10 +323,12 @@ def roll_rate(ctx, obs_month=None, product="ALL", min_n=None):
     cure_sup = delinquent_known < min_n
     cure = {"cured": None if cure_sup else cured, "denominator": None if cure_sup else delinquent_known,
             "unknown": None if cure_sup else delinquent_unknown,
-            "rate": None if cure_sup else ratio(cured, delinquent_known), "suppressed": cure_sup}
+            "rate": None if cure_sup else ratio(cured, delinquent_known), "suppressed": cure_sup,
+            "ci": (None, None) if cure_sup else wilson(cured, delinquent_known)}
     det_sup = total_known_from < min_n
     deterioration = {"worse": None if det_sup else worse, "denominator": None if det_sup else total_known_from,
-                     "rate": None if det_sup else ratio(worse, total_known_from), "suppressed": det_sup}
+                     "rate": None if det_sup else ratio(worse, total_known_from), "suppressed": det_sup,
+                     "ci": (None, None) if det_sup else wilson(worse, total_known_from)}
     return {"matrix": matrix, "cure": cure, "deterioration": deterioration, "dest": ROLL_DEST,
             "excluded_rows": excluded_rows}, params
 
@@ -389,9 +391,22 @@ def segments(ctx, dimension="product", product="ALL", as_of=None, min_n=None):
         r.update({"n_display": f"{r['n']:,}", "rate": rate, "ci_low": lo, "ci_high": hi,
                   "pp_diff": None if base_rate is None or rate is None else (rate - base_rate) * 100,
                   "rel": None if not base_rate or rate is None else rate / base_rate})
+    # Statistical qualification (visible groups only; every input is already shown, so nothing new is revealed):
+    # each group vs the rest (two-proportion z-test), Benjamini-Hochberg q-values across groups, and an overall
+    # chi-square test of whether the groups differ at all.
+    from . import stats as ST
+    vis = [r for r in out if not r["suppressed"]]
+    for r in vis:
+        t = ST.two_proportions(r["events"], r["n"], total_ev - r["events"], total_n - r["n"]) if total_n - r["n"] > 0 else None
+        r["p_value"] = t["p"] if t else None
+    tested = [r for r in vis if r["p_value"] is not None]
+    for r, q in zip(tested, ST.benjamini_hochberg([r["p_value"] for r in tested]), strict=True):
+        r["q_value"] = q
+        r["significant"] = q < 0.05
+    overall = ST.chi_square_groups([(r["events"], r["n"]) for r in vis]) if len(vis) >= 2 else None
     params["product"] = product
     return {"rows": out, "baseline": {"n": total_n, "events": total_ev, "rate": base_rate},
-            "dimension_label": GROUP_EXPRS[dimension][0], "min_n": min_n}, params
+            "dimension_label": GROUP_EXPRS[dimension][0], "min_n": min_n, "chi2": overall}, params
 
 
 def data_quality(ctx, as_of=None):

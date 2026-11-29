@@ -140,3 +140,65 @@ def test_uci_roll_research_rows_sum_to_one_and_page_shows_it(demo):
             assert sum(c["count"] for c in m["cells"]) == m["n"]
     page = F.logged_in(F.user(Role.ANALYST, ws), ws).get("/research").content.decode()
     assert "真實公開資料的逾期遷移" in page and "不可能的轉移" in page
+
+
+def test_summary_plain_language_traces_to_engine(demo):
+    """主管摘要: every headline number comes from the engine, and wording follows the documented thresholds."""
+    from apps.analytics import summary as S
+    ws, ctx = demo
+    s = S.build(ctx)
+    rows, _ = E.portfolio(ctx)
+    cur = rows[-1]
+    text = " ".join(s["headline"])
+    assert f"{cur['rate30_accounts'] * 100:.2f}%" in text and f"{cur['open_accounts']:,} 戶" in text
+    assert S.per100(cur["rate30_accounts"]) in text
+    top = s["hot_groups"][0]
+    assert top["label"] == "個人信貸" and top["group"] == "2025-Q4"        # the planted anomaly in the demo data
+    assert all(g["rate"] > g["base"] for g in s["hot_groups"])
+    c = F.logged_in(F.user(Role.ANALYST, ws), ws)
+    page = c.get("/summary").content.decode()
+    assert "先講結論" in page and "怎麼看這張圖" in page and "名詞解釋" in page and "SYN-C" not in page
+
+
+def test_plain_language_helpers():
+    from apps.analytics import summary as S
+    assert S.per100(Decimal("0.0254")) == "每 100 戶約有 2.5 戶"
+    assert S.per100(Decimal("0.0004")) == "每 1,000 戶約有 0.4 戶"
+    assert S.per100(None) == "樣本不足，不顯示"
+    assert S.trend_word(Decimal("0.05")) == ("大致持平", "flat")
+    assert S.trend_word(Decimal("0.5")) == ("明顯變差", "bad")
+    assert S.trend_word(Decimal("-0.2")) == ("略為改善", "good")
+    assert S.trend_word(Decimal("0.5"), higher_is_worse=False) == ("明顯改善", "good")
+
+
+def test_statistical_qualification_on_demo(demo):
+    """The planted 2025-Q4 personal-loan anomaly must survive multiple-comparison correction; the tests must be
+    computed from the same visible numbers the page shows."""
+    from apps.analytics import stats as ST
+    from apps.analytics import summary as S
+    _, ctx = demo
+    seg, _ = E.segments(ctx, "cohort_quarter", "PERSONAL_LOAN")
+    q4 = next(r for r in seg["rows"] if r["label"] == "2025-Q4")
+    b = seg["baseline"]
+    direct = ST.two_proportions(q4["events"], q4["n"], b["events"] - q4["events"], b["n"] - q4["n"])
+    assert q4["p_value"] == direct["p"] and q4["q_value"] >= q4["p_value"] and q4["significant"]
+    assert seg["chi2"]["p"] < 0.05 and 0 < seg["chi2"]["cramers_v"] < 1
+    mobs, curves, counts = I.vintage_curves(ctx, "PERSONAL_LOAN")
+    worst, gap, mob = I.most_deviating(curves, counts)
+    t = I.deviation_test(curves, counts, worst, mobs.index(mob))
+    assert worst == "2025-Q4" and t["q"] < 0.05 and t["ci"][0] > 0 and t["m"] > 10
+    s = S.build(ctx)
+    kinds = [x["method"] for x in s["tests"]]
+    assert any("z 檢定" in k for k in kinds) and any("Mann-Kendall" in k for k in kinds) and any("管制圖" in k for k in kinds)
+
+
+def test_change_wording_follows_significance():
+    """A +0.30 pp move that is within sampling noise must not be called "明顯/顯著"."""
+    from apps.analytics import summary as S
+    prev = {"rate30_accounts": Decimal("0.0224"), "dpd30_accounts": 224, "dpd_known_accounts": 10000}
+    noisy = {"rate30_accounts": Decimal("0.0254"), "dpd30_accounts": 254, "dpd_known_accounts": 10000}
+    w, tone, d, t = S.change_words(noisy, prev)
+    assert t["p"] > 0.05 and "不顯著" in w and tone == "flat"
+    big = {"rate30_accounts": Decimal("0.0400"), "dpd30_accounts": 400, "dpd_known_accounts": 10000}
+    w, tone, d, t = S.change_words(big, prev)
+    assert t["p"] < 0.05 and w == "顯著變差" and tone == "bad"

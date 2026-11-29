@@ -1,0 +1,50 @@
+{% extends "base.html" %}{% load fmt %}{% block title %}主管摘要{% endblock %}{% block content %}
+<h1>主管摘要：授信組合一頁看懂</h1>
+<p class="lead">給非資料專業的讀者：每個數字都換成「每 100 戶有幾戶」、附上跟什麼比、以及代表什麼。所有數字都來自右上方各分析頁，可以點「看細節」追溯。</p>
+{% include "partials/dsmeta.html" %}
+<form class="filters" method="get" aria-label="資料時間點"><label for="f_asof">看哪個月底<select id="f_asof" name="as_of">{% for m in months reversed %}<option value="{{ m|date:'Y-m-d' }}" {% if params.as_of == m %}selected{% endif %}>{{ m|ym }}</option>{% endfor %}</select></label><button type="submit">套用</button></form>
+{% if s.empty %}<div class="card warn">這個月份的資料樣本不足，無法產生摘要。</div>{% else %}
+
+<section class="card headline" aria-label="一句話看懂">
+<h2 class="mt0">先講結論</h2>
+<ol>{% for h in s.headline %}<li>{{ h }}</li>{% endfor %}</ol>
+<p class="note">以上為描述性統計，說明「發生了什麼」，不推論原因，也不是授信或催收建議。</p>
+</section>
+
+<h2>四個問題，四個答案</h2>
+<div class="qcards">{% for c in s.cards %}
+<div class="qcard"><div class="q">{{ c.q }}</div><div class="a">{{ c.a }}</div><div class="sub">{{ c.sub }}</div>
+{% if c.word %}<div class="tone tone-{{ c.tone }}">{% if c.tone == 'bad' %}▲ {% elif c.tone == 'good' %}▼ {% else %}■ {% endif %}{{ c.word }}</div>{% elif c.tone %}<div class="tone tone-{{ c.tone }}">{% if c.tone == 'bad' %}! 需留意{% else %}✓ 可用{% endif %}</div>{% endif %}
+<p class="explain">{{ c.explain }}</p><a href="{{ c.link }}">看細節 →</a></div>{% endfor %}</div>
+
+{% if s.tests %}<h2>這些變化可信嗎？（統計檢定）</h2>
+<p class="note">數字會因為「剛好這個月抽到哪些客戶」而上下跳動。下面用統計檢定判斷變化是否大到超出隨機波動。p 值越小，越不像是偶然；慣例上 p &lt; 0.05 視為「統計上顯著」。</p>
+<div class="scroll"><table class="plain"><thead><tr><th>想知道的問題</th><th>方法</th><th>結果</th><th>判定</th><th>白話意思</th></tr></thead><tbody>
+{% for t in s.tests %}<tr><th scope="row">{{ t.q }}</th><td class="note">{{ t.method }}</td><td>{{ t.result }}</td><td>{% if t.sig %}<span class="badge b-high">{{ t.verdict }}</span>{% else %}<span class="badge b-low">{{ t.verdict }}</span>{% endif %}</td><td>{{ t.meaning }}</td></tr>{% endfor %}
+</tbody></table></div>
+<p class="note">「顯著」只代表差異不太可能是偶然，不代表差異很大或原因已知；方法與公式見 <a href="/methodology">分析方法說明</a>。</p>{% endif %}
+
+<div class="card"><h3 class="chart-h">逾期 30 天以上的比率，每月怎麼變化？</h3>{{ charts.trend }}
+<div class="howto"><strong>怎麼看這張圖：</strong>橫軸是月份，縱軸是「逾期 30 天以上的戶數 ÷ 仍在還款的戶數」。<strong>線往上＝逾期變多＝變差</strong>；線往下＝改善。最右邊的點是最新月份，旁邊標的是當月數值。
+{% if s.d_start is not None %}和 {{ s.year_ago.month|ym }} 相比，現在{% if s.d_start > 0 %}高了{% else %}低了{% endif %} {{ s.d_start_abs|floatformat:2 }} 個百分點。{% endif %}</div></div>
+
+<div class="grid2">
+<div class="card"><h3 class="chart-h">哪個產品逾期比率最高？</h3>{{ charts.products }}
+<div class="howto"><strong>怎麼看：</strong>每根長條是一個產品，越高代表該產品逾期 30 天以上的比例越高；深色是最高的那個。不同產品的客群與額度不同，比較時要看「同產品內」的變化。</div></div>
+<div class="card"><h3 class="chart-h">哪些撥款批次明顯偏高？</h3>{% if charts.groups %}{{ charts.groups }}
+<div class="howto"><strong>怎麼看：</strong>只列出「比同產品平均高，而且高到不太可能是運氣」的批次（95% 信賴區間下限仍高於平均）。標籤「個人信貸 2025-Q4」＝ 2025 年第 4 季撥款的個人信貸客戶。</div>
+{% else %}<p class="empty-state"><strong>沒有明顯偏高的批次</strong>各批次與同產品平均的差距，都在抽樣誤差範圍內。</p>{% endif %}</div>
+</div>
+
+<h2>重點清單</h2>
+<div class="scroll"><table class="plain"><thead><tr><th>看什麼</th><th class="n">現在</th><th>跟什麼比</th><th>白話意思</th><th>細節</th></tr></thead><tbody>
+{% for r in s.table %}<tr><th scope="row">{{ r.item }}</th><td class="n"><strong>{{ r.now }}</strong></td><td>{{ r.vs }}</td><td>{{ r.meaning }}</td><td><a href="{{ r.link }}">看細節</a></td></tr>{% endfor %}
+</tbody></table></div>
+
+<div class="card note-card"><h3 class="chart-h">這份摘要「不是」什麼</h3><ul>
+<li>不是個人評分或名單：所有數字都是群組加總，少於 {{ min_n }} 戶的群組不顯示。</li>
+<li>不是原因分析：「某批次比較高」是現象；原因（例如核貸條件、景氣、行銷通路）需要另外調查。</li>
+<li>不是正式報表：全部是程式產生的<strong>合成資料</strong>，用來展示分析方法。</li></ul></div>
+{% endif %}
+{% include "partials/glossary.html" %}
+{% endblock %}

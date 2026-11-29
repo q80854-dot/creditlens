@@ -11,7 +11,7 @@
 <input name="reason" placeholder="理由" maxlength="200" required aria-label="異動理由"><button type="submit" class="secondary">{% if u.is_active %}停用{% else %}啟用{% endif %}</button></form>
 {% if not u.is_system_admin %}<form method="post" action="/admin/accounts/{{ u.pk }}/membership" class="row">{% csrf_token %}
 <select name="workspace" aria-label="工作區">{% for w in workspaces %}<option value="{{ w.pk }}">{{ w.name }}</option>{% endfor %}</select>
-<select name="role" aria-label="角色"><option value="ANALYST">Analyst</option><option value="RISK_REVIEWER">Risk Reviewer</option><option value="SECURITY_AUDITOR">Security Auditor</option><option value="REMOVE">停用成員資格</option></select>
+<select name="role" aria-label="角色"><option value="ANALYST">分析師</option><option value="RISK_REVIEWER">風險覆核</option><option value="SECURITY_AUDITOR">資安稽核</option><option value="REMOVE">停用成員資格</option></select>
 <input name="reason" placeholder="理由" maxlength="200" required aria-label="異動理由"><button type="submit" class="secondary">設定角色</button></form>{% endif %}
 <form method="post" action="/admin/accounts/{{ u.pk }}/mfa-reset" class="row">{% csrf_token %}<input name="reason" placeholder="理由" maxlength="200" required aria-label="異動理由"><button type="submit" class="secondary">重設 MFA</button></form>
 {% else %}<span class="note">不可修改自己</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div>

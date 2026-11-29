@@ -1,14 +1,16 @@
 {% extends "base.html" %}{% load fmt %}{% block title %}資料集{% endblock %}{% block content %}
 <h1>資料集與匯入</h1>
-{% if map_done %}<div class="okmsg" role="status"><p><strong>外部檔案已轉換並發布：{{ map_done.dataset }}</strong>（{{ map_done.rows|num }} 列{% if map_done.excluded %}；排除 {{ map_done.excluded|num }} 列{% endif %}）。轉換紀錄：</p><ul>{% for n in map_done.notes %}<li>{{ n }}</li>{% endfor %}</ul></div>{% endif %}<p class="lead">P0 僅接受合成資料（SYNTHETIC）。資料版本發布後不可修改；修正須建立新版本。畫面不顯示任何原始列或客戶明細。</p>
-<h2>已發布資料版本</h2><div class="scroll"><table><thead><tr><th>名稱</th><th>版本</th><th>來源</th><th>as_of</th><th class="n">列數</th><th>SHA-256</th><th>發布時間</th><th></th></tr></thead><tbody>
+{% if map_done %}<div class="okmsg" role="status"><p><strong>外部檔案已轉換並發布：{{ map_done.dataset }}</strong>（{{ map_done.rows|num }} 列{% if map_done.excluded %}；排除 {{ map_done.excluded|num }} 列{% endif %}）。</p>{% if map_done.plain %}<ul>{% for p in map_done.plain %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}
+<p><a class="btn" href="/summary">看主管摘要</a> <a class="btn secondary" href="/analytics/quality">看資料品質</a></p>
+<details class="colhelp"><summary>轉換紀錄（{{ map_done.notes|length }} 項）</summary><ul>{% for n in map_done.notes %}<li>{{ n }}</li>{% endfor %}</ul></details></div>{% endif %}<p class="lead">P0 僅接受合成資料（SYNTHETIC）。資料版本發布後不可修改；修正須建立新版本。畫面不顯示任何原始列或客戶明細。</p>
+<h2>已發布資料版本</h2><div class="scroll"><table><thead><tr><th>名稱</th><th>版本</th><th>來源</th><th>資料時間點</th><th class="n">列數</th><th>SHA-256</th><th>發布時間</th><th></th></tr></thead><tbody>
 {% for d in datasets %}<tr><td>{{ d.name }}</td><td>v{{ d.version }}</td><td><span class="badge b-syn">{{ d.source_type }}</span></td><td>{{ d.as_of_date }}</td><td class="n">{{ d.row_count|num }}</td><td><code>{{ d.sha256|short:16 }}…</code></td><td>{{ d.created_at|taipei }}</td>
 <td>{% if ds and ds.pk == d.pk %}<span class="badge b-pass">使用中</span>{% else %}<form method="post" action="/datasets/select">{% csrf_token %}<input type="hidden" name="dataset_id" value="{{ d.pk }}"><input type="hidden" name="next" value="/datasets"><button type="submit" class="secondary">選用</button></form>{% endif %}</td></tr>
 {% empty %}<tr><td colspan="8">尚無資料版本。</td></tr>{% endfor %}</tbody></table></div>
 {% if dq %}<h2>資料品質摘要（M13，{{ ds.name }} v{{ ds.version }}）</h2><table><thead><tr><th>指標</th><th>產品</th><th class="n">分子</th><th class="n">分母</th><th class="n">比例</th></tr></thead><tbody>
-{% for r in dq.summary %}<tr><td>{% if r.metric == 'income_missing_or_zero' %}收入缺漏或為 0（DBR/償債比標 N/A）{% else %}OPEN 列 DPD 缺漏{% endif %}</td><td>{{ r.product|product }}</td><td class="n">{{ r.numerator|num }}</td><td class="n">{{ r.denominator|num }}</td><td class="n">{{ r.rate|pct }}</td></tr>{% endfor %}
+{% for r in dq.summary %}<tr><td>{% if r.metric == 'income_missing_or_zero' %}收入缺漏或為 0（DBR/償債比標 N/A）{% else %}還款中 列 DPD 缺漏{% endif %}</td><td>{{ r.product|product }}</td><td class="n">{{ r.numerator|num }}</td><td class="n">{{ r.denominator|num }}</td><td class="n">{{ r.rate|pct }}</td></tr>{% endfor %}
 </tbody></table>
-<h2>缺月率（前月 OPEN、當月無快照）</h2><div class="scroll"><table><thead><tr><th>月份</th><th class="n">缺月帳戶</th><th class="n">前月 OPEN 帳戶</th><th class="n">缺月率</th></tr></thead><tbody>
+<h2>缺月率（前月還款中、當月無快照）</h2><div class="scroll"><table><thead><tr><th>月份</th><th class="n">缺月帳戶</th><th class="n">前月還款中帳戶</th><th class="n">缺月率</th></tr></thead><tbody>
 {% for m, a, b, r in dq.monthly %}<tr><td>{{ m|ym }}</td><td class="n">{{ a|num }}</td><td class="n">{{ b|num }}</td><td class="n {{ r|heat }}">{{ r|pct }}</td></tr>{% endfor %}</tbody></table></div>
 <p class="note">缺月不視為正常繳款，也不視為結清；於 Vintage 計為狀態未知。</p>{% endif %}
 <h2>匯入合成資料</h2>
@@ -18,6 +20,6 @@
 <form method="post" action="/datasets/imports" class="sensitive-action">{% csrf_token %}
 <p><label for="i_name">資料集名稱（英數、-、_）<input id="i_name" name="name" maxlength="60" required pattern="[A-Za-z0-9_\- ]+"></label></p>
 <p><label><span><input type="checkbox" name="declare_synthetic" value="yes" required> 我聲明此資料為<strong>合成資料</strong>，不含任何真實客戶個資、帳號或銀行內部資料。</span></label></p>
-<button type="submit">建立匯入批次</button></form>{% else %}<p class="note">僅 Analyst 可匯入資料。</p>{% endif %}</div>
+<button type="submit">建立匯入批次</button></form>{% else %}<p class="note">僅分析師可匯入資料。</p>{% endif %}</div>
 <h2>最近匯入批次</h2><table><thead><tr><th>批次</th><th>狀態</th><th class="n">接收列數</th><th class="n">接受列數</th><th>錯誤碼</th><th>開始</th></tr></thead><tbody>
-{% for j in jobs %}<tr><td><a href="/datasets/imports/{{ j.pk }}">{{ j.name }}</a></td><td>{{ j.status }}</td><td class="n">{{ j.received_rows|num }}</td><td class="n">{{ j.accepted_rows|num }}</td><td>{{ j.safe_error_codes|join:", " }}</td><td>{{ j.started_at|taipei }}</td></tr>{% empty %}<tr><td colspan="6">無</td></tr>{% endfor %}</tbody></table>{% endblock %}
+{% for j in jobs %}<tr><td><a href="/datasets/imports/{{ j.pk }}">{{ j.name }}</a></td><td>{{ j.status|code_zh }}</td><td class="n">{{ j.received_rows|num }}</td><td class="n">{{ j.accepted_rows|num }}</td><td>{{ j.safe_error_codes|join:", " }}</td><td>{{ j.started_at|taipei }}</td></tr>{% empty %}<tr><td colspan="6">無</td></tr>{% endfor %}</tbody></table>{% endblock %}

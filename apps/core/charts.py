@@ -63,7 +63,7 @@ MUTED = "#C3CBD4"
 
 
 def line_chart(labels, series, width=1200, height=330, y_fmt=lambda v: f"{v * 100:.1f}%", title="走勢圖", highlight=None,
-               reference=None, colors=None):
+               reference=None, colors=None, dashed=None):
     """series: list of (name, [values or None]). None => gap (not plotted as 0).
     highlight: set of series names emphasised; with > 4 series the others are drawn muted grey and folded into one legend
     entry. reference: (name, values) drawn dashed grey. colors: optional fixed colours per series (semantic encodings)."""
@@ -97,7 +97,7 @@ def line_chart(labels, series, width=1200, height=330, y_fmt=lambda v: f"{v * 10
         for si, nm in enumerate(names):
             if fold and si != nref and allser[si][0] not in highlight:
                 continue
-            legend.append((nm, color(si), si == nref, bool(highlight) and allser[si][0] in highlight))
+            legend.append((nm, color(si), si == nref or (bool(dashed) and allser[si][0] in dashed), bool(highlight) and allser[si][0] in highlight))
         if fold:
             others = sum(1 for si in range(len(series)) if allser[si][0] not in highlight)
             legend.append((f"其他 {others} 組", MUTED, False, False))
@@ -114,7 +114,10 @@ def line_chart(labels, series, width=1200, height=330, y_fmt=lambda v: f"{v * 10
         lab_w = [_text_w(f"{nm} {y_fmt(last_point(s))}") for nm, s in allser if last_point(s) is not None]
         pad_r = 16 + min(max(lab_w, default=0), width * 0.3)
     vals = [v for _, s in allser for v in s if v is not None]
-    top, ticks = _nice_ticks(max(vals) if vals else 0)
+    if not vals:   # an empty plot looks like a bug: say why instead
+        return mark_safe("".join(_svg_open(width, 120, title)) +  # nosec B703 B308 - constant text
+                         f'<text class="legend" x="{width / 2:.0f}" y="64" text-anchor="middle">樣本不足（每點需至少 30 筆），此圖沒有可顯示的資料點。</text></svg>')
+    top, ticks = _nice_ticks(max(vals))
     n = max(len(labels), 2)
     x = lambda i: pad_l + (width - pad_l - pad_r) * i / (n - 1)  # noqa: E731
     y = lambda v: pad_t + (height - pad_t - pad_b) * (1 - v / top)  # noqa: E731
@@ -127,7 +130,10 @@ def line_chart(labels, series, width=1200, height=330, y_fmt=lambda v: f"{v * 10
         need = max(_text_w(lab, 11) for lab in labels) + 14
         step = max(1, math.ceil(need / ((width - pad_l - pad_r) / max(n - 1, 1))))
         for i in range(len(labels) - 1, -1, -step):
-            parts.append(f'<text class="tick" x="{x(i):.1f}" y="{height - 10}" text-anchor="middle">{escape(labels[i])}</text>')
+            half = _text_w(labels[i], 11) / 2
+            anchor = "end" if x(i) + half > width - 2 else ("start" if x(i) - half < 2 else "middle")   # never past the edge
+            xx = min(x(i), width - 2.0) if anchor == "end" else max(x(i), 2.0) if anchor == "start" else x(i)
+            parts.append(f'<text class="tick" x="{xx:.1f}" y="{height - 10}" text-anchor="{anchor}">{escape(labels[i])}</text>')
 
     order = sorted(range(len(allser)), key=lambda si: (bool(highlight) and allser[si][0] in highlight))  # emphasised on top
     ends = []
@@ -137,8 +143,10 @@ def line_chart(labels, series, width=1200, height=330, y_fmt=lambda v: f"{v * 10
         is_ref = si == nref
         emph = bool(highlight) and name in highlight
         muted = fold and not emph and not is_ref
+        is_dashed = bool(dashed) and name in dashed       # e.g. control limits: dashed, no point markers
         sw = 3.2 if emph else (1.2 if muted else (1.6 if highlight else 2))
-        dash = ' stroke-dasharray="6 4"' if is_ref or (si >= len(PALETTE) and not muted and not emph) else ""
+        dash = ' stroke-dasharray="6 4"' if is_ref or is_dashed or (si >= len(PALETTE) and not muted and not emph) else ""
+        sw = 1.4 if is_dashed else sw
         seg, last = [], None
         for i, v in enumerate(s):
             if v is None:
@@ -154,7 +162,7 @@ def line_chart(labels, series, width=1200, height=330, y_fmt=lambda v: f"{v * 10
             if v is None:
                 continue
             r = 4 if emph or (not highlight and len(labels) <= 24) else 2.6
-            if not muted and ((i, v) == last or emph or not highlight):
+            if not muted and not is_dashed and ((i, v) == last or emph or not highlight):
                 parts.append(f'<circle cx="{x(i):.1f}" cy="{y(v):.1f}" r="{r}" fill="{c}" stroke="#fff" stroke-width="2"/>')
             parts.append(f'<circle class="hit" cx="{x(i):.1f}" cy="{y(v):.1f}" r="9" fill="transparent">'
                          f'<title>{escape(name)} · {escape(labels[i])}：{escape(y_fmt(v))}</title></circle>')
@@ -177,11 +185,11 @@ def line_chart(labels, series, width=1200, height=330, y_fmt=lambda v: f"{v * 10
                 parts.append(f'<text class="endlab" x="{lx_ + (8 if anchor == "start" else -8):.1f}" y="{ly - 8:.1f}" font-weight="700" '
                              f'text-anchor="{anchor}">{escape(name)} {escape(y_fmt(v))}</text>')
     lx, ly = pad_l, 6   # legend: line key + name in text ink (none for a single series; the heading names it)
-    for nm, c, dashed, bold in legend:
+    for nm, c, dsh, bold in legend:
         w = 34 + _text_w(nm, 12)
         if lx + w > width - 10:
             lx, ly = pad_l, ly + 18
-        dash = ' stroke-dasharray="5 3"' if dashed else ""
+        dash = ' stroke-dasharray="5 3"' if dsh else ""
         b = ' font-weight="700"' if bold else ""
         parts.append(f'<line x1="{lx}" x2="{lx + 18}" y1="{ly + 7}" y2="{ly + 7}" stroke="{c}" stroke-width="3" stroke-linecap="round"{dash}/>'
                      f'<text class="legend" x="{lx + 24}" y="{ly + 11}"{b}>{escape(nm)}</text>')
@@ -205,10 +213,10 @@ def bar_chart(items, width=1200, height=280, y_fmt=lambda v: f"{v * 100:.1f}%", 
         parts.append(f'<line class="{"axis0" if t == 0 else "grid"}" x1="{pad_l}" x2="{width - pad_r}" y1="{yy:.1f}" y2="{yy:.1f}"/>'
                      f'<text class="tick" x="{pad_l - 8}" y="{yy + 4:.1f}" text-anchor="end">{escape(y_fmt(t))}</text>')
     vmax_item = max(range(len(items)), key=lambda i: items[i][1] if items[i][1] is not None else -1) if vals else None
-    lstep = max(1, math.ceil((max((_text_w(lab[:10], 10) for lab, _ in items), default=0) + 12) / bw))
+    lstep = max(1, math.ceil((max((_text_w(lab, 10) for lab, _ in items), default=0) + 12) / bw))
     for i, (lab, v) in enumerate(items):
-        x0 = pad_l + bw * i + gap / 2
-        w = bw - gap
+        w = min(bw - gap, 72.0)                       # a lone bar stays a bar, not a block
+        x0 = pad_l + bw * i + (bw - w) / 2
         cx = x0 + w / 2
         if v is None:
             parts.append(f'<text class="na" x="{cx:.1f}" y="{base - 6}" text-anchor="middle">N/A</text>')
@@ -224,21 +232,26 @@ def bar_chart(items, width=1200, height=280, y_fmt=lambda v: f"{v * 100:.1f}%", 
             if i == vmax_item:
                 parts.append(f'<text class="endlab" x="{cx:.1f}" y="{base - h - 6:.1f}" text-anchor="middle" font-weight="700">{escape(y_fmt(v))}</text>')
         if (len(items) - 1 - i) % lstep == 0:
-            parts.append(f'<text class="tick" x="{cx:.1f}" y="{height - 20}" text-anchor="middle">{escape(lab[:10])}</text>')
+            room = bw * lstep - 6          # never cut a label that fits; only shorten (with …) when it truly does not
+            shown = lab
+            while _text_w(shown, 10) > room and len(shown) > 2:
+                shown = shown[:-2] + "…"
+            parts.append(f'<text class="tick" x="{cx:.1f}" y="{height - 20}" text-anchor="middle">{escape(shown)}</text>')
     parts.append("</svg>")
     return mark_safe("".join(parts))  # nosec B703 B308 - escaped/numeric only
 
 
-def stacked_bar(rows, keys, colors, width=1200, height=200, title="分布", tail=None):
+def stacked_bar(rows, keys, colors, width=1200, height=200, title="分布", tail=None, labels=None):
     """rows: list of (label, {key: share 0..1 or None}); horizontal 100% stacked bars, 2px surface gaps.
     tail: optional callable(shares) -> short text printed right of each bar (e.g. delinquent total)."""
     pad_l, pad_r, bar_h, gap = 116, (130 if tail else 16), 24, 14
     height = 34 + len(rows) * (bar_h + gap)
     parts = _svg_open(width, height, title)
     lx = pad_l
+    names = dict(zip(keys, labels or keys, strict=True))     # display names may differ from the data keys
     for k, c in zip(keys, colors, strict=True):
-        parts.append(f'<rect x="{lx}" y="4" width="11" height="11" rx="2" fill="{c}"/><text class="legend" x="{lx + 16}" y="14">{escape(k)}</text>')
-        lx += 16 + _text_w(k, 12) + 24
+        parts.append(f'<rect x="{lx}" y="4" width="11" height="11" rx="2" fill="{c}"/><text class="legend" x="{lx + 16}" y="14">{escape(names[k])}</text>')
+        lx += 16 + _text_w(names[k], 12) + 24
     span = width - pad_l - pad_r
     for i, (label, shares) in enumerate(rows):
         yy = 28 + i * (bar_h + gap)
@@ -252,7 +265,7 @@ def stacked_bar(rows, keys, colors, width=1200, height=200, title="分布", tail
             if w <= 0:
                 continue
             parts.append(f'<rect x="{x:.1f}" y="{yy}" width="{max(w - 2, 0.5):.1f}" height="{bar_h}" rx="2" fill="{c}">'
-                         f'<title>{escape(label)} {escape(k)}：{float(v) * 100:.2f}%</title></rect>')
+                         f'<title>{escape(label)} {escape(names[k])}：{float(v) * 100:.2f}%</title></rect>')
             if w > 46:
                 parts.append(f'<text class="inbar" fill="{_ink_on(c)}" x="{x + w / 2 - 1:.1f}" y="{yy + bar_h * 0.68:.1f}" text-anchor="middle">{float(v) * 100:.1f}%</text>')
             x += w

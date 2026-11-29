@@ -56,6 +56,8 @@ def test_SEC04_anonymous_denied_everywhere_except_public():
 ROLE_MATRIX = {
     # path: allowed roles (others must be denied)
     "/portfolio": {"ANALYST", "RISK_REVIEWER"},
+    "/summary": {"ANALYST", "RISK_REVIEWER"},
+    "/methodology": {"ANALYST", "RISK_REVIEWER"},
     "/datasets": {"ANALYST", "RISK_REVIEWER"},
     "/analytics/segments": {"ANALYST", "RISK_REVIEWER"},
     "/analytics/vintage": {"ANALYST", "RISK_REVIEWER"},

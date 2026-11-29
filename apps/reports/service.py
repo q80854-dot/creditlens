@@ -1,6 +1,9 @@
+import csv
 import hashlib
+import io
 from datetime import timedelta
 
+from django.conf import settings
 from django.utils import timezone
 
 from apps.alerts.models import Alert
@@ -63,18 +66,39 @@ def build(ctx, report_type, raw_params, actor, title):
     return rep
 
 
+COLUMN_LABELS = {
+    "month": "月份", "product": "產品", "open_accounts": "還款中戶數", "open_balance": "還款中本金", "dpd_known_accounts": "逾期天數已知戶數",
+    "dpd_missing_accounts": "逾期天數缺漏戶數", "dpd30_accounts": "逾期30天以上戶數", "rate30_accounts": "逾期30天以上件數比率",
+    "rate30_balance": "逾期30天以上金額比率", "rate60_accounts": "逾期60天以上件數比率", "rate90_accounts": "逾期90天以上件數比率",
+    "rate90_balance": "逾期90天以上金額比率", "cohort": "撥款月", "mob": "帳齡（月）", "cum_known": "狀態可確認戶數", "cum_unknown": "狀態未知戶數",
+    "cum_rate": "累計曾逾期30天以上比率", "open_known": "當月還款中且逾期天數已知戶數", "cur_rate": "當月逾期30天以上比率",
+    "from_state": "上月狀態", "to_state": "本月狀態", "accounts": "戶數", "row_pct": "列百分比", "label": "群組", "n_display": "樣本數",
+    "events": "事件數", "rate": "比率", "ci_low": "95%信賴區間下限", "ci_high": "95%信賴區間上限", "pp_diff": "與基準差（百分點）",
+    "rel": "相對倍數", "p_value": "p值", "q_value": "校正後q值", "suppressed": "抑制原因", "metric": "指標", "numerator": "分子",
+    "denominator": "分母", "n": "樣本數", "na_income": "收入缺漏數", "dbr_median": "DBR中位數", "dbr_p90": "DBR第90百分位",
+    "dbr_over_share": "DBR超過門檻比例", "dsr_median": "償債比中位數", "dsr_p90": "償債比第90百分位", "dsr_over_share": "償債比超過門檻比例",
+    "dbr_s_median": "情境DBR中位數", "dsr_s_median": "情境償債比中位數", "dsr_s_over_share": "情境償債比超過門檻比例",
+    "floating_loans_simulated": "模擬之機動利率貸款數", "floating_loans_missing_params": "缺參數未模擬貸款數", "loans": "貸款數",
+    "eligible": "可評估數", "unknown": "未知數", "immature": "未成熟數", "na_count": "缺漏數", "median": "中位數", "p90": "第90百分位",
+    "over_share": "超過門檻比例", "threshold": "門檻",
+}
+
+
 def export_text(rep: Report, actor) -> str:
     """Watermarked export. Header lines are prefixed with '#' and passed through the formula-safe writer."""
     wm = [
-        ["# CreditLens 研究報告 — SYNTHETIC / RESEARCH ONLY — 非授信決策依據"],
+        ["# CreditLens 研究報告（合成資料，僅供研究）— SYNTHETIC / RESEARCH ONLY — 非授信決策依據"],
         [f"# report_id={rep.pk}", f"type={rep.report_type}", f"dataset={rep.dataset.name} v{rep.dataset.version}",
          f"dataset_sha256={rep.dataset.sha256}"],
         [f"# metric_version={rep.metric_run.metric_version}", f"metric_run={rep.metric_run_id}", f"params={rep.params}"],
         [f"# content_sha256={rep.content_hash}", f"rows={rep.row_count}", f"suppressed_cells={rep.suppressed_cells}",
-         f"min_group_n={30}"],
+         f"min_group_n={settings.MIN_GROUP_SIZE}"],
         [f"# exported_by={actor.pk}", f"exported_at_utc={timezone.now().isoformat(timespec='seconds')}",
-         "N/A=分母為零或資料缺漏；抑制=樣本<30或互補/差分抑制"],
+         f"N/A=分母為零或資料缺漏；抑制=樣本<{settings.MIN_GROUP_SIZE}或互補/差分抑制"],
     ]
+    cols = next(csv.reader(io.StringIO(rep.content)), [])
+    if cols:   # Chinese name of every column, in column order (the machine-readable header row stays unchanged)
+        wm.append(["# 欄位中文名稱：" + "；".join(f"{c}={COLUMN_LABELS.get(c, c)}" for c in cols)])
     head = write_csv([], [x for x in wm[0]], [])
     for line in wm[1:]:
         head += write_csv([], line, [])

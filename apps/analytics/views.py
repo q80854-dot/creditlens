@@ -86,6 +86,7 @@ def vintage_view(request):
         table.append({"cohort": c, "size": size["cohort_n"] if size else None, "cells": cells})
     mobs_c, curves, counts = I.vintage_curves(ctx, q["product"] or "ALL", params["as_of"])
     worst, worst_gap, worst_mob = I.most_deviating(curves, counts)
+    worst_test = I.deviation_test(curves, counts, worst, mobs_c.index(worst_mob)) if worst else None
     ref = I.peer_reference(curves, worst) if worst else None
     curve_chart = line_chart([f"M{m}" for m in mobs_c], [(n, [float(x) if x is not None else None for x in v]) for n, v in curves],
                              title="累計曾 30+ 事件率曲線（依撥款季別彙總）", highlight={worst} if worst else None,
@@ -95,7 +96,7 @@ def vintage_view(request):
     fpd_chart = bar_chart([(r["cohort"].strftime("%Y-%m"), float(r["rate"]) if r["rate"] is not None else None) for r in fpd["rows"]],
                           title="首期逾期 proxy（依撥款月）")
     return render(request, "analytics/vintage.html", base_ctx(request, ctx, table=table, mobs=list(range(max_mob + 1)),
-                  mode=mode, params=params, curve_chart=curve_chart, worst=worst, worst_gap=worst_gap, worst_mob=worst_mob,
+                  mode=mode, params=params, curve_chart=curve_chart, worst=worst, worst_gap=worst_gap, worst_mob=worst_mob, worst_test=worst_test,
                   worst_gap_pp=(worst_gap * 100 if worst_gap is not None else None), fpd=fpd, fpd_chart=fpd_chart))
 
 
@@ -118,7 +119,8 @@ def roll_rate_view(request):
                              title="CURRENT 帳戶下月轉為逾期之比率", width=600, height=340)
     trend_chart2 = line_chart(labels_t, [("30-59→60+/轉銷", [f(t["early_to_late"]) for t in trend]), ("Cure rate", [f(t["cure"]) for t in trend])],
                               title="早期逾期惡化與 Cure rate", width=600, height=340)
-    return render(request, "analytics/roll_rate.html", base_ctx(request, ctx, res=res, params=params,
+    from . import summary as S
+    return render(request, "analytics/roll_rate.html", base_ctx(request, ctx, res=res, params=params, plain=S.roll_plain(res),
                   obs_months=ctx.months[:-1], trend=trend, trend_chart=trend_chart, trend_chart2=trend_chart2))
 
 
@@ -137,7 +139,9 @@ def stress_view(request):
             b, sc = r.get(f"{k}_over_share"), r.get(f"{k}_s_over_share")
             r[f"{k}_delta"] = None if b is None or sc is None else (sc - b) * 100   # pp
     total = next((r for r in rows if r["band"] == "ALL"), None)
-    return render(request, "analytics/stress.html", base_ctx(request, ctx, rows=rows, params=params, lu=lu, total=total,
+    from . import summary as S
+    plain = S.stress_plain(total, q["income_shock"] or "0", q["rate_shock"] or "0", E.DSR_THRESHOLD, E.DBR_THRESHOLD)
+    return render(request, "analytics/stress.html", base_ctx(request, ctx, rows=rows, params=params, lu=lu, total=total, plain=plain,
                   income_shock=q["income_shock"] or "0", rate_shock=q["rate_shock"] or "0",
                   income_shocks=list(E.INCOME_SHOCKS), rate_shocks=list(E.RATE_SHOCKS),
                   dbr_threshold=E.DBR_THRESHOLD, dsr_threshold=E.DSR_THRESHOLD))
@@ -163,7 +167,9 @@ def quality_view(request):
     fpd, _ = E.first_payment_default(ctx)
     from datetime import date
     stale_days = (date.today() - ctx.dataset.as_of_date).days
+    from . import summary as S
     return render(request, "analytics/quality.html", base_ctx(request, ctx, heat=heat, q_months=months, summary=summary, params=params,
+                  plain=S.quality_plain(heat, summary),
                   fpd=fpd, stale_days=stale_days, stale=stale_days > 60))
 
 
@@ -197,7 +203,7 @@ def workbench_rows(ctx, name, raw):
     elif name == "group_event_rate":
         res, p = E.segments(ctx, raw.get("dimension") or "product", "ALL", raw.get("as_of"))
         rows = res["rows"]
-        cols = ["label", "n_display", "events", "rate", "ci_low", "ci_high", "pp_diff", "rel", "suppressed"]
+        cols = ["label", "n_display", "events", "rate", "ci_low", "ci_high", "pp_diff", "rel", "p_value", "q_value", "suppressed"]
     elif name == "data_quality":
         rows, p = E.data_quality(ctx, raw.get("as_of"))
         cols = ["metric", "product", "month", "numerator", "denominator", "rate"]
@@ -288,3 +294,58 @@ def research_view(request):
     audit.record("research.viewed", actor=request.user, workspace_id=request.workspace.pk, resource_type="research", resource_id="uci_350")
     return render(request, "analytics/research.html", {"res": res, "calib_chart": calib_chart, "limitations": limitations, "coef_rows": coef_rows, "roll": roll,
                                                        "roll_chart": roll_chart})
+
+
+@require_GET
+@workspace_view(roles=BUSINESS_ROLES)
+def summary_view(request):
+    """主管摘要: plain-language one-page report built from the same suppression-aware engine functions."""
+    from . import summary as S
+    ctx = current_dataset(request, required=False)
+    if ctx is None:
+        return empty(request, "主管摘要")
+    q = _q(request, "as_of")
+    data = S.build(ctx, q["as_of"])
+    _audit_query(request, "portfolio_monthly", data["params"])
+    charts = {}
+    if not data["empty"]:
+        rows = data["rows"]
+        charts["trend"] = line_chart([r["month"].strftime("%Y-%m") for r in rows],
+                                     [("逾期 30 天以上比率", [float(r["rate30_accounts"]) if r["rate30_accounts"] is not None else None for r in rows])],
+                                     title="逾期 30 天以上比率（每月月底）", height=280, colors=["#C2452D"])
+        charts["products"] = bar_chart([(E.PRODUCT_LABELS[r["product"]], float(r["rate30_accounts"])) for r in data["products"]],
+                                       title="各產品逾期 30 天以上比率", width=600, height=260)
+        if data["hot_groups"]:
+            charts["groups"] = bar_chart([(f"{g['label']} {g['group']}", float(g["rate"])) for g in data["hot_groups"]],
+                                         title="明顯高於同產品平均的撥款批次", width=600, height=260)
+    return render(request, "analytics/summary.html", base_ctx(request, ctx, s=data, charts=charts, params=data["params"]))
+
+
+@require_GET
+@workspace_view(roles=BUSINESS_ROLES)
+def methodology_view(request):
+    """分析方法說明: definitions, formulas, statistical methods, validation evidence (numbers read from artifacts)."""
+    import json
+    from pathlib import Path
+
+    from django.conf import settings as dj
+
+    from apps.alerts.rules import RULESET
+
+    def load(rel):
+        p = Path(dj.BASE_DIR) / rel
+        try:
+            return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
+        except ValueError:
+            return None
+    scale = load("artifacts/benchmarks/accuracy_scale_50000.json")
+    junit = None
+    jp = Path(dj.BASE_DIR) / "artifacts" / "test-results" / "junit.xml"
+    if jp.exists():
+        import re
+        head = jp.read_text(encoding="utf-8")[:2000]
+        m = {k: int(v) for k, v in re.findall(r'(tests|failures|errors|skipped)="(\d+)"', head)}
+        if m:
+            junit = {"passed": m.get("tests", 0) - m.get("failures", 0) - m.get("errors", 0) - m.get("skipped", 0), **m}
+    return render(request, "analytics/methodology.html", {"metric_version": E.METRIC_VERSION, "ruleset": RULESET["version"],
+                                                          "min_n": settings.MIN_GROUP_SIZE, "scale": scale, "junit": junit})

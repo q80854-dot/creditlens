@@ -2,10 +2,10 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:62da5b60-2b6c-4e13-9482-1f78bb9d9a59",
+  "serialNumber": "urn:uuid:f85f73ba-099e-49e9-b264-b333c373de8d",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-11-29T05:46:21+00:00",
+    "timestamp": "2026-11-29T06:33:06+00:00",
     "tools": {
       "components": [
         {
@@ -20,22 +20,22 @@
       ]
     },
     "component": {
-      "bom-ref": "pkg:oci/creditlens-app@sha256%3Af8968a3955a0251e38107c4bb701523d2b69797b7e589abe76af2575997381b6?arch=amd64&repository_url=index.docker.io%2Flibrary%2Fcreditlens-app",
+      "bom-ref": "pkg:oci/creditlens-app@sha256%3A68e41b97d2bef43cef0a15ecddd27d9f704528e3bd7534b67e6e4ed30e1f529b?arch=amd64&repository_url=index.docker.io%2Flibrary%2Fcreditlens-app",
       "type": "container",
       "name": "creditlens-app:local",
-      "purl": "pkg:oci/creditlens-app@sha256%3Af8968a3955a0251e38107c4bb701523d2b69797b7e589abe76af2575997381b6?arch=amd64&repository_url=index.docker.io%2Flibrary%2Fcreditlens-app",
+      "purl": "pkg:oci/creditlens-app@sha256%3A68e41b97d2bef43cef0a15ecddd27d9f704528e3bd7534b67e6e4ed30e1f529b?arch=amd64&repository_url=index.docker.io%2Flibrary%2Fcreditlens-app",
       "properties": [
-        {
-          "name": "aquasecurity:trivy:DiffID",
-          "value": "sha256:2280ab69f502e0223abe39db608cd13a060f50f9eee6c52a8329143b8c07e901"
-        },
         {
           "name": "aquasecurity:trivy:DiffID",
           "value": "sha256:25bdc6a9fa06772efd7ae0b957299f23ceaab8c3c46e4ebb4196afd660a4f54a"
         },
         {
           "name": "aquasecurity:trivy:DiffID",
-          "value": "sha256:44187916a8620d60c32d135b9c92c48ee31d5c868403283784f775a6b5d5bd77"
+          "value": "sha256:2c0f01e77f5fc8930e279f1d6b2bd8e7f48b662d67cc90f252d5787b18e09d52"
+        },
+        {
+          "name": "aquasecurity:trivy:DiffID",
+          "value": "sha256:391e58d7786f9071cb786e1cbfafd53ca500fbb9c56871cda9cbb145215b4a8b"
         },
         {
           "name": "aquasecurity:trivy:DiffID",
@@ -47,11 +47,11 @@
         },
         {
           "name": "aquasecurity:trivy:DiffID",
-          "value": "sha256:606229031e76a82c486df00d2565c45a89bb848a4df0fb315d9c4c47b3682530"
+          "value": "sha256:527893e22418ad39a8ee14c1161cb7349f4b19b5020b0eeb78e8e8303975c637"
         },
         {
           "name": "aquasecurity:trivy:DiffID",
-          "value": "sha256:7042c81366adaf4ddd52c95f48ba58bcce640d0e78e471901988a8670b96481d"
+          "value": "sha256:606229031e76a82c486df00d2565c45a89bb848a4df0fb315d9c4c47b3682530"
         },
         {
           "name": "aquasecurity:trivy:DiffID",
@@ -75,7 +75,7 @@
         },
         {
           "name": "aquasecurity:trivy:ImageID",
-          "value": "sha256:f8968a3955a0251e38107c4bb701523d2b69797b7e589abe76af2575997381b6"
+          "value": "sha256:68e41b97d2bef43cef0a15ecddd27d9f704528e3bd7534b67e6e4ed30e1f529b"
         },
         {
           "name": "aquasecurity:trivy:Labels:com.docker.compose.project",
@@ -95,7 +95,7 @@
         },
         {
           "name": "aquasecurity:trivy:RepoDigest",
-          "value": "creditlens-app@sha256:f8968a3955a0251e38107c4bb701523d2b69797b7e589abe76af2575997381b6"
+          "value": "creditlens-app@sha256:68e41b97d2bef43cef0a15ecddd27d9f704528e3bd7534b67e6e4ed30e1f529b"
         },
         {
           "name": "aquasecurity:trivy:RepoTag",
@@ -107,14 +107,14 @@
         },
         {
           "name": "aquasecurity:trivy:Size",
-          "value": "232737280"
+          "value": "233009152"
         }
       ]
     }
   },
   "components": [
     {
-      "bom-ref": "a631d906-3ad9-4697-9e1c-0afa6a1aadf3",
+      "bom-ref": "d030b6b7-dbdf-4012-a9f0-42c00d9a3e5c",
       "type": "operating-system",
       "name": "debian",
       "version": "12.15",
@@ -7732,7 +7732,7 @@
   ],
   "dependencies": [
     {
-      "ref": "a631d906-3ad9-4697-9e1c-0afa6a1aadf3",
+      "ref": "d030b6b7-dbdf-4012-a9f0-42c00d9a3e5c",
       "dependsOn": [
         "pkg:deb/debian/apt@2.6.2?arch=amd64&distro=debian-12.15",
         "pkg:deb/debian/base-passwd@3.6.1?arch=amd64&distro=debian-12.15",
@@ -8387,9 +8387,9 @@
       ]
     },
     {
-      "ref": "pkg:oci/creditlens-app@sha256%3Af8968a3955a0251e38107c4bb701523d2b69797b7e589abe76af2575997381b6?arch=amd64&repository_url=index.docker.io%2Flibrary%2Fcreditlens-app",
+      "ref": "pkg:oci/creditlens-app@sha256%3A68e41b97d2bef43cef0a15ecddd27d9f704528e3bd7534b67e6e4ed30e1f529b?arch=amd64&repository_url=index.docker.io%2Flibrary%2Fcreditlens-app",
       "dependsOn": [
-        "a631d906-3ad9-4697-9e1c-0afa6a1aadf3",
+        "d030b6b7-dbdf-4012-a9f0-42c00d9a3e5c",
         "pkg:pypi/argon2-cffi-bindings@26.2.0",
         "pkg:pypi/argon2-cffi@25.1.0",
         "pkg:pypi/asgiref@3.13.0",

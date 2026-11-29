@@ -1,0 +1,96 @@
+{% extends "base.html" %}{% load fmt %}{% block title %}分析方法說明{% endblock %}{% block content %}
+<h1>分析方法說明</h1>
+<p class="lead">本頁說明每個數字<strong>怎麼算、分母是誰、缺資料怎麼處理、用了哪些統計方法、如何驗證正確</strong>，讓任何人都能檢查與重現。指標定義版本 <code>{{ metric_version }}</code>；預警規則版本 <code>{{ ruleset }}</code>。</p>
+
+<nav class="toc card" aria-label="本頁目錄"><strong>目錄</strong>
+<ol><li><a href="#principles">分析原則</a></li><li><a href="#data">資料與缺漏處理</a></li><li><a href="#metrics">指標定義與公式</a></li>
+<li><a href="#stats">統計方法</a></li><li><a href="#validation">正確性如何驗證</a></li><li><a href="#limits">解讀原則與限制</a></li></ol></nav>
+
+<section id="principles"><h2>1. 分析原則</h2>
+<div class="card"><ol class="spaced">
+<li><strong>每個比率都寫清楚分子與分母。</strong>分母為 0 時顯示 N/A，不顯示 0%。</li>
+<li><strong>沒有資料不等於正常。</strong>缺月、逾期天數缺漏一律另列「未知」，不放進分母，也不當成正常繳款或已結清，避免把風險算低。</li>
+<li><strong>小樣本不顯示。</strong>少於 {{ min_n }} 戶的群組不顯示數字；並做「互補抑制」與「差分防護」，避免用合計減去其他格反推出被隱藏的小群組。</li>
+<li><strong>描述現象，不推論原因。</strong>「某批次逾期率較高」是觀察結果；原因需要另外調查。</li>
+<li><strong>先看不確定性再下結論。</strong>重要的比較都附信賴區間或統計檢定；同時比較很多組時做多重比較校正。</li>
+<li><strong>可追溯、可重現。</strong>每個頁面都標示資料版本雜湊、資料時間點 與指標定義版本；同一版本資料，重算結果完全相同。</li></ol></div></section>
+
+<section id="data"><h2>2. 資料與缺漏處理</h2>
+<div class="card"><dl class="gl">
+<dt>資料單位</dt><dd>每筆貸款每個月底一列（月末快照）。所有資料為程式產生的合成資料（固定亂數種子，可重現）。</dd>
+<dt>資料時間點</dt><dd>分析只使用 資料時間點 當天以前的資料；之後的資料即使存在也不使用，避免「用未來資訊解釋過去」（前視偏誤）。</dd>
+<dt>缺月</dt><dd>上個月還在還款、這個月卻沒有資料的帳戶，在 Roll Rate 中列為「未知」；在 Vintage 中，該帳戶從缺月起不納入分母（除非已確認逾期或已結清／轉銷）。</dd>
+<dt>逾期天數缺漏</dt><dd>不納入逾期比率的分子與分母，另外計數顯示。</dd>
+<dt>收入缺漏或為 0</dt><dd>負債比（DBR、償債比）顯示 N/A，不當成 0 或高風險。</dd>
+<dt>已確認的逾期</dt><dd>帳戶一旦確認曾逾期 30 天以上，即使之後缺資料，仍計為「曾逾期」（吸收狀態；指標版本 v2 修正）。</dd>
+</dl></div></section>
+
+<section id="metrics"><h2>3. 指標定義與公式</h2>
+<div class="scroll"><table class="plain"><thead><tr><th>指標</th><th>公式</th><th>白話說明</th><th class="nowrap">頁面</th></tr></thead><tbody>
+<tr><th scope="row">M01 在外放款</th><td class="formula">Σ 月底還款中帳戶本金</td><td>月底仍在還款中的剩餘本金總和；不含結清、轉銷。</td><td class="nowrap"><a href="/portfolio">組合總覽</a></td></tr>
+<tr><th scope="row">M02 逾期件數比率</th><td class="formula"><var>r</var><sub>k</sub> = #(OPEN 且 DPD ≥ k) ÷ #(OPEN 且 DPD 已知)，k = 30, 60, 90</td><td>每 100 戶有幾戶逾期超過 k 天。</td><td class="nowrap"><a href="/portfolio">組合總覽</a></td></tr>
+<tr><th scope="row">M03 逾期金額比率</th><td class="formula">Σ 本金(OPEN 且 DPD ≥ k) ÷ Σ 本金(OPEN 且 DPD 已知)</td><td>以金額計算的逾期比例；和件數比率差異大時，代表逾期帳戶金額特別大或小。</td><td class="nowrap"><a href="/portfolio?measure=balance">組合總覽</a></td></tr>
+<tr><th scope="row">M04 DBR（示意）</th><td class="formula">無擔保負債餘額 ÷ 經確認月收入</td><td>負債是月收入的幾倍；非法規 DBR22 判斷。</td><td class="nowrap"><a href="/analytics/stress">DBR/壓力</a></td></tr>
+<tr><th scope="row">M05 償債比</th><td class="formula">每月應償債額 ÷ 經確認月收入</td><td>每月要還的錢占收入的比例。</td><td class="nowrap"><a href="/analytics/stress">DBR/壓力</a></td></tr>
+<tr><th scope="row">F06 壓力測試</th><td class="formula">收入 × (1 − 衝擊)；機動利率月付 A(P, r+Δ, n) − A(P, r, n)，A = P·i ÷ (1 − (1+i)<sup>−n</sup>)，i = 年利率 ÷ 12</td><td>假設收入下降、升息時，負擔超過示意門檻的比例；不是預測。</td><td class="nowrap"><a href="/analytics/stress">DBR/壓力</a></td></tr>
+<tr><th scope="row">M06 房貸 LTV</th><td class="formula">本金 ÷ 擔保品估值</td><td>貸款成數；80% 門檻為示意。</td><td class="nowrap"><a href="/portfolio">組合總覽</a></td></tr>
+<tr><th scope="row">M07 額度使用率</th><td class="formula">信用卡餘額 ÷ 額度（同一組卡片）</td><td>額度用掉多少；不截斷 100%。</td><td class="nowrap"><a href="/portfolio">組合總覽</a></td></tr>
+<tr><th scope="row">M08 Vintage 累計逾期率</th><td class="formula">C(c, m) = #(批次 c 到帳齡 m 曾 30+ 或轉銷) ÷ #(批次 c 到帳齡 m 狀態可確認)</td><td>同一批撥款的客戶，撥款後第 m 個月時「曾逾期」的比例；只會上升或持平。</td><td class="nowrap"><a href="/analytics/vintage">Vintage</a></td></tr>
+<tr><th scope="row">M09 遷移率</th><td class="formula"><var>R</var><sub>ij</sub> = #(t 月狀態 i 且 t+1 月狀態 j) ÷ #(t 月狀態 i)</td><td>上個月在狀態 i 的帳戶，這個月移到狀態 j 的比例；每列合計 100%。</td><td class="nowrap"><a href="/analytics/roll-rate">Roll Rate</a></td></tr>
+<tr><th scope="row">M10 Cure rate</th><td class="formula">#(t 月逾期且 t+1 月正常) ÷ #(t 月逾期且 t+1 月狀態已知)</td><td>逾期後一個月內恢復正常的比例。</td><td class="nowrap"><a href="/analytics/roll-rate">Roll Rate</a></td></tr>
+<tr><th scope="row">M11 首期逾期（proxy）</th><td class="formula">#(首期到期後 3 個月內曾 30+) ÷ #(觀察期完整的貸款)</td><td>一撥款就出問題的比例；只有月末快照，故標示 proxy。</td><td class="nowrap"><a href="/analytics/vintage#fpd">Vintage</a></td></tr>
+<tr><th scope="row">M12 群組事件率</th><td class="formula">#(群組內月底 30+) ÷ #(群組內 DPD 已知的 還款中帳戶)</td><td>依撥款季、帳齡、收入等分組比較；禁止使用性別、年齡等敏感特徵。</td><td class="nowrap"><a href="/analytics/segments">客群</a></td></tr>
+<tr><th scope="row">M13 資料品質</th><td class="formula">缺月率 = #(上月 還款中且本月無資料) ÷ #(上月 OPEN)</td><td>資料完整度；高時其他分析要保守解讀。</td><td class="nowrap"><a href="/analytics/quality">資料品質</a></td></tr>
+</tbody></table></div></section>
+
+<section id="stats"><h2>4. 統計方法</h2>
+<p class="note">以下方法都以標準公式自行實作，並用教科書／論文中公開的參考數值做單元測試（例如 Newcombe 1998 的範例、卡方分配臨界值），確保算得正確。</p>
+
+<div class="card method"><h3>Wilson 95% 信賴區間（比率的不確定範圍）</h3>
+<p class="formula">CI = [ p̂ + z²/2n ± z·√( p̂(1−p̂)/n + z²/4n² ) ] ÷ ( 1 + z²/n )，z = 1.96</p>
+<p><strong>用在：</strong>群組事件率、Vintage、首期逾期、Cure rate。<strong>為什麼不用常見的 p̂ ± 1.96·√(p̂(1−p̂)/n)：</strong>那個公式在比率接近 0%（逾期率常見）或樣本小時會失準，甚至出現負的下限；Wilson 區間在這些情況仍可靠。</p>
+<p><strong>怎麼解讀：</strong>「事件率 3.2%（95% CI 1.4%–7.3%）」代表考慮抽樣變異後，真實比率大概在 1.4% 到 7.3% 之間；區間越寬，數字越不穩。</p></div>
+
+<div class="card method"><h3>兩比例 z 檢定＋Newcombe 差異信賴區間（兩個比率是否真的不同）</h3>
+<p class="formula">z = (p̂<sub>1</sub> − p̂<sub>2</sub>) ÷ √( p̄(1−p̄)(1/n<sub>1</sub> + 1/n<sub>2</sub>) )，p̄ = (x<sub>1</sub>+x<sub>2</sub>) ÷ (n<sub>1</sub>+n<sub>2</sub>)；p 值 = 2·P(Z &gt; |z|)</p>
+<p class="formula">差異 95% CI（Newcombe 混合分數法）：d − √((p̂<sub>1</sub>−l<sub>1</sub>)² + (u<sub>2</sub>−p̂<sub>2</sub>)²) ～ d + √((u<sub>1</sub>−p̂<sub>1</sub>)² + (p̂<sub>2</sub>−l<sub>2</sub>)²)，l、u 為各自的 Wilson 區間</p>
+<p><strong>用在：</strong>本月 vs 上月逾期率、各群組 vs 其他群組、異常批次 vs 其他季別。<strong>怎麼解讀：</strong>差異的信賴區間不含 0（或 p &lt; 0.05）時，代表差異不太可能只是隨機波動。</p></div>
+
+<div class="card method"><h3>卡方齊一性檢定＋Cramér's V（多個群組之間有沒有差異）</h3>
+<p class="formula">χ² = Σ (觀察次數 − 期望次數)² ÷ 期望次數，自由度 = 群組數 − 1；V = √(χ² ÷ N)</p>
+<p><strong>用在：</strong>客群分析的整體檢定。<strong>怎麼解讀：</strong>p &lt; 0.05 代表各群組逾期率不全相同；V 是效果量（0–1），&lt; 0.1 很小、0.1–0.3 小、0.3–0.5 中等。期望次數小於 5 的格子過多時，近似會失準，頁面會提示。</p></div>
+
+<div class="card method"><h3>Benjamini-Hochberg 多重比較校正（同時比很多組時避免「亂槍打鳥」）</h3>
+<p class="formula">將 m 個 p 值由小到大排序 p<sub>(1)</sub> ≤ … ≤ p<sub>(m)</sub>；q<sub>(i)</sub> = min<sub>j ≥ i</sub> ( p<sub>(j)</sub> · m ÷ j )</p>
+<p><strong>為什麼需要：</strong>同時比較 20 組，即使完全沒有差異，平均也會有 1 組剛好 p &lt; 0.05。BH 校正後的 q 值控制「被標為顯著的發現中，誤判的比例」（錯誤發現率 FDR）在 5% 以下。<strong>用在：</strong>客群各群組、Vintage 異常批次（所有「季別 × 帳齡」比較一起校正）。</p></div>
+
+<div class="card method"><h3>Mann-Kendall 趨勢檢定＋Sen 斜率（是不是持續上升／下降）</h3>
+<p class="formula">S = Σ<sub>i&lt;j</sub> sign(x<sub>j</sub> − x<sub>i</sub>)；Var(S) = [n(n−1)(2n+5) − Σ t(t−1)(2t+5)] ÷ 18；z = (S ∓ 1) ÷ √Var(S)；Sen 斜率 = 所有兩點斜率的中位數</p>
+<p><strong>用在：</strong>近 12 個月逾期率走勢。<strong>為什麼用它：</strong>不假設資料呈常態分布、不受單一極端月份影響；Sen 斜率說明平均每月變化多少個百分點。</p></div>
+
+<div class="card method"><h3>p 管制圖（Shewhart；判斷是否超出正常波動）</h3>
+<p class="formula">中心線 p̄ = Σ 事件 ÷ Σ 樣本；第 i 月管制界限 = p̄ ± 3·√( p̄(1−p̄) ÷ n<sub>i</sub> )</p>
+<p><strong>訊號規則：</strong>① 單點超出 ±3σ；② 連續 8 個月在中心線同一側；③ 連續 6 個月上升。<strong>用在：</strong>組合總覽、主管摘要。品管常用方法，用來區分「隨機波動」與「情況真的改變」。</p></div>
+</section>
+
+<section id="validation"><h2>5. 正確性如何驗證</h2>
+<div class="card"><ul class="spaced">
+<li><strong>獨立參考實作逐格比對：</strong>所有 SQL 指標都另以一套獨立撰寫的 Python 程式重算，逐格比對。{% if scale %}最近一次在 {{ scale.customers|num }} 位客戶（約 {{ scale.file_rows.monthly_snapshots|num }} 列月快照）上比對 {{ scale.crosscheck.checks|num }} 項，<strong>{{ scale.crosscheck.mismatches|num }} 項不一致</strong>。{% else %}<span class="badge b-notrun">NOT_RUN</span>（尚無比對結果檔）{% endif %}</li>
+<li><strong>手算案例：</strong>每個指標都有人工計算預期值的小型案例（例如 4 筆貸款、逾期後缺月），程式結果必須完全相同。</li>
+<li><strong>故意改錯測試：</strong>把 SQL 故意改錯（例如分母少一個條件），確認比對測試會失敗——證明測試真的抓得到錯。</li>
+<li><strong>統計函式：</strong>以公開參考值驗證（Newcombe 1998 範例 56/70 vs 48/80 的差異 CI 0.0524–0.3339、卡方臨界值、Mann-Kendall 範例）。</li>
+<li><strong>時間一致性：</strong>加入未來月份的資料後，過去月份的結果不得改變（防前視）。</li>
+<li><strong>自動化測試：</strong>{% if junit %}最近一次 {{ junit.tests|num }} 項測試，{{ junit.passed|num }} 項通過、{{ junit.failures|num }} 項失敗、{{ junit.skipped|num }} 項略過。{% else %}<span class="badge b-notrun">NOT_RUN</span>{% endif %}</li>
+</ul><p class="note">以上數字直接讀取測試輸出檔，不是手動填寫；沒有結果時顯示 NOT_RUN。</p></div></section>
+
+<section id="limits"><h2>6. 解讀原則與限制</h2>
+<div class="card"><ul class="spaced">
+<li><strong>顯著 ≠ 重要：</strong>帳戶很多時，很小的差異也會「統計上顯著」；所以同時看差距大小（百分點、倍數、Cramér's V）。</li>
+<li><strong>不顯著 ≠ 沒差異：</strong>樣本小時，真的有差也可能檢定不出來；看信賴區間的寬度。</li>
+<li><strong>相關 ≠ 因果：</strong>群組差異可能來自景氣、通路、核貸條件等，需要另外調查。</li>
+<li><strong>群組結果不適用於個人：</strong>群組逾期率高，不代表該群組中的每個人風險都高；本系統不做個人評分或名單。</li>
+<li><strong>檢定的前提：</strong>z 檢定與卡方檢定假設帳戶之間相互獨立、樣本夠大；同一客戶多筆貸款、經濟景氣同時影響所有人時，實際不確定性可能更大。</li>
+<li><strong>合成資料：</strong>本系統資料為程式產生，用來展示方法；結論不代表任何真實銀行或市場。</li>
+</ul></div></section>
+{% include "partials/glossary.html" %}
+{% endblock %}

@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% load fmt %}{% block title %}匯入批次{% endblock %}{% block content %}
 <h1>匯入批次：{{ job.name }}</h1><p class="lead">逐檔驗證後寫入暫存（staging），四個檔案齊全且交叉驗證通過後才以單一交易原子發布。任何錯誤整批不發布。</p>
-<dl class="meta card"><dt>狀態</dt><dd>{{ job.status }}</dd><dt>已接收列數</dt><dd>{{ job.received_rows|num }}</dd><dt>來源聲明</dt><dd>{% if job.declared_synthetic %}合成資料（已聲明）{% else %}未聲明{% endif %}</dd>
+<dl class="meta card"><dt>狀態</dt><dd>{{ job.status|code_zh }}</dd><dt>已接收列數</dt><dd>{{ job.received_rows|num }}</dd><dt>來源聲明</dt><dd>{% if job.declared_synthetic %}合成資料（已聲明）{% else %}未聲明{% endif %}</dd>
 {% if job.input_hash %}<dt>批次雜湊</dt><dd><code>{{ job.input_hash }}</code></dd>{% endif %}{% if job.safe_error_codes %}<dt>錯誤碼</dt><dd>{{ job.safe_error_codes|join:", " }}</dd>{% endif %}</dl>
 {% if errors %}<div class="err" role="alert"><p><strong>已拒絕：{{ errors.code }}</strong>（不回顯原始值）</p>{% if errors.code == 'PII_SUSPECTED' %}<p>偵測到疑似真實個資格式，整批已拒絕且未保存任何內容。請勿上傳真實資料。</p>{% endif %}
 {% if errors.errors %}<table><thead><tr><th>列號</th><th>欄位</th><th>錯誤碼</th><th class="n">筆數</th></tr></thead><tbody>{% for e in errors.errors %}<tr><td>{{ e.row|default:"—" }}</td><td>{{ e.column }}</td><td>{{ e.code }}</td><td class="n">{{ e.count|default:"" }}</td></tr>{% endfor %}</tbody></table>{% endif %}</div>{% endif %}

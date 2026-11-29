@@ -26,7 +26,7 @@ Linux 容器（4 CPU）、Python 3.13.18、PostgreSQL 16.15（unix socket，無 
 | F12 | UCI 公開資料 Logistic Regression 研究 + **真實資料逾期遷移矩陣**（離線、聚合） | `research/`、`/research` | `test_research_page_is_aggregate_only`、`test_uci_roll_research_*`、MODEL_CARD |
 
 ## 測試總覽（`make test`）
-- **340 passed、2 skipped、0 failed**，189 秒，覆蓋率 88%（2026-11-29 最新一次；含三組審查新增之回歸測試）。
+- **361 passed、2 skipped、0 failed**，206 秒，覆蓋率 89%（2026-11-29 最新一次）。
 - 2 個 skipped：「缺漏資料型」變異測試在完全乾淨的資料設定下本來就觀察不到（設計使然）。
 - 覆蓋率（`apps/`）：**87%**。核心：finance 100%、engine 99%、importer 97%、audit 95%、rules 93%、authz 92%、insights 92%、csvsafe 90%。
 
@@ -150,6 +150,31 @@ Linux 容器（4 CPU）、Python 3.13.18、PostgreSQL 16.15（unix socket，無 
       - 研究頁限制改為中文、數字統一 4 位小數。
     - **新增回歸測試**：`tests/integration/test_suppression_leaks.py`、`test_mapping_conversions.py`、`test_financial_fixtures.py`（事件後缺月、歷史分群）、`tests/security/test_review_fixes.py`、`test_sec09_13_data.py`（匯出速率限制稽核）。
     - **未處理（設計選擇，記錄於此）**：稽核員可看到無工作區的全域事件（登入、帳號異動），以便偵測帳號攻擊；稽核員不能看業務資料。
+
+18. 給非專業讀者與統計可信度（2026-11-29）：
+    - **主管摘要頁** `/summary`：數字換成「每 100 戶有幾戶」、四個問答卡、重點清單（現在／跟什麼比／白話意思）、「這份摘要不是什麼」。
+    - **各分析頁**：新增「白話解讀」（依同一份查詢結果產生）、每張圖的「怎麼看」、表格欄位說明、名詞解釋。
+    - **統計檢定**（`apps/analytics/stats.py`，純 Python，以論文／教科書參考值驗證，`tests/unit/test_stats.py`）：
+      - 兩比例 z 檢定＋Newcombe 差異 95% CI
+      - 卡方齊一性檢定＋Cramér's V
+      - Benjamini-Hochberg 多重比較校正
+      - Mann-Kendall 趨勢檢定＋Sen 斜率
+      - p 管制圖（±3σ、連續 8 點、連續 6 點上升）
+      - 套用在主管摘要、組合總覽（管制圖）、客群（每組 q 值、整體卡方）、Vintage（異常批次正式檢定）、Roll Rate（Cure 與惡化比例的 Wilson CI）。
+    - **用詞跟隨檢定結果**：不顯著的變化不會寫成「明顯變差」。示範資料上月→本月 +0.30 pp，p = 0.144，不顯著；但近 12 月趨勢 p = 0.003，且本月超出管制上限。
+    - **方法說明頁** `/methodology`：指標公式、分子分母、缺漏處理、統計方法公式與解讀、驗證方式、限制。驗證數字直接讀取測試輸出檔。
+    - **匯入強化**：
+      - 自動判斷編碼、日期格式、千分位、利率單位與月底對齊（附判斷依據）。
+      - 「先檢查（不匯入）」試轉報告。
+      - 每個錯誤碼附白話意思與修正方式；可下載逐列錯誤清單（不含原始值）。
+      - 對應範本（只存欄位名稱與選項；FORCE RLS；`mapping_template`）。
+      - 匯入後顯示白話摘要。
+    - **繁體中文**：
+      - OpenCC 台灣標準檢查所有模板、程式字串與文件，無簡體字。剩餘差異皆為台灣通用寫法（台／臺、占／佔、布／佈）或轉換器誤判（下表→下錶、游標→遊標）。
+      - 介面英文改為中文（狀態、決策、角色、帳戶狀態、導覽列、資安證據說明、匯出檔欄位中文名稱）；業界通用縮寫（DPD、DBR、Vintage、MOB、LTV、SQL）保留並附中文說明。
+    - **排版自動檢查**（`scripts/layout_audit.mjs`）：19 個頁面 × 1024／1280／1366／1536 寬，檢查容器裁切、儲存格溢出、圖表文字超出邊界、標籤重疊、整頁橫向捲動與導覽列換行。
+      - 修正：圖表最後一個月份標籤被截斷；13 個導覽項目在 1280px 換行。
+      - 結果：1280px 以上 0 項；1024px 僅資安中心兩張表在卡片內橫向捲動（內容未被遮擋）。
 
 ## 剩餘缺口
 | 嚴重度 | 項目 | 責任人 | 原因 | 建議處理 |

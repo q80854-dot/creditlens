@@ -190,7 +190,7 @@ def test_http_flow_mapping_import_as_analyst_and_denied_for_reviewer(tmp_path):
     r = ac.post("/datasets/map/upload", {"declare_synthetic": "yes", "encoding": "utf-8-sig", "file": f})
     assert r.status_code == 302 and r["Location"] == "/datasets/map"
     page = ac.get("/datasets/map").content.decode()
-    assert "步驟 3" in page and "CUST000001" not in page                       # values are not echoed
+    assert "步驟 2：確認欄位對應" in page and "CUST000001" not in page                       # values are not echoed
     form = {"name": "interview-file", "date_format": "%Y-%m-%d", "rate_unit": "decimal", "align_month_end": "yes"}
     form.update({f"map_{k}": v for k, v in MAP.items()})
     for fld, targets in M.DEFAULT_VALUE_MAPS.items():

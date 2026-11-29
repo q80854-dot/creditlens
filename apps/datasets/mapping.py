@@ -91,6 +91,30 @@ FIELDS = [
     ("card_limit", "信用卡額度", False, "amount"),
 ]
 FIELD_KEYS = [f[0] for f in FIELDS]
+# What each field is used for, in plain words (shown next to the mapping selector)
+FIELD_USE = {
+    "customer_id": "用來把同一位客戶的多筆貸款歸在一起；匯入後換成 SYN-C 代號。",
+    "loan_id": "用來把同一筆貸款不同月份的資料串起來；換成 SYN-L 代號。",
+    "product": "區分信用卡、房貸、個人信貸，各產品分開計算。",
+    "origination_date": "決定屬於哪個撥款批次（Vintage、首期逾期）。",
+    "snapshot_month": "這一列是哪個月底的狀態。",
+    "principal_balance": "在外放款金額與金額加權逾期率。",
+    "dpd": "判斷是否逾期；空白會列為「未知」，不當成正常。",
+    "account_state": "正常／結清／轉銷；沒提供則視為正常（會記錄）。",
+    "original_amount": "撥款金額；沒提供則用第一個月本金代入（會記錄）。",
+    "annual_rate": "壓力測試計算升息後的月付金。",
+    "rate_type": "只有機動利率會套用升息情境。",
+    "term_months": "壓力測試的月付金計算。",
+    "remaining_term_months": "壓力測試的月付金計算。",
+    "amount_due": "保留欄位，目前不用於指標。",
+    "amount_paid": "保留欄位，目前不用於指標。",
+    "first_due_date": "首期逾期分析的起點。",
+    "collateral_value": "房貸 LTV（貸款成數）。",
+    "monthly_income": "DBR 與償債比的分母；沒有則顯示 N/A。",
+    "monthly_debt_payment": "償債比的分子。",
+    "unsecured_balance": "DBR 的分子。",
+    "card_limit": "信用卡額度使用率。",
+}
 DEFAULT_VALUE_MAPS = {
     "product": {"PERSONAL_LOAN": "信貸,個人信貸,信用貸款,個貸,PL,PERSONAL_LOAN",
                 "CREDIT_CARD": "信用卡,卡,CC,CARD,CREDIT_CARD", "MORTGAGE": "房貸,房屋貸款,購屋貸款,MTG,MORTGAGE"},
@@ -283,6 +307,141 @@ def suggest(hdr):
     return out
 
 
+# ---------------------------------------------------------------- auto-detection (suggestions only; the user confirms)
+def detect_encoding(token: str) -> str:
+    """UTF-8 first (strict); otherwise Big5/CP950 (Excel's default for Traditional Chinese). Never guesses beyond these."""
+    p = _tmp_path(token)
+    if not p.exists():
+        raise ImportRejected("UPLOAD_EXPIRED", status=404)
+    raw = p.read_bytes()
+    for enc in ("utf-8-sig", "cp950"):
+        try:
+            raw.decode(enc, errors="strict")
+            return enc
+        except UnicodeDecodeError:
+            continue
+    raise ImportRejected("UNKNOWN_ENCODING")
+
+
+def detect_options(token: str, encoding: str) -> dict:
+    """Suggest date format, thousands separator, rate unit and month-end alignment from the data itself.
+    Returns {"date_format", "thousands", "rate_unit", "align_month_end", "evidence": [plain-language reasons]}.
+    Only counts and formats are reported, never values."""
+    hdr, rows = _rows(_read_text(token, encoding))
+    sug = suggest(hdr)
+    col = {f: hdr.index(c) for f, c in sug.items()}
+    out = {"date_format": None, "thousands": False, "rate_unit": "decimal", "align_month_end": True, "evidence": []}
+
+    def values(f, limit=2000):
+        j = col.get(f)
+        if j is None:
+            return []
+        return [r[j].strip() for r in rows[:limit] if j < len(r) and r[j].strip()]
+    dates = values("snapshot_month") + values("origination_date")
+    if dates:
+        for fmt, label in DATE_FORMATS.items():
+            ok = 0
+            for v in dates:
+                try:
+                    datetime.strptime(v, fmt)
+                    ok += 1
+                except ValueError:
+                    pass
+            if ok == len(dates):
+                out["date_format"] = fmt
+                out["evidence"].append(f"日期欄位的 {len(dates):,} 個值都符合「{label}」格式。")
+                break
+        if out["date_format"] is None:
+            best = max(DATE_FORMATS, key=lambda fmt: sum(1 for v in dates if _parses(v, fmt)))
+            n = sum(1 for v in dates if _parses(v, best))
+            out["date_format"] = best
+            out["evidence"].append(f"日期欄位多數（{n:,}/{len(dates):,}）符合「{DATE_FORMATS[best]}」；其餘會在檢查時列為錯誤。")
+        snaps = [v for v in values("snapshot_month") if _parses(v, out["date_format"])]
+        not_end = sum(1 for v in snaps if (d := datetime.strptime(v, out["date_format"]).date()) != _month_end(d))
+        if not_end:
+            out["evidence"].append(f"資料月份有 {not_end:,} 個值不是月底（例如寫成月初）：建議勾選「對齊至當月月底」。")
+    nums = [v for f in ("principal_balance", "original_amount", "monthly_income") for v in values(f)]
+    if any(re.fullmatch(r"\d{1,3}(,\d{3})+(\.\d+)?", v) for v in nums):
+        out["thousands"] = True
+        out["evidence"].append("金額欄位含千分位逗號（如 1,234,567）：已建議勾選「數值含千分位」。")
+    rates = values("annual_rate")
+    if rates:
+        pct_sign = sum(1 for v in rates if v.endswith("%"))
+        over1 = sum(1 for v in rates if not v.endswith("%") and _num(v) is not None and _num(v) > 1)
+        if over1 > len(rates) * 0.5:
+            out["rate_unit"] = "percent"
+            out["evidence"].append("利率多數大於 1（例如 3.5 代表 3.5%）：已建議單位選「百分比」。")
+        elif pct_sign:
+            out["evidence"].append(f"利率有 {pct_sign:,} 個值帶 % 符號：系統一律除以 100，不需另外設定。")
+    return out
+
+
+def _parses(v, fmt):
+    try:
+        datetime.strptime(v, fmt)
+        return True
+    except ValueError:
+        return False
+
+
+def _num(v):
+    try:
+        return Decimal(v.replace(",", ""))
+    except (InvalidOperation, ValueError):
+        return None
+
+
+# Plain-language meaning and fix for every rejection / validation code (shown with errors; never the raw value).
+ERROR_HELP = {
+    "INVALID_AMOUNT": ("金額不是有效的非負數字", "檢查是否有負數、文字或多餘符號；有千分位逗號請勾選「數值含千分位」。系統不會自動改成 0 或取絕對值。"),
+    "INVALID_DATE": ("日期無法用選定的格式讀取", "確認上方「日期格式」與檔案一致；或修正不存在的日期（例如 13 月、2 月 30 日）。"),
+    "DATE_OUT_OF_RANGE": ("日期不在 1900–2100 年之間", "通常是打錯年份（例如 9999 或 0026），請修正來源資料。"),
+    "UNMAPPED_VALUE": ("產品／狀態／利率型態的值不在對應清單中", "在「值對應」中把這個寫法加到正確的類別（用逗號分隔）；系統不會把未知值歸到任何類別。"),
+    "INVALID_INTEGER": ("應為整數的欄位（逾期天數、期數）不是整數", "移除文字或小數，改成整數天數或期數（例如 30.5 改為 30）。"),
+    "INVALID_RATE": ("利率不是數字", "移除文字；百分比可寫 3.5% 或 3.5（並選單位「百分比」）。"),
+    "RATE_OUT_OF_RANGE": ("利率小於 0 或大於 100%", "確認單位：若檔案寫 3.5 代表 3.5%，請選「百分比」。"),
+    "REQUIRED": ("必要欄位是空白", "客戶編號、貸款編號、產品、撥款日、資料月份、本金餘額每列都必須有值。"),
+    "COLUMN_COUNT": ("這一列的欄位數和標題列不同", "通常是內容含未加引號的逗號或換行，請在 Excel 重新另存 CSV。"),
+    "FIELD_TOO_LONG_OR_CONTROL": ("欄位太長或含控制字元", "移除不可見字元或過長內容。"),
+    "NOT_MAPPED": ("必要欄位沒有指定對應的來源欄", "在「欄位對應」中選擇對應欄位。"),
+    "NOT_MONTH_END": ("資料月份不是月底", "勾選「對齊至當月月底」，或在來源改為月底日期。"),
+    "DUPLICATE_KEY": ("同一筆貸款在同一個月出現兩次", "刪除重複列，或確認貸款編號與月份是否對應錯誤。"),
+    "LOAN_ATTRIBUTES_INCONSISTENT": ("同一筆貸款在不同月份的客戶、產品或撥款日不一致", "確認貸款編號是否重複使用，或對應錯欄位。"),
+    "PII_SUSPECTED": ("內容疑似含個資且無法以欄位為單位安全移除", "移除含姓名、電話、身分證等內容的欄位後再上傳。"),
+    "PII_IN_HEADER": ("第一列疑似含個資（可能缺少標題列）", "確認第一列是欄位名稱，而不是資料。"),
+    "INVALID_ENCODING_UTF8": ("檔案不是 UTF-8 編碼", "改選 Big5，或選「自動判斷」。"),
+    "INVALID_ENCODING_BIG5": ("檔案不是 Big5 編碼", "改選 UTF-8，或選「自動判斷」。"),
+    "UNKNOWN_ENCODING": ("無法判斷檔案編碼（不是 UTF-8 也不是 Big5）", "在 Excel 用「另存新檔 → CSV UTF-8」重新存檔。"),
+    "MALFORMED_CSV": ("CSV 格式損壞（引號未成對等）", "在 Excel 重新另存為 CSV。"),
+    "EMPTY_FILE": ("檔案是空的", "確認選對檔案。"),
+    "INVALID_HEADER": ("標題列有空白欄名或過長欄名", "每一欄都要有名稱，且不超過 64 字。"),
+    "DUPLICATE_HEADER": ("有兩個欄位名稱相同", "把重複的欄名改成不同名稱。"),
+    "TOO_MANY_ROWS": ("資料列數超過上限", "分批匯入，或先篩選需要的期間。"),
+    "REQUIRED_FIELDS_NOT_MAPPED": ("有必要欄位尚未對應", "見錯誤表中的欄位，於「欄位對應」選擇來源欄。"),
+    "COLUMN_MAPPED_TWICE": ("同一個來源欄被對應到兩個欄位", "每個來源欄只能用一次。"),
+    "INVALID_MAPPING": ("對應的欄位不存在於檔案中", "重新選擇對應欄位（可能套用了不同格式的範本）。"),
+    "NO_VALID_ROWS": ("沒有任何一列通過檢查", "先依錯誤表修正來源資料。"),
+    "VALIDATION_FAILED": ("部分資料列有錯誤，整份未匯入", "依錯誤表修正；或在確認可接受後勾選「排除驗證失敗的列」（會被標註為部分匯入）。"),
+    "SNAPSHOT_NOT_MONTH_END": ("資料月份不是月底", "勾選「對齊至當月月底」。"),
+    "DUPLICATE_LOAN_MONTH": ("同一筆貸款在同一個月出現兩次", "刪除重複列。"),
+    "NO_NON_PERSONAL_COLUMNS": ("移除個資欄位後沒有可分析的欄位", "確認檔案內容。"),
+    "UPLOAD_EXPIRED": ("上傳的暫存檔已過期（1 小時）", "重新上傳。"),
+    "BAD_FILENAME": ("檔名不符合要求", "使用 .csv 副檔名、避免特殊字元。"),
+    "FILE_TOO_LARGE": ("檔案超過大小上限", "分批匯入。"),
+    "BAD_TOKEN": ("暫存檔代碼無效", "重新上傳檔案。"),
+    "UNKNOWN_COLUMN": ("標準匯入檔含有未定義的欄位", "下載欄位範本，只保留範本中的欄位。"),
+    "HEADER_MISMATCH": ("標準匯入檔的欄位名稱或順序不符", "下載欄位範本，依範本的欄位順序存檔。"),
+    "MISSING_FILE": ("標準匯入缺少必要的檔案", "四個檔案（客戶、貸款、月快照、客戶月快照）都要上傳。"),
+    "MISSING_FILES": ("標準匯入缺少必要的檔案", "四個檔案都要上傳。"),
+}
+
+
+def explain(code: str):
+    if code.startswith("TOTAL_ERRORS_"):
+        return ("錯誤總數", "只列出前 50 筆；請下載完整錯誤清單。")
+    return ERROR_HELP.get(code, ("未分類錯誤", "請聯絡系統管理員並提供錯誤碼。"))
+
+
 # ---------------------------------------------------------------- conversion
 def _month_end(d: date) -> date:
     nxt = date(d.year + (d.month == 12), d.month % 12 + 1, 1)
@@ -400,7 +559,7 @@ def convert(token: str, cfg: dict, out_dir: Path) -> dict:
     dropped = [h for h in hdr if h not in mapping.values()]
     if dropped:
         notes.append(f"未對應欄位 {len(dropped)} 個：不匯入、不儲存")
-    errors, parsed, excluded = [], [], 0
+    errors, parsed, excluded = [], [], 0   # errors keeps every error (row/column/code only, never values)
     for i, r in enumerate(rows, start=2):
         if len(r) != len(hdr):
             errors.append({"row": i, "column": "*", "code": "COLUMN_COUNT"})
@@ -428,9 +587,13 @@ def convert(token: str, cfg: dict, out_dir: Path) -> dict:
             excluded += 1
             continue
         parsed.append((i, rec))
+    from collections import Counter
+    error_counts = dict(Counter(e["code"] for e in errors))
     if errors and not cfg.get("exclude_invalid_rows"):
-        raise ImportRejected("VALIDATION_FAILED", errors[:50] + ([{"row": None, "column": "*", "code": f"TOTAL_ERRORS_{len(errors)}"}]
-                                                                 if len(errors) > 50 else []))
+        ex = ImportRejected("VALIDATION_FAILED", errors[:50] + ([{"row": None, "column": "*", "code": f"TOTAL_ERRORS_{len(errors)}"}]
+                                                                if len(errors) > 50 else []))
+        ex.all_errors, ex.error_counts, ex.total_rows = errors[:5000], error_counts, len(rows)   # for the downloadable list
+        raise ex
     if excluded:
         notes.append(f"依使用者選擇排除驗證失敗之資料列 {excluded} 列（資料集標註為部分匯入）")
     if not parsed:
@@ -535,4 +698,8 @@ def convert(token: str, cfg: dict, out_dir: Path) -> dict:
     n_unknown = sum(1 for L in loans.values() if L["rate_type"] is None)
     if n_unknown:
         notes.append(f"利率型態{'未對應' if 'rate_type' not in mapping else '空白'}之貸款 {n_unknown:,} 筆：標記 UNKNOWN（壓力測試不模擬）")
-    return {"paths": paths, "notes": notes, "excluded": excluded, "errors": errors[:50], "rows": len(parsed)}
+    months = sorted({rec["snapshot_month"] for _, rec in parsed})
+    products = sorted({rec["product"] for _, rec in parsed})
+    return {"paths": paths, "notes": notes, "excluded": excluded, "errors": errors[:50], "all_errors": errors[:5000],
+            "error_counts": error_counts, "rows": len(parsed), "total_rows": len(rows), "customers": len(ckey), "loans": len(lkey),
+            "first_month": months[0], "last_month": months[-1], "n_months": len(months), "products": products}

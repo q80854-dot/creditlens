@@ -1,17 +1,18 @@
 {% extends "base.html" %}{% load fmt %}{% block title %}DBR 與壓力測試{% endblock %}{% block content %}
-<h1>DBR、償債比與壓力測試<span class="specid">M04/M05/F06</span></h1><p class="lead">客戶層，取自 as_of 月客戶月快照（不由貸款 join 重複累計）。DBR proxy = 無擔保債務餘額 / 經確認月收入（倍數）；<strong>非 DBR22 法規判斷</strong>，正式用途需核對現行規範與排除項目。償債比 = 每月應償債額 / 經確認月收入（不含生活費）。收入缺漏或為 0 者標 N/A。壓力測試不等於違約機率或因果分析。</p>
+<h1>DBR、償債比與壓力測試<span class="specid">M04/M05/F06</span></h1><p class="lead">客戶層，取自 資料時間點 月客戶月快照（不由貸款 join 重複累計）。DBR proxy = 無擔保債務餘額 / 經確認月收入（倍數）；<strong>非 DBR22 法規判斷</strong>，正式用途需核對現行規範與排除項目。償債比 = 每月應償債額 / 經確認月收入（不含生活費）。收入缺漏或為 0 者標 N/A。壓力測試不等於違約機率或因果分析。</p>
 {% include "partials/dsmeta.html" %}
 <form class="filters" method="get"><label for="f_inc">收入衝擊<select id="f_inc" name="income_shock">{% for s in income_shocks %}<option value="{{ s }}" {% if income_shock == s %}selected{% endif %}>-{{ s }}%</option>{% endfor %}</select></label>
 <label for="f_rate">浮動利率情境<select id="f_rate" name="rate_shock">{% for s in rate_shocks %}<option value="{{ s }}" {% if rate_shock == s %}selected{% endif %}>+{{ s }} bps</option>{% endfor %}</select></label>
-<label for="f_asof">as_of<select id="f_asof" name="as_of">{% for m in months reversed %}<option value="{{ m|date:'Y-m-d' }}" {% if params.as_of == m %}selected{% endif %}>{{ m|ym }}</option>{% endfor %}</select></label><button type="submit">試算</button></form>
-<div class="card note">假設：收入 × (1 − 衝擊)；利率衝擊僅套用於標記 FLOATING 且具利率、剩餘期數與本金之 OPEN 貸款，月付變動 = A(P, r+Δ, n) − A(P, r, n)，A = P·i/(1−(1+i)<sup>−n</sup>)，i = 年利率/12，i=0 時 P/n；既有固定利率貸款不重新定價；缺參數者不模擬並計數。示意門檻：DBR &gt; {{ dbr_threshold }} 倍、償債比 &gt; {{ dsr_threshold|pct:0 }}。</div>
+<label for="f_asof">資料時間點<select id="f_asof" name="as_of">{% for m in months reversed %}<option value="{{ m|date:'Y-m-d' }}" {% if params.as_of == m %}selected{% endif %}>{{ m|ym }}</option>{% endfor %}</select></label><button type="submit">試算</button></form>
+{% include "partials/plain.html" %}
+<div class="card note">假設：收入 × (1 − 衝擊)；利率衝擊僅套用於標記 FLOATING 且具利率、剩餘期數與本金之 還款中 貸款，月付變動 = A(P, r+Δ, n) − A(P, r, n)，A = P·i/(1−(1+i)<sup>−n</sup>)，i = 年利率/12，i=0 時 P/n；既有固定利率貸款不重新定價；缺參數者不模擬並計數。示意門檻：DBR &gt; {{ dbr_threshold }} 倍、償債比 &gt; {{ dsr_threshold|pct:0 }}。</div>
 {% if total and not total.suppressed %}<div class="kpis">
 <div class="kpi"><div class="k">償債比 &gt; {{ dsr_threshold|pct:0 }}（全部客戶）</div><div class="v">{{ total.dsr_over_share|pct }} → {{ total.dsr_s_over_share|pct }}</div><div class="d">情境變動 {{ total.dsr_delta|pp }}</div><div class="s">基準 → 情境（收入 -{{ income_shock }}%、浮動利率 +{{ rate_shock }} bps）</div></div>
 <div class="kpi"><div class="k">DBR &gt; {{ dbr_threshold }} 倍（全部客戶）</div><div class="v">{{ total.dbr_over_share|pct }} → {{ total.dbr_s_over_share|pct }}</div><div class="d">情境變動 {{ total.dbr_delta|pp }}</div><div class="s">DBR proxy；非 DBR22 法規判斷</div></div>
 <div class="kpi"><div class="k">償債比中位數</div><div class="v">{{ total.dsr_median|pct }} → {{ total.dsr_s_median|pct }}</div><div class="s">P90 {{ total.dsr_p90|pct }} → {{ total.dsr_s_p90|pct }}</div></div>
 <div class="kpi"><div class="k">可計算客戶</div><div class="v">{{ total.valid|num }}</div><div class="s">收入缺漏 N/A {{ total.na_income|num }}（{{ total.na_share|pct:1 }}），不納入分母</div></div>
 </div>{% endif %}
-<h2>償債比（每月應償債額 / 月收入）</h2>
+<h2>償債比（每月應償債額 / 月收入）</h2><div class="howto"><strong>怎麼看：</strong>依月收入分組。「基準」是現在的狀況，「情境」是套用上方假設後重新計算；最右欄是「超過門檻的比例」增加多少個百分點。<strong>增加越多的收入組，對收入下降或升息越敏感</strong>。中位數＝排在中間那位客戶的值；P90＝最高的 10% 從哪裡開始。</div>
 <div class="scroll"><table><thead><tr><th rowspan="2">月收入區間</th><th class="n" rowspan="2">客戶數</th><th class="n" rowspan="2">N/A（收入）</th><th class="n" colspan="3">基準</th><th class="n" colspan="3">情境</th><th class="n" rowspan="2">&gt;門檻 變動</th></tr>
 <tr><th class="n">中位數</th><th class="n">P90</th><th class="n">&gt;{{ dsr_threshold|pct:0 }}</th><th class="n">中位數</th><th class="n">P90</th><th class="n">&gt;{{ dsr_threshold|pct:0 }}</th></tr></thead><tbody>
 {% for r in rows %}<tr><th scope="row">{{ r.label }}</th><td class="n">{{ r.n|num }}</td><td class="n">{{ r.na_income|num }}（{{ r.na_share|pct:1 }}）</td>{% if r.suppressed %}<td class="sup-msg heat-sup" colspan="7">{% if r.band == '0:N/A' or r.band == 'N/A' %}收入缺漏，不計算比率{% else %}樣本不足（&lt;30），抑制{% endif %}</td>{% else %}
@@ -23,4 +24,5 @@
 {% for r in rows %}<tr><th scope="row">{{ r.label }}</th><td class="n">{{ r.n|num }}</td>{% if r.suppressed %}<td class="sup-msg heat-sup" colspan="6">{% if r.band == '0:N/A' or r.band == 'N/A' %}收入缺漏，不計算比率{% else %}樣本不足（&lt;30），抑制{% endif %}</td>{% else %}
 <td class="n">{{ r.dbr_median|ratio_x }}</td><td class="n">{{ r.dbr_p90|ratio_x }}</td><td class="n">{{ r.dbr_over_share|pct }}</td><td class="n">{{ r.dbr_s_median|ratio_x }}</td><td class="n"><strong>{{ r.dbr_s_over_share|pct }}</strong></td><td class="n">{{ r.dbr_delta|pp }}</td>{% endif %}</tr>{% endfor %}
 </tbody></table></div>
-{% for r in rows %}{% if r.band == 'ALL' %}<p class="note">本情境模擬浮動利率貸款 {{ r.floating_loans_simulated|num }} 筆；缺參數未模擬 {{ r.floating_loans_missing_params|num }} 筆。</p>{% endif %}{% endfor %}{% endblock %}
+{% for r in rows %}{% if r.band == 'ALL' %}<p class="note">本情境模擬浮動利率貸款 {{ r.floating_loans_simulated|num }} 筆；缺參數未模擬 {{ r.floating_loans_missing_params|num }} 筆。</p>{% endif %}{% endfor %}
+{% include "partials/glossary.html" %}{% endblock %}

@@ -153,7 +153,7 @@ def key_facts(ctx, product="ALL", as_of=None):
         if prev["open_balance"] and cur["open_balance"] is not None:
             chg = (cur["open_balance"] - prev["open_balance"]) / prev["open_balance"] * 100
             facts.append({"metric": "M01", "link": "/portfolio", "level": "info",
-                          "text": f"Active exposure 較前月 {'增加' if chg >= 0 else '減少'} {abs(chg):.2f}%（{cur['month']:%Y-%m}）。"})
+                          "text": f"在外放款較前月 {'增加' if chg >= 0 else '減少'} {abs(chg):.2f}%（{cur['month']:%Y-%m}）。"})
         d = _pp(cur["rate30_accounts"], prev["rate30_accounts"])
         last3 = [r["rate30_accounts"] for r in rows[-4:-1] if r["rate30_accounts"] is not None]
         avg3 = sum(last3) / len(last3) if last3 else None
@@ -193,3 +193,28 @@ def key_facts(ctx, product="ALL", as_of=None):
                           "text": f"資料品質：{E.PRODUCT_LABELS[worst['product']]} {worst['month']:%Y-%m} 缺月率 {worst['rate'] * 100:.2f}%"
                                   f"（{worst['numerator']:,}/{worst['denominator']:,}），相關比率請審慎解讀。"})
     return facts
+
+
+def deviation_test(series, counts, name, mob_index):
+    """Formal test for the batch flagged by most_deviating: the quarter's cumulative events/known at that MOB vs the
+    pooled other quarters at the same MOB (two-proportion z-test), with a Benjamini-Hochberg q-value computed over
+    every quarter x MOB comparison that the screen considered (so the multiple comparisons are paid for)."""
+    from . import stats as ST
+    tests = []
+    for qname, _ in series:
+        for i, c in enumerate(counts.get(qname) or []):
+            if c is None or c[0] < 5:
+                continue
+            peers = [counts[o][i] for o, _ in series if o != qname and counts.get(o) and counts[o][i] is not None]
+            pe, pn = sum(p[0] for p in peers), sum(p[1] for p in peers)
+            if pn <= 0:
+                continue
+            t = ST.two_proportions(c[0], c[1], pe, pn)
+            tests.append(((qname, i), t))
+    if not tests:
+        return None
+    qs = ST.benjamini_hochberg([t["p"] for _, t in tests])
+    for (key, t), q in zip(tests, qs, strict=True):
+        if key == (name, mob_index):
+            return {**t, "q": q, "m": len(tests)}
+    return None

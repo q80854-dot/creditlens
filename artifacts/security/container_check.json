@@ -1,4 +1,4 @@
-# container_check 2026-11-29T05:44:45Z docker 29.9.3
+# container_check 2026-11-29T06:40:47Z docker 29.9.3
 PASS app runs as uid 10001 (non-root)
 PASS app rootfs read-only
 PASS app effective capabilities = 0

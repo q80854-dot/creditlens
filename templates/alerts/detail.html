@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% load fmt %}{% block title %}預警詳情{% endblock %}{% block content %}
 <h1>預警事件 {{ a.rule_id }}：{{ a.group_key }}</h1><p class="lead">群組層級研究訊號，非因果推論；不得據以對個別客戶採取行動。</p>
-<div class="grid2"><div class="card"><dl class="meta"><dt>觀察月</dt><dd>{{ a.observation_month }}</dd><dt>嚴重度</dt><dd>{{ a.severity }}</dd><dt>狀態</dt><dd>{{ a.status }}</dd>
+<div class="grid2"><div class="card"><dl class="meta"><dt>觀察月</dt><dd>{{ a.observation_month }}</dd><dt>嚴重度</dt><dd>{{ a.severity|code_zh }}</dd><dt>狀態</dt><dd>{{ a.status|code_zh }}</dd>
 <dt>規則版本</dt><dd>{{ a.rule_version }}（{{ a.evidence_json.rule }}）</dd><dt>metric_run</dt><dd><code>{{ a.metric_run_id }}</code></dd>
 <dt>資料版本</dt><dd>v{{ a.evidence_json.dataset_version }} · <code>{{ a.evidence_json.dataset_sha256|short:16 }}…</code></dd><dt>定義版本</dt><dd>{{ a.evidence_json.metric_version }}</dd>
 {% if a.reviewed_at %}<dt>最近覆核</dt><dd>{{ a.reviewed_at|taipei }} · 覆核者 {{ a.reviewer_id|short:8 }}…</dd><dt>覆核理由</dt><dd>{{ a.review_reason }}</dd>{% endif %}</dl></div>
@@ -13,4 +13,4 @@
 {% if can_review and next_states %}<div class="card sensitive-action"><h2>人工覆核</h2><form method="post" action="/alerts/{{ a.pk }}/transition">{% csrf_token %}
 <p><label for="t_s">新狀態<select id="t_s" name="status">{% for s in next_states %}<option value="{{ s }}">{{ s }}</option>{% endfor %}</select></label></p>
 <p><label for="t_r">覆核理由（必填，5–300 字）<textarea id="t_r" name="reason" maxlength="300" minlength="5" required rows="3"></textarea></label></p><button type="submit">送出</button></form></div>
-{% elif not can_review %}<p class="note">僅 Risk Reviewer 可變更狀態。</p>{% endif %}<p><a href="/alerts">返回列表</a></p>{% endblock %}
+{% elif not can_review %}<p class="note">僅風險覆核人員可變更狀態。</p>{% endif %}<p><a href="/alerts">返回列表</a></p>{% endblock %}

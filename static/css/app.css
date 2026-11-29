@@ -138,3 +138,47 @@ details.more summary{cursor:pointer;color:var(--teal-d);font-size:.82rem}
 .kpi .d{font-size:.8rem;font-weight:600;color:var(--ink)}
 .empty-state{text-align:center;padding:28px 20px;color:var(--muted)}.empty-state strong{display:block;color:var(--ink);font-size:1.05rem;margin-bottom:4px}
 th[colspan]{text-align:center;border-bottom:2px solid var(--line2)}
+
+/* ---------- plain-language layer (主管摘要 / 白話解讀) ---------- */
+.headline{border-left:4px solid var(--blue)}
+.headline ol{margin:6px 0 4px;padding-left:22px}.headline li{margin:6px 0;font-size:1.02rem;line-height:1.7}
+.qcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:8px 0 18px}
+.qcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:4px}
+.qcard .q{font-size:.86rem;color:var(--muted);font-weight:600}
+.qcard .a{font-size:1.35rem;font-weight:700;line-height:1.35}
+.qcard .sub{font-size:.86rem;color:var(--ink)}
+.qcard .explain{font-size:.82rem;color:var(--muted);margin:4px 0;flex:1}
+.tone{display:inline-block;align-self:flex-start;font-size:.8rem;font-weight:700;padding:1px 10px;border-radius:999px;border:1px solid}
+.tone-bad{background:var(--red-bg);color:var(--red);border-color:#F2B8BE}
+.tone-good{background:var(--ok-bg);color:var(--ok);border-color:#A3D4B5}
+.tone-flat{background:#ECEFF3;color:#4A5868;border-color:#D3DAE2}
+.howto{background:#F6F8FB;border:1px dashed var(--line2);border-radius:8px;padding:10px 14px;margin-top:8px;font-size:.86rem;color:var(--ink);line-height:1.7}
+.howto strong{color:var(--navy)}
+table.plain td,table.plain th[scope=row]{font-size:.9rem;line-height:1.6;vertical-align:middle}
+table.plain th[scope=row]{background:#FAFBFC;font-weight:600;white-space:normal;min-width:11em}
+.note-card ul{margin:4px 0 0;padding-left:20px}.note-card li{margin:4px 0;font-size:.88rem;color:var(--muted)}
+details.glossary summary{cursor:pointer}details.glossary[open] summary{margin-bottom:10px}
+dl.gl{display:grid;grid-template-columns:minmax(10em,max-content) 1fr;gap:8px 18px;margin:0;font-size:.88rem}
+dl.gl dt{font-weight:700;color:var(--navy)}dl.gl dd{margin:0;color:var(--ink);line-height:1.65}
+@media(max-width:700px){dl.gl{grid-template-columns:1fr}}
+.colhelp{margin-top:6px}.colhelp summary{cursor:pointer;color:var(--teal-d);font-size:.84rem}
+.colhelp dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;font-size:.84rem;margin:8px 0 0}.colhelp dt{font-weight:600}.colhelp dd{margin:0;color:var(--muted)}
+.plain ul{margin:6px 0 4px;padding-left:20px}.plain li{margin:6px 0;line-height:1.7}
+ol.steps{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:10px 0 16px}
+ol.steps li{padding:6px 14px;border-radius:999px;background:#ECEFF3;color:#4A5868;font-size:.84rem;font-weight:600}
+ol.steps li.cur{background:var(--blue);color:#fff}ol.steps li.done{background:var(--ok-bg);color:var(--ok)}ol.steps li.done::before{content:"✓ "}
+ul.tight{margin:4px 0;padding-left:20px}ul.tight li{margin:2px 0}
+.check-report{border:1px solid var(--line);border-left:4px solid var(--ok);border-radius:var(--radius);padding:14px 18px;margin:18px 0;background:#F7FBF8}
+.check-report.bad{border-left-color:var(--red);background:#FFF8F8}.check-report ul{padding-left:20px}.check-report li{margin:4px 0}
+.statbox{background:#F4F7FB;border:1px solid var(--line);border-left:4px solid var(--navy);border-radius:8px;padding:10px 14px;margin:0 0 12px;font-size:.88rem;line-height:1.7}
+.toc ol{margin:6px 0 0;padding-left:22px;columns:2}.toc li{margin:3px 0}
+ol.spaced li,ul.spaced li{margin:8px 0;line-height:1.75}
+.formula{font-family:"Cambria Math","Times New Roman",serif;font-size:.98rem;background:#F6F8FB;border-radius:6px;padding:6px 10px;display:block;overflow-x:auto}
+td.formula{display:table-cell}
+.method h3{margin:0 0 8px;font-size:1rem;color:var(--navy)}.method p{margin:6px 0;line-height:1.75}
+var{font-style:italic}
+/* nav must fit on one line at 1280px (13 items) */
+header.top{gap:14px;padding:0 18px}
+header.top nav a{padding:6px 8px;font-size:.84rem}
+@media(max-width:1440px){header.top nav a{padding:6px 6px;font-size:.82rem}header.top .who .uname{display:none}}
+td code{word-break:break-all;white-space:normal}td .note{word-break:break-word}

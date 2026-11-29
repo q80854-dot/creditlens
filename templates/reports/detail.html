@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% load fmt %}{% block title %}報表{% endblock %}{% block content %}
 <h1>{{ rep.title }}</h1>
-<div class="card"><dl class="meta"><dt>報表 ID</dt><dd><code>{{ rep.pk }}</code></dd><dt>類型</dt><dd>{{ rep.report_type }}</dd><dt>狀態</dt><dd>{{ rep.status }}{% if expired %}（已過期，不可下載）{% endif %}</dd>
+<div class="card"><dl class="meta"><dt>報表 ID</dt><dd><code>{{ rep.pk }}</code></dd><dt>類型</dt><dd>{{ rep.report_type }}</dd><dt>狀態</dt><dd>{{ rep.status|code_zh }}{% if expired %}（已過期，不可下載）{% endif %}</dd>
 <dt>資料版本</dt><dd>{{ rep.dataset.name }} v{{ rep.dataset.version }} · <code>{{ rep.dataset.sha256 }}</code></dd><dt>metric_run</dt><dd><code>{{ rep.metric_run_id }}</code> · {{ rep.metric_run.metric_version }} · result_hash <code>{{ rep.metric_run.result_hash|short:16 }}…</code></dd>
 <dt>查詢範圍</dt><dd>{% for k, v in rep.params.items %}<code>{{ k }}={{ v }}</code> {% endfor %}</dd><dt>內容 SHA-256</dt><dd><code>{{ rep.content_hash }}</code></dd>
 <dt>列數 / 抑制</dt><dd>{{ rep.row_count }} / {{ rep.suppressed_cells }}</dd><dt>建立者</dt><dd>{{ rep.created_by|short:8 }}…</dd>{% if rep.approved_by %}<dt>核准者</dt><dd>{{ rep.approved_by|short:8 }}… · {{ rep.approved_at|taipei }}</dd>{% endif %}

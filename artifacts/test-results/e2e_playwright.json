@@ -1,107 +1,107 @@
 {
- "executed_at": "2026-11-29T05:55:13.467Z",
+ "executed_at": "2026-11-29T06:31:23.981Z",
  "base": "http://127.0.0.1:8001",
  "browser": "chromium (playwright)",
  "results": [
   {
    "name": "failure path: wrong password shows generic error",
    "status": "PASS",
-   "ms": 371
+   "ms": 347
   },
   {
    "name": "analyst: empty workspace shows empty state",
    "status": "PASS",
-   "ms": 49
+   "ms": 50
   },
   {
    "name": "analyst: import 4 CSVs via wizard and publish atomically",
    "status": "PASS",
-   "ms": 5623
+   "ms": 5142
   },
   {
    "name": "analyst: portfolio dashboard renders KPIs + chart with data version",
    "status": "PASS",
-   "ms": 337
+   "ms": 303
   },
   {
    "name": "analyst: /analytics/vintage?product=PERSONAL_LOAN renders",
    "status": "PASS",
-   "ms": 212
+   "ms": 154
   },
   {
    "name": "analyst: /analytics/roll-rate renders",
    "status": "PASS",
-   "ms": 188
+   "ms": 194
   },
   {
    "name": "analyst: /analytics/segments?dimension=cohort_quarter&product=PERSONAL_LOAN renders",
    "status": "PASS",
-   "ms": 142
+   "ms": 102
   },
   {
    "name": "analyst: /analytics/stress?income_shock=20&rate_shock=200 renders",
    "status": "PASS",
-   "ms": 127
+   "ms": 91
   },
   {
    "name": "analyst: /analytics/quality renders",
    "status": "PASS",
-   "ms": 148
+   "ms": 130
   },
   {
    "name": "analyst: /research renders",
    "status": "PASS",
-   "ms": 142
+   "ms": 87
   },
   {
    "name": "analyst: /analytics/vintage?product=PERSONAL_LOAN#fpd renders",
    "status": "PASS",
-   "ms": 220
+   "ms": 142
   },
   {
    "name": "analyst: SQL workbench executes approved template and shows SQL + hash",
    "status": "PASS",
-   "ms": 231
+   "ms": 195
   },
   {
    "name": "analyst: evaluate alert rules",
    "status": "PASS",
-   "ms": 297
+   "ms": 263
   },
   {
    "name": "analyst: create report draft",
    "status": "PASS",
-   "ms": 223
+   "ms": 216
   },
   {
    "name": "failure path: analyst cannot open security center (403)",
    "status": "PASS",
-   "ms": 28
+   "ms": 26
   },
   {
    "name": "reviewer: approve, re-authenticate and download watermarked CSV",
    "status": "PASS",
-   "ms": 665
+   "ms": 619
   },
   {
    "name": "reviewer: review alert with reason",
    "status": "PASS",
-   "ms": 308
+   "ms": 232
   },
   {
    "name": "auditor (TOTP MFA): security center, verify chain, see audit trail",
    "status": "PASS",
-   "ms": 293
+   "ms": 258
   },
   {
    "name": "no CSP violations or page errors in any session",
    "status": "PASS",
-   "ms": 1
+   "ms": 0
   },
   {
    "name": "mobile viewport: aggregate charts viewable, sensitive actions hidden",
    "status": "PASS",
-   "ms": 454
+   "ms": 382
   }
  ],
  "passed": 20,

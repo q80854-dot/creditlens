@@ -233,3 +233,18 @@ class StgCustomerMonthlySnapshot(CustomerSnapshotCols):
     class Meta:
         db_table = "stg_customer_monthly_snapshot"
         indexes = [models.Index(fields=["job", "customer_key", "snapshot_month_end"], name="stg_csnap_job_key_idx")]
+
+
+class MappingTemplate(models.Model):
+    """Saved field-mapping settings for a recurring external file format. Stores column NAMES and options only,
+    never data values. Workspace-scoped (FORCE RLS)."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    workspace = models.ForeignKey(Workspace, on_delete=models.PROTECT)
+    name = models.CharField(max_length=60)
+    config = models.JSONField(default=dict)
+    created_by = models.CharField(max_length=64)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        db_table = "mapping_template"
+        constraints = [models.UniqueConstraint(fields=["workspace", "name"], name="mapping_template_ws_name_uniq")]

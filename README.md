@@ -3,6 +3,8 @@
 > **獨立金融科技作品集／銀行情境研究 PoC。** 僅使用程式產生的**合成資料**；非任何銀行委託或正式系統、非自動授信工具，不做個人授信決策或評分。未使用任何銀行之商標、內部資料或系統。
 > 狀態與證據：[`docs/STATUS.md`](docs/STATUS.md)　·　展示腳本：[`docs/DEMO.md`](docs/DEMO.md)　·　規格：[`docs/SPEC.md`](docs/SPEC.md)
 
+給非資料專業讀者：**主管摘要**一頁看懂（每個數字換成「每 100 戶有幾戶」、附比較基準與白話意思）、每張圖附「怎麼看」、名詞解釋；結論經**統計檢定**把關（兩比例 z 檢定與 Newcombe 區間、卡方與 Cramér's V、Benjamini-Hochberg 多重比較校正、Mann-Kendall 趨勢、p 管制圖），公式與驗證方式見系統內「方法說明」頁。
+
 主要內容：可重現的授信組合分析（Vintage、Roll Rate、DPD、Cure、首期逾期 proxy、DBR／償債比壓力測試、群組事件率與 Wilson 信賴區間、資料品質），加上可驗證的資料安全（MFA、RBAC、PostgreSQL FORCE RLS、核准 SQL 模板、append-only 稽核 hash chain、受控聚合匯出、資安證據中心）。
 
 ---
