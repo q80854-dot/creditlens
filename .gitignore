@@ -23,3 +23,7 @@ artifacts/**/raw/
 wheelhouse/*
 !wheelhouse/.gitkeep
 .venv-research/
+
+# large-file import drop folder: data never committed
+large_import/*
+!large_import/README.txt

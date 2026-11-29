@@ -26,7 +26,7 @@ Linux 容器（4 CPU）、Python 3.13.18、PostgreSQL 16.15（unix socket，無 
 | F12 | UCI 公開資料 Logistic Regression 研究 + **真實資料逾期遷移矩陣**（離線、聚合） | `research/`、`/research` | `test_research_page_is_aggregate_only`、`test_uci_roll_research_*`、MODEL_CARD |
 
 ## 測試總覽（`make test`）
-- **365 passed、2 skipped、0 failed**，219 秒，覆蓋率 89%（2026-11-29 第三輪修正後）。
+- **375 passed、2 skipped、0 failed**，242 秒，覆蓋率 89%（2026-11-29 加入大檔匯入後）。
 - 2 個 skipped：「缺漏資料型」變異測試在完全乾淨的資料設定下本來就觀察不到（設計使然）。
 - 覆蓋率（`apps/`）：**89%**（見 `artifacts/test-results/coverage.txt`）。核心：finance 100%、engine 99%、importer 97%、summary 96%、stats 95%、audit 95%、csvsafe 94%、rules 93%、insights 90%、authz 88%。
 
@@ -195,6 +195,20 @@ Linux 容器（4 CPU）、Python 3.13.18、PostgreSQL 16.15（unix socket，無 
     - **排版檢查（全新 Docker 安裝，19 頁 × 4 種寬度）**：1280px 以上 0 項；1024px 有 3 張寬表（Vintage 熱度表 ×2、資料品質熱度表）在卡片內橫向捲動，內容未被遮擋。
     - **外部 AI 意見（Codex）**：`NOT_RUN`——OpenAI API 回應 429 `credit_balance_exhausted`（帳戶額度不足），未取得意見。
 
+20. 資料量擴充與大檔匯入（2026-11-29，見 `docs/SCALE_GUIDE.md`、ADR-016）：
+    - **實測**：
+      - 10 萬名客戶：5,377 項逐格比對，**0 不一致**；匯入與發布 311 秒；Vintage 查詢 p95 4.3 秒（5 秒上限內）。
+      - 100 萬名客戶：10 萬名資料於資料庫內複製 10 份（2,515 萬列），只測查詢成本；10 項分析中 **6 項 `QUERY_TIMEOUT`**，正確性比對 `NOT_RUN`（參考實作記憶體不足）。
+    - **發現**：網頁上傳上限（25 MiB／25 萬列）約等於 1.3 萬名客戶 × 18 個月；5 萬名客戶檔（100 MiB、60 萬列）網頁無法匯入。
+    - **新增大檔匯入**（`manage.py import_large`、compose `bigimport`、`大檔匯入.bat`）：
+      - 與網頁對應匯入相同驗證流程；限額只在該行程放寬、結束即還原。
+      - 5 萬名客戶在 Docker：檢查 91 秒、匯入 4 分 15 秒；資料雜湊 `402975aaf638`，與開發機相同。
+      - 10 萬名客戶檢查 149 秒、記憶體高峰 5.8 GB。
+      - 測試 `tests/integration/test_import_large.py`（10 項）。
+    - **5 萬名客戶頁面時間（Docker）**：組合總覽約 7.5 秒最慢，其餘 0.5–4 秒，全部 200。
+    - **網頁提示**：超過上限時，錯誤訊息直接指向「大檔匯入.bat」。
+    - **大檔匯入容器實測**：uid 10001、根目錄唯讀、CapEff 0、`/import` 唯讀、無外網（Network is unreachable）；`make container-check` 16/16 PASS。
+
 ## 剩餘缺口
 | 嚴重度 | 項目 | 責任人 | 原因 | 建議處理 |
 |---|---|---|---|---|
@@ -204,6 +218,8 @@ Linux 容器（4 CPU）、Python 3.13.18、PostgreSQL 16.15（unix socket，無 
 | 低 | A2 對年輕批次的熟成效應 | 風險分析 | **已處理**（`rules-2026.11-v4`：帳齡 <6 個月的批次不與老批次比較） | 正式導入時以 MOB 對齊基準再評估 |
 | 低 | 趨勢檢定只有 12 個點 | 風險分析 | 樣本長度限制 | 已採 Hamed-Rao 自我相關校正；結論保守解讀 |
 | 低 | UCI 模型低分段校準不佳 | 研究 | 實測發現 | 再校準後於驗證集評估（P2） |
+| 中 | 100 萬名客戶規模：6/10 分析逾時 | 專案擁有者 | 單機逐列計算架構 | 匯入時預先彙總、依月份分區、正式資料庫主機；重做全部正確性比對 |
+| 低 | 組合總覽頁在 5 萬名客戶時約 7.5 秒 | 專案擁有者 | 一頁約 15 個查詢、無跨請求快取 | 以資料集雜湊為鍵的唯讀結果快取（需安全審查） |
 | — | P2 項目（LightGBM、PSI、PDF、SIEM/SSO、ECL、生成式 AI） | — | 不在本次範圍 | — |
 
 ## 啟動方式

@@ -1,0 +1,48 @@
+{
+ "dataset": "big50k",
+ "row_count": 1252156,
+ "statement_timeout": "5s",
+ "runs": 3,
+ "latency": {
+  "portfolio_monthly": {
+   "p50_ms": 484.6,
+   "max_ms": 796.7
+  },
+  "dpd_by_product": {
+   "p50_ms": 66.7,
+   "max_ms": 69.5
+  },
+  "vintage_by_cohort": {
+   "p50_ms": 1833.9,
+   "max_ms": 1882.6
+  },
+  "roll_rate": {
+   "p50_ms": 99.2,
+   "max_ms": 101.9
+  },
+  "group_event_rate:history_band": {
+   "p50_ms": 293.5,
+   "max_ms": 316.1
+  },
+  "group_event_rate:cohort_quarter": {
+   "p50_ms": 84.8,
+   "max_ms": 97.5
+  },
+  "data_quality": {
+   "p50_ms": 1769.4,
+   "max_ms": 2286.9
+  },
+  "dbr_stress": {
+   "p50_ms": 389.7,
+   "max_ms": 406.4
+  },
+  "ltv_utilization": {
+   "p50_ms": 141.4,
+   "max_ms": 170.3
+  },
+  "first_payment_default": {
+   "p50_ms": 661.6,
+   "max_ms": 666.5
+  }
+ }
+}

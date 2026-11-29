@@ -17,7 +17,7 @@
 <p><label for="m_enc">檔案編碼<select id="m_enc" name="encoding"><option value="auto" selected>自動判斷（建議）</option>{% for k, v in encodings %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label></p>
 <p class="note">不確定就選「自動判斷」：系統先試 UTF-8，不行再試 Big5（Excel 繁體中文預設）。XLSX 不直接支援（防巨集、外部連結），請先在 Excel「另存新檔 → CSV」。</p>
 <p><label class="check"><input type="checkbox" name="declare_synthetic" value="yes" required> 我聲明此檔案為<strong>合成或公開測試資料</strong>，不含真實客戶個資。</label></p>
-<p><label for="m_file">CSV 檔（≤25 MiB）<input id="m_file" type="file" name="file" accept=".csv,text/csv" required></label></p>
+<p><label for="m_file">CSV 檔（≤25 MiB，約 1.3 萬名客戶 × 18 個月；更大的檔案請用「大檔匯入.bat」）<input id="m_file" type="file" name="file" accept=".csv,text/csv" required></label></p>
 <button type="submit">上傳並自動檢查</button></form>
 <div class="howto"><strong>上傳後會發生什麼：</strong>① 偵測個資欄位（姓名、Email、電話、身分證、地址、帳號等），<strong>整欄刪除</strong>後才暫存；② 判斷日期格式、千分位、利率單位；③ 自動建議欄位對應。暫存檔最長保留 1 小時，匯入後立即刪除，原始檔名不記錄。</div></div>
 {% else %}

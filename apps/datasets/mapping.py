@@ -404,6 +404,7 @@ def _num(v):
 
 
 # Plain-language meaning and fix for every rejection / validation code (shown with errors; never the raw value).
+LARGE_FILE_HINT = "超過網頁上限的大檔（約 1.3 萬名客戶 × 18 個月以上），請改用專案資料夾中的「大檔匯入.bat」（相同驗證流程，說明見 docs/SCALE_GUIDE.md）。"
 ERROR_HELP = {
     "INVALID_AMOUNT": ("金額不是有效的非負數字", "檢查是否有負數、文字或多餘符號；有千分位逗號請勾選「數值含千分位」。系統不會自動改成 0 或取絕對值。"),
     "INVALID_DATE": ("日期無法用選定的格式讀取", "確認上方「日期格式」與檔案一致；或修正不存在的日期（例如 13 月、2 月 30 日）。"),
@@ -428,7 +429,7 @@ ERROR_HELP = {
     "EMPTY_FILE": ("檔案是空的", "確認選對檔案。"),
     "INVALID_HEADER": ("標題列有空白欄名或過長欄名", "每一欄都要有名稱，且不超過 64 字。"),
     "DUPLICATE_HEADER": ("有兩個欄位名稱相同", "把重複的欄名改成不同名稱。"),
-    "TOO_MANY_ROWS": ("資料列數超過上限", "分批匯入，或先篩選需要的期間。"),
+    "TOO_MANY_ROWS": ("資料列數超過網頁上限（25 萬列）", "先篩選需要的期間；或" + LARGE_FILE_HINT),
     "REQUIRED_FIELDS_NOT_MAPPED": ("有必要欄位尚未對應", "見錯誤表中的欄位，於「欄位對應」選擇來源欄。"),
     "COLUMN_MAPPED_TWICE": ("同一個來源欄被對應到兩個欄位", "每個來源欄只能用一次。"),
     "INVALID_MAPPING": ("對應的欄位不存在於檔案中", "重新選擇對應欄位（可能套用了不同格式的範本）。"),
@@ -439,7 +440,7 @@ ERROR_HELP = {
     "NO_NON_PERSONAL_COLUMNS": ("移除個資欄位後沒有可分析的欄位", "確認檔案內容。"),
     "UPLOAD_EXPIRED": ("上傳的暫存檔已過期（1 小時）", "重新上傳。"),
     "BAD_FILENAME": ("檔名不符合要求", "使用 .csv 副檔名、避免特殊字元。"),
-    "FILE_TOO_LARGE": ("檔案超過大小上限", "分批匯入。"),
+    "FILE_TOO_LARGE": ("檔案超過網頁大小上限（25 MiB）", LARGE_FILE_HINT),
     "BAD_TOKEN": ("暫存檔代碼無效", "重新上傳檔案。"),
     "UNKNOWN_COLUMN": ("標準匯入檔含有未定義的欄位", "下載欄位範本，只保留範本中的欄位。"),
     "HEADER_MISMATCH": ("標準匯入檔的欄位名稱或順序不符", "下載欄位範本，依範本的欄位順序存檔。"),

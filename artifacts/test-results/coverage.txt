@@ -38,14 +38,15 @@ apps/core/views.py                                        11      2    82%
 apps/datasets/apps.py                                      5      0   100%
 apps/datasets/context.py                                  19      3    84%
 apps/datasets/importer.py                                252      8    97%
+apps/datasets/management/commands/import_large.py        127     13    90%
 apps/datasets/management/commands/seed_demo.py            59     59     0%
-apps/datasets/mapping.py                                 460     57    88%
+apps/datasets/mapping.py                                 461     57    88%
 apps/datasets/models.py                                  176      1    99%
 apps/datasets/practice.py                                 73     13    82%
 apps/datasets/schemas.py                                  84      6    93%
 apps/datasets/synthetic.py                               200      2    99%
 apps/datasets/uploads.py                                  16      2    88%
-apps/datasets/views.py                                   340     56    84%
+apps/datasets/views.py                                   343     56    84%
 apps/portfolio/apps.py                                     5      0   100%
 apps/portfolio/views.py                                   48      1    98%
 apps/reports/apps.py                                       5      0   100%
@@ -59,6 +60,6 @@ apps/security/management/commands/record_evidence.py      35     35     0%
 apps/security/models.py                                   36      0   100%
 apps/security/views.py                                   112     21    81%
 --------------------------------------------------------------------------
-TOTAL                                                   5050    551    89%
+TOTAL                                                   5181    564    89%
 
 17 empty files skipped.

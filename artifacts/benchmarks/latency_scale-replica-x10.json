@@ -1,0 +1,54 @@
+{
+ "dataset": "scale-replica-x10",
+ "row_count": 25153200,
+ "statement_timeout": "5s",
+ "runs": 3,
+ "latency": {
+  "portfolio_monthly": {
+   "error": "AppError",
+   "code": "QUERY_TIMEOUT",
+   "completed_runs": 0
+  },
+  "dpd_by_product": {
+   "p50_ms": 2029.9,
+   "max_ms": 2350.9
+  },
+  "vintage_by_cohort": {
+   "error": "AppError",
+   "code": "QUERY_TIMEOUT",
+   "completed_runs": 0
+  },
+  "roll_rate": {
+   "p50_ms": 2558.6,
+   "max_ms": 2952.5
+  },
+  "group_event_rate:history_band": {
+   "error": "AppError",
+   "code": "QUERY_TIMEOUT",
+   "completed_runs": 0
+  },
+  "group_event_rate:cohort_quarter": {
+   "p50_ms": 1876.5,
+   "max_ms": 2053.4
+  },
+  "data_quality": {
+   "error": "AppError",
+   "code": "QUERY_TIMEOUT",
+   "completed_runs": 0
+  },
+  "dbr_stress": {
+   "error": "AppError",
+   "code": "QUERY_TIMEOUT",
+   "completed_runs": 0
+  },
+  "ltv_utilization": {
+   "p50_ms": 2217.3,
+   "max_ms": 2260.0
+  },
+  "first_payment_default": {
+   "error": "AppError",
+   "code": "QUERY_TIMEOUT",
+   "completed_runs": 0
+  }
+ }
+}

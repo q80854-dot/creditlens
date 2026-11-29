@@ -1,0 +1,55 @@
+{
+ "dataset": "big50k",
+ "base": "http://127.0.0.1:8002",
+ "pages": [
+  {
+   "path": "/summary",
+   "cold_ms": 3432,
+   "status": 200,
+   "cached_ms": 3184,
+   "ok": true
+  },
+  {
+   "path": "/portfolio",
+   "cold_ms": 8068,
+   "status": 200,
+   "cached_ms": 6306,
+   "ok": true
+  },
+  {
+   "path": "/analytics/vintage?product=PERSONAL_LOAN",
+   "cold_ms": 2848,
+   "status": 200,
+   "cached_ms": 2811,
+   "ok": true
+  },
+  {
+   "path": "/analytics/roll-rate?product=PERSONAL_LOAN",
+   "cold_ms": 1234,
+   "status": 200,
+   "cached_ms": 1187,
+   "ok": true
+  },
+  {
+   "path": "/analytics/segments?dimension=cohort_quarter&product=PERSONAL_LOAN",
+   "cold_ms": 513,
+   "status": 200,
+   "cached_ms": 663,
+   "ok": true
+  },
+  {
+   "path": "/analytics/stress?income_shock=20&rate_shock=200",
+   "cold_ms": 476,
+   "status": 200,
+   "cached_ms": 688,
+   "ok": true
+  },
+  {
+   "path": "/analytics/quality",
+   "cold_ms": 2404,
+   "status": 200,
+   "cached_ms": 2490,
+   "ok": true
+  }
+ ]
+}

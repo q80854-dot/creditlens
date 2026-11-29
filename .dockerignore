@@ -18,3 +18,5 @@ artifacts
 **/__pycache__
 .env
 .env.*
+
+large_import/

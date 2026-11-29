@@ -23,6 +23,11 @@ from .models import Dataset, ImportJob, MappingTemplate
 from .schemas import KIND_LABELS, KINDS, SCHEMAS, header
 
 
+
+def _large_hint():
+    from .mapping import LARGE_FILE_HINT
+    return LARGE_FILE_HINT
+
 @require_GET
 @workspace_view(roles=BUSINESS_ROLES)
 def datasets_view(request):
@@ -113,7 +118,7 @@ def import_upload(request, job_id):
     if kind not in SCHEMAS:
         raise AppError(400, "UNKNOWN_SCHEMA", "未知的檔案種類。")
     if getattr(request, "upload_too_large", False):
-        raise AppError(413, "FILE_TOO_LARGE", "檔案超過 25 MiB 上限。")
+        raise AppError(413, "FILE_TOO_LARGE", "檔案超過網頁 25 MiB 上限。" + _large_hint())
     f = request.FILES.get("file")
     if f is None:
         raise AppError(400, "FILE_REQUIRED", "請選擇 CSV 檔案。")
@@ -171,7 +176,7 @@ def map_upload(request):
     if request.POST.get("declare_synthetic") != "yes":
         raise AppError(400, "SOURCE_DECLARATION_REQUIRED", "必須聲明檔案為合成或公開測試資料、不含真實個資。")
     if getattr(request, "upload_too_large", False):
-        raise AppError(413, "FILE_TOO_LARGE", "檔案超過 25 MiB 上限。")
+        raise AppError(413, "FILE_TOO_LARGE", "檔案超過網頁 25 MiB 上限。" + _large_hint())
     f = request.FILES.get("file")
     if f is None:
         raise AppError(400, "FILE_REQUIRED", "請選擇 CSV 檔案。")

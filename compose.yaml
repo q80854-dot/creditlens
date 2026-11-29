@@ -86,6 +86,19 @@ services:
     <<: *hardening
     tmpfs: ["/tmp", "/app/data/staging:size=256m,uid=10001,gid=10001,mode=0700"]
 
+  bigimport:   # large-file import (ADR-016): same validation pipeline as the web mapping import, raised size limits only
+    image: creditlens-app:local
+    profiles: ["tools"]
+    entrypoint: ["python", "manage.py", "import_large"]
+    environment: {CREDITLENS_DB_HOST: db, CREDITLENS_DB_ROLE: app, CREDITLENS_SECRETS_DIR: /run/secrets-all/app}
+    volumes: ["secrets:/run/secrets-all:ro", "./large_import:/import:ro"]   # put the CSV in ./large_import (read-only inside)
+    networks: [backend]
+    <<: *hardening
+    mem_limit: 8g          # cap, not a reservation: ~2.9 GB measured for 50,000 customers x 18 months
+    cpus: 2
+    pids_limit: 100
+    tmpfs: ["/tmp", "/app/data/staging:size=700m,uid=10001,gid=10001,mode=0700"]
+
   creds:
     image: creditlens-app:local
     profiles: ["tools"]

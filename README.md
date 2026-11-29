@@ -68,6 +68,7 @@ docker compose run --rm creds
 | `啟動展示.bat` | 每次展示：啟動網站、等就緒、**自動打開瀏覽器**、顯示帳號密碼與目前的 MFA 驗證碼（約 30 秒） |
 | `停止展示.bat` | 展示結束：停止網站（資料保留） |
 | `SQL練習.bat` | 開啟**唯讀** SQL 練習視窗（搭配 [docs/SQL_GUIDE.md](docs/SQL_GUIDE.md)） |
+| `大檔匯入.bat` | 匯入超過網頁上限的大檔（約 1.3 萬～10 萬名客戶）：把 CSV 放進 `large_import` 資料夾後雙擊；先檢查、確認後才匯入（說明見 [docs/SCALE_GUIDE.md](docs/SCALE_GUIDE.md)） |
 
 若 Windows 跳出「Windows 已保護您的電腦」，按「其他資訊」→「仍要執行」（這是本機下載檔案的一般提示）。
 
@@ -131,6 +132,7 @@ make setup && make seed && make run
 | 文件 | 內容 |
 |---|---|
 | [docs/LEARNING_GUIDE.md](docs/LEARNING_GUIDE.md) | **使用教學（從零開始）**：啟動、各頁怎麼看、統計觀念、自我測驗 |
+| [docs/SCALE_GUIDE.md](docs/SCALE_GUIDE.md) | **資料量變大時**：5 萬、10 萬、100 萬名客戶能不能分析（白話說明＋實測數字＋大檔匯入步驟） |
 | [docs/STATUS.md](docs/STATUS.md) | 發布狀態、功能、金融驗算、SEC01–SEC25、效能、剩餘缺口 |
 | [docs/DEMO.md](docs/DEMO.md) | 5–8 分鐘面試展示腳本 |
 | [docs/SQL_GUIDE.md](docs/SQL_GUIDE.md) | SQL 面試準備：用本專案資料學核心語法、陷阱、常見題目（附實際執行結果） |
