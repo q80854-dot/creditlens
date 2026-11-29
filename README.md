@@ -130,6 +130,7 @@ make setup && make seed && make run
 
 | 文件 | 內容 |
 |---|---|
+| [docs/LEARNING_GUIDE.md](docs/LEARNING_GUIDE.md) | **使用教學（從零開始）**：啟動、各頁怎麼看、統計觀念、自我測驗 |
 | [docs/STATUS.md](docs/STATUS.md) | 發布狀態、功能、金融驗算、SEC01–SEC25、效能、剩餘缺口 |
 | [docs/DEMO.md](docs/DEMO.md) | 5–8 分鐘面試展示腳本 |
 | [docs/SQL_GUIDE.md](docs/SQL_GUIDE.md) | SQL 面試準備：用本專案資料學核心語法、陷阱、常見題目（附實際執行結果） |
