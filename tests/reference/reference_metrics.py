@@ -117,7 +117,7 @@ class Ref:
             term = min((k for k, r in obs.items() if r["state"] != "OPEN"), default=None)
             closed = min((k for k, r in obs.items() if r["state"] == "CLOSED"), default=None)
             ev = min((k for k, r in obs.items() if (r["state"] == "OPEN" and r["dpd"] >= 30) or r["state"] == "CHARGED_OFF"), default=None)
-            known = math.inf if term is not None and term <= ct else ct
+            known = math.inf if (term is not None and term <= ct) or (ev is not None and ev <= ct) else ct
             for k in range(months_diff(cohort, as_of) + 1):
                 c = cells[(cohort, k)]
                 c["cohort_n"] += 1
@@ -183,7 +183,12 @@ class Ref:
             else:
                 prior = [p["dpd"] for m, p in s.items() if lo <= m < as_of and p["dpd"] is not None]
                 mx = max(prior) if prior else None
-                g = "0:無前期資料" if mx is None else "1:0" if mx == 0 else "2:1-29" if mx < 30 else "3:30+"
+                if mx is not None and mx >= 30:
+                    g = "3:30+"                                     # a confirmed 30+ needs no further months
+                elif len(prior) < min(6, mob):
+                    g = "4:前期資料不完整"                          # a missing month is never a clean month
+                else:
+                    g = "0:無前期資料" if mx is None else "1:0" if mx == 0 else "2:1-29"
             cell = out[(g, ln["product"])]
             cell[0] += 1
             cell[1] += r["dpd"] >= 30
@@ -270,7 +275,7 @@ class Ref:
             if cohort < self.first:
                 continue
             s = self.snaps.get(lk, {})
-            fdds = [r["fdd"] for r in s.values() if r["fdd"] is not None]
+            fdds = [r["fdd"] for m, r in s.items() if r["fdd"] is not None and m <= as_of]
             if not fdds:
                 continue
             w0 = month_end(min(fdds).year, min(fdds).month)
@@ -282,8 +287,9 @@ class Ref:
                 ct += 1
             term = min((k for k, r in obs.items() if r["state"] != "OPEN"), default=None)
             ev = min((k for k, r in obs.items() if (r["state"] == "OPEN" and r["dpd"] >= 30) or r["state"] == "CHARGED_OFF"), default=None)
-            known = ct >= 2 or (term is not None and term <= ct)
-            matured = w2 <= as_of or (term is not None and term <= ct)
+            settled = (term is not None and term <= ct) or (ev is not None and ev <= ct)
+            known = ct >= 2 or settled
+            matured = w2 <= as_of or settled
             c = out[(cohort, ln["product"])]
             c["loans"] += 1
             c["eligible"] += known

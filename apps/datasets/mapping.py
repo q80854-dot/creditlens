@@ -195,6 +195,11 @@ def strip_pii(token: str, encoding: str) -> list:
     Returns [{"name": header, "reason": "欄位名稱" | "內容樣式"}] (header names only, never values)."""
     text = _read_text(token, encoding)
     hdr, rows = _rows(text)
+    if any(looks_personal(h) for h in hdr):
+        # A header cell with a personal-data pattern means the first row is data (file without header row) or the header
+        # itself carries personal data. Header names are shown and stored in the conversion notes, so reject outright.
+        discard(token)
+        raise ImportRejected("PII_IN_HEADER")
     removed = {}
     for j, h in enumerate(hdr):
         if PII_HEADER.search(h):
@@ -315,21 +320,30 @@ class Converter:
         v = v.strip()
         if not v:
             return None
-        if self.cfg.get("thousands"):
-            v = v.replace(",", "")
+        v = self._strip_thousands(v, "INVALID_AMOUNT")
         if not re.fullmatch(r"\d{1,16}(\.\d+)?", v):
             raise MappingError("INVALID_AMOUNT")
         return Decimal(v).quantize(Decimal("0.01"))
 
+    def _strip_thousands(self, v, code):
+        """Only well-formed digit groups are accepted (1,234,567.89); '1,2,3' or '12,34.5' are rejected, never guessed."""
+        if "," not in v:
+            return v
+        if not self.cfg.get("thousands") or not re.fullmatch(r"\d{1,3}(,\d{3})+(\.\d+)?", v):
+            raise MappingError(code)
+        return v.replace(",", "")
+
     def rate(self, v):
-        v = v.strip().rstrip("%")
+        v = v.strip()
+        has_pct = v.endswith("%")
+        v = v[:-1].strip() if has_pct else v
         if not v:
             return None
         try:
             r = Decimal(v)
         except InvalidOperation:
             raise MappingError("INVALID_RATE") from None
-        if self.cfg.get("rate_unit") == "percent":
+        if has_pct or self.cfg.get("rate_unit") == "percent":   # "0.5%" always means 0.005, whatever the unit setting
             r = r / 100
         if r < 0 or r > 1:
             raise MappingError("RATE_OUT_OF_RANGE")
@@ -339,8 +353,7 @@ class Converter:
         v = v.strip()
         if not v:
             return None
-        if self.cfg.get("thousands"):
-            v = v.replace(",", "")
+        v = self._strip_thousands(v, "INVALID_INTEGER")
         if not re.fullmatch(r"\d{1,5}", v):
             raise MappingError("INVALID_INTEGER")
         return int(v)
@@ -480,9 +493,11 @@ def convert(token: str, cfg: dict, out_dir: Path) -> dict:
             if rec.get(src) is not None:
                 cm[dst] = rec[src]
         if rec["product"] == "CREDIT_CARD" and state == "OPEN":
-            if rec.get("card_limit") is not None:
+            if rec.get("card_limit") is not None:   # balance and limit over the SAME cards, else utilisation is inflated
                 cm["limit"] = (cm["limit"] or 0) + rec["card_limit"]
-            cm["cbal"] = (cm["cbal"] or 0) + rec["principal_balance"]
+                cm["cbal"] = (cm["cbal"] or 0) + rec["principal_balance"]
+            else:
+                defaults.add("部分信用卡未提供額度：該卡不納入額度使用率（餘額與額度只計同一組卡片）")
         c = cust.setdefault(ck, {"month": None})
         if c["month"] is None or rec["snapshot_month"] >= c["month"]:
             c.update(month=rec["snapshot_month"], inc=cm["inc"], pay=cm["pay"], ub=cm["ub"])

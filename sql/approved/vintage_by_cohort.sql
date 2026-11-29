@@ -1,7 +1,8 @@
--- template: vintage_by_cohort | metric_version: m-2026.11-v1 | read-only, aggregate-only
+-- template: vintage_by_cohort | metric_version: m-2026.11-v2 | read-only, aggregate-only
 -- M08. MOB = month-end year/month difference, origination month = M0.
 -- cumulative ever-30+ (or charged-off) rate: denominator = cohort loans whose status is observed
--- without gaps from M0 through MOB k (or that reached a terminal state inside the observed range).
+-- without gaps from M0 through MOB k (or that reached a terminal state or a confirmed 30+ event inside the
+-- continuously observed range: ever-30+ is then settled, so later gaps do not remove the loan).
 -- Missing months / missing dpd are NOT treated as normal; such loans are counted as cum_unknown.
 -- current 30+ rate: OPEN with dpd known at MOB k. Cells after as_of (immature) are not produced.
 WITH base AS (
@@ -35,6 +36,8 @@ WITH base AS (
     GROUP BY l.loan_key, l.origination_date
 ), known AS (
     SELECT p.*, CASE WHEN p.terminal_mob IS NOT NULL AND p.terminal_mob <= p.complete_through THEN 100000
+                     -- a confirmed 30+ event is absorbing for "ever 30+": later gaps cannot undo it
+                     WHEN p.first_event_mob IS NOT NULL AND p.first_event_mob <= p.complete_through THEN 100000
                      ELSE p.complete_through END AS known_through
     FROM per_loan p
 ), grid AS (

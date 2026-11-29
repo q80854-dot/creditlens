@@ -56,3 +56,41 @@ def test_roll_rate_api_hides_suppressed_totals(monkeypatch):
     data = r.json()["data"]
     assert data["matrix"][0]["total"] is None and data["matrix"][1]["total"] == 300
     assert data["cure"]["cured"] is None and data["cure"]["denominator"] is None
+
+
+def test_headerless_file_with_pii_in_first_row_is_rejected_and_not_echoed():
+    """Security review 2026-11-29: the first data row became the 'header', so a removed column's name was a real phone
+    number that was then shown and stored in Dataset.notes."""
+    from django.core.files.uploadedfile import SimpleUploadedFile
+    ws = F.workspace()
+    ac = F.logged_in(F.user(Role.ANALYST, ws), ws)
+    body = "0912345678,L100000001,2026-01-31,100000\n0922333444,L100000002,2026-01-31,200000\n".encode()
+    ac.post("/datasets/map/upload", {"declare_synthetic": "yes", "encoding": "utf-8-sig",
+                                     "file": SimpleUploadedFile("noheader.csv", body, content_type="text/csv")})
+    page = ac.get("/datasets/map").content.decode()
+    assert "PII_IN_HEADER" in page
+    assert "0912345678" not in page and "0912345678" not in str(dict(ac.session))
+
+
+def test_password_change_old_password_guessing_is_throttled():
+    ws = F.workspace()
+    u = F.user(Role.ANALYST, ws)
+    c = F.logged_in(u, ws)
+    bad = {"old_password": "wrong-password-123456", "new_password": "a-brand-new-passphrase-2026", "new_password2": "a-brand-new-passphrase-2026"}
+    for _ in range(5):
+        c.post("/account/password", bad)
+    r = c.post("/account/password", {**bad, "old_password": F.PASSWORD})
+    assert r.status_code == 429                                    # even the correct password is refused while throttled
+    assert AuditEvent.objects.filter(action="auth.login_failed", reason_code="PASSWORD_CHANGE_OLD_INVALID").count() >= 5
+
+
+def test_reauth_does_not_carry_over_workspace_switch():
+    ws1, ws2 = F.workspace(), F.workspace()
+    u = F.user(Role.RISK_REVIEWER, ws1)
+    from apps.accounts.models import Membership
+    Membership.objects.create(user=u, workspace=ws2, role=Role.RISK_REVIEWER)
+    c = F.logged_in(u, ws1)
+    F.reauth(c)
+    c.post("/workspaces", {"workspace_id": str(ws2.pk)})
+    assert "reauth_at" not in c.session
+

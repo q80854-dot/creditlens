@@ -1,15 +1,16 @@
--- template: first_payment_default | metric_version: m-2026.11-v1 | read-only, aggregate-only
+-- template: first_payment_default | metric_version: m-2026.11-v2 | read-only, aggregate-only
 -- M11 First-payment delinquency PROXY (month-end snapshots only, therefore labelled "proxy").
 -- window W0..W2 = the 3 month-ends starting with the month of the first due date.
 -- event   = any window month with (OPEN and dpd >= 30) or CHARGED_OFF.
--- known   = window observed continuously from W0 through W2 (dpd known), OR a terminal state reached inside
---           the continuously observed part of the window.  eligible (denominator) = known.
+-- known   = window observed continuously from W0 through W2 (dpd known), OR a terminal state / a confirmed event
+--           reached inside the continuously observed part of the window (an observed event is final).  eligible (denominator) = known.
 -- matured = W2 <= as_of, or known terminal.  unknown = matured but not known (gaps / missing dpd) — never a non-event.
 -- immature = window not finished at as_of (excluded; positives must not be counted before negatives can be).
 WITH fd AS (
     SELECT s.loan_key, min(s.first_due_date) AS first_due
     FROM analytics.v_monthly_snapshot s
     WHERE s.dataset_id = %(dataset_id)s AND s.first_due_date IS NOT NULL
+      AND s.snapshot_month_end <= %(as_of)s          -- no look-ahead
     GROUP BY s.loan_key
 ), win AS (
     SELECT l.loan_key, l.product,
@@ -41,8 +42,10 @@ WITH fd AS (
     GROUP BY w.loan_key, w.product, w.cohort, w.w2
 ), flags AS (
     SELECT p.*,
-           (p.complete_through >= 2 OR (p.terminal_k IS NOT NULL AND p.terminal_k <= p.complete_through)) AS known,
-           (p.w2 <= %(as_of)s OR (p.terminal_k IS NOT NULL AND p.terminal_k <= p.complete_through)) AS matured
+           (p.complete_through >= 2 OR (p.terminal_k IS NOT NULL AND p.terminal_k <= p.complete_through)
+                OR (p.event_k IS NOT NULL AND p.event_k <= p.complete_through)) AS known,
+           (p.w2 <= %(as_of)s OR (p.terminal_k IS NOT NULL AND p.terminal_k <= p.complete_through)
+                OR (p.event_k IS NOT NULL AND p.event_k <= p.complete_through)) AS matured
     FROM per_loan p
 )
 SELECT cohort, product,

@@ -98,3 +98,21 @@ def heatn(v):
         if x < edge:
             return f"heatn-{i}"
     return "heatn-7"
+
+
+@register.filter
+def twd_yi(v):
+    """Headline amount in 億元 (exact figure is shown alongside)."""
+    if v is None:
+        return NA
+    d = Decimal(str(v))
+    return f"NT$ {d / Decimal(100_000_000):,.2f} 億" if abs(d) >= 100_000_000 else f"NT$ {d:,.0f}"
+
+
+PRODUCT_NAMES = {"ALL": "全部產品", "PERSONAL_LOAN": "個人信貸", "CREDIT_CARD": "信用卡", "MORTGAGE": "房貸"}
+
+
+@register.filter
+def product(code):
+    """Display name of a product code (one vocabulary on every page)."""
+    return PRODUCT_NAMES.get(code, code)

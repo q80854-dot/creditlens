@@ -106,9 +106,9 @@ def _reject(request, job, e: importer.ImportRejected):
 
 
 @require_POST
-@workspace_view(roles=[ANALYST], rate=None)
+@workspace_view(roles=[ANALYST], rate="import_step")
 def import_upload(request, job_id):
-    job = get_object_or_404(ImportJob, pk=job_id, workspace_id=request.workspace.pk)
+    job = get_object_or_404(ImportJob.objects.select_for_update(), pk=job_id, workspace_id=request.workspace.pk)
     kind = request.POST.get("kind")
     if kind not in SCHEMAS:
         raise AppError(400, "UNKNOWN_SCHEMA", "未知的檔案種類。")
@@ -132,9 +132,10 @@ def import_upload(request, job_id):
 
 
 @require_POST
-@workspace_view(roles=[ANALYST], rate=None)
+@workspace_view(roles=[ANALYST], rate="import_step")
 def import_publish(request, job_id):
-    job = get_object_or_404(ImportJob, pk=job_id, workspace_id=request.workspace.pk)
+    # row lock: concurrent publish/upload of the same job serialise; the second sees status != STAGING
+    job = get_object_or_404(ImportJob.objects.select_for_update(), pk=job_id, workspace_id=request.workspace.pk)
     if job.status != "STAGING":
         raise AppError(409, "JOB_NOT_STAGING", "此匯入批次已結束。")
     sid = connection.savepoint()
@@ -230,7 +231,7 @@ def map_view(request):
 
 
 @require_POST
-@workspace_view(roles=[ANALYST], rate=None)
+@workspace_view(roles=[ANALYST], rate="import_step")
 def map_convert(request):
     import shutil
 

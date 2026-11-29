@@ -24,7 +24,7 @@ def _audit_query(request, template, params):
 
 
 def base_ctx(request, ctx, **extra):
-    d = {"ds": request.dataset, "months": ctx.months if ctx else [], "metric_version": E.METRIC_VERSION,
+    d = {"ds": request.dataset, "months": ctx.months if ctx else [], "metric_version": E.METRIC_VERSION, "min_n": settings.MIN_GROUP_SIZE,
          "products": [(p, E.PRODUCT_LABELS[p]) for p in E.PRODUCTS]}
     d.update(extra)
     return d
@@ -45,12 +45,15 @@ def segments_view(request):
     _audit_query(request, "group_event_rate", params)
     chart = bar_chart([(r["label"], float(r["rate"]) if r["rate"] is not None else None) for r in res["rows"]],
                       title="分群 30+ DPD 事件率")
+    shown = [r for r in res["rows"] if r.get("pp_diff") is not None]
+    top = max(shown, key=lambda r: r["pp_diff"], default=None)
+    top = top if top is not None and top["pp_diff"] > 0 else None
     t_months, t_series = I.segment_trend(ctx, params["dimension"], q["product"] or "ALL")
     trend_chart = line_chart([m.strftime("%Y-%m") for m in t_months],
                              [(n.split(":", 1)[-1] if ":" in n else n, [float(v) if v is not None else None for v in vals]) for n, vals in t_series],
-                             title="近 6 個月各群組 30+ 事件率（抑制格不繪點）")
+                             title="近 6 個月各群組 30+ 事件率（抑制格不繪點）", highlight={str(top["label"])} if top else None)
     return render(request, "analytics/segments.html", base_ctx(request, ctx, res=res, params=params, chart=chart,
-                  dimensions=[(k, v[0]) for k, v in E.GROUP_EXPRS.items()], trend_chart=trend_chart,
+                  dimensions=[(k, v[0]) for k, v in E.GROUP_EXPRS.items()], trend_chart=trend_chart, top=top,
                   t_months=t_months, t_series=t_series))
 
 
@@ -111,7 +114,7 @@ def roll_rate_view(request):
     trend = I.roll_trend(ctx, q["product"] or "ALL")
     f = lambda v: float(v) if v is not None else None  # noqa: E731
     labels_t = [t["month"].strftime("%Y-%m") for t in trend]
-    trend_chart = line_chart(labels_t, [("CURRENT→逾期/轉銷（roll-forward）", [f(t["current_to_delinquent"]) for t in trend])],
+    trend_chart = line_chart(labels_t, [("Roll-forward", [f(t["current_to_delinquent"]) for t in trend])],
                              title="CURRENT 帳戶下月轉為逾期之比率", width=600, height=340)
     trend_chart2 = line_chart(labels_t, [("30-59→60+/轉銷", [f(t["early_to_late"]) for t in trend]), ("Cure rate", [f(t["cure"]) for t in trend])],
                               title="早期逾期惡化與 Cure rate", width=600, height=340)
@@ -129,7 +132,12 @@ def stress_view(request):
     rows, params = E.dbr_stress(ctx, q["income_shock"] or "0", q["rate_shock"] or "0", q["as_of"])
     _audit_query(request, "dbr_stress", params)
     lu, _ = E.ltv_utilization(ctx, q["as_of"])
-    return render(request, "analytics/stress.html", base_ctx(request, ctx, rows=rows, params=params, lu=lu,
+    for r in rows:   # scenario minus baseline, in percentage points
+        for k in ("dbr", "dsr"):
+            b, sc = r.get(f"{k}_over_share"), r.get(f"{k}_s_over_share")
+            r[f"{k}_delta"] = None if b is None or sc is None else (sc - b) * 100   # pp
+    total = next((r for r in rows if r["band"] == "ALL"), None)
+    return render(request, "analytics/stress.html", base_ctx(request, ctx, rows=rows, params=params, lu=lu, total=total,
                   income_shock=q["income_shock"] or "0", rate_shock=q["rate_shock"] or "0",
                   income_shocks=list(E.INCOME_SHOCKS), rate_shocks=list(E.RATE_SHOCKS),
                   dbr_threshold=E.DBR_THRESHOLD, dsr_threshold=E.DSR_THRESHOLD))
@@ -200,7 +208,7 @@ def workbench_rows(ctx, name, raw):
                 "floating_loans_missing_params"]
     elif name == "first_payment_default":
         res, p = E.first_payment_default(ctx, raw.get("product") or "ALL", raw.get("as_of"))
-        rows = [{**r, "eligible": r["eligible"] if not r["suppressed"] else "<30", "events": None if r["suppressed"] else r["events"]} for r in res["rows"]]
+        rows = [{**r, "eligible": r["eligible"] if not r["suppressed"] else f"<{settings.MIN_GROUP_SIZE}"} for r in res["rows"]]
         cols = ["cohort", "loans", "eligible", "events", "rate", "unknown", "immature", "suppressed"]
     elif name == "ltv_utilization":
         rows, p = E.ltv_utilization(ctx, raw.get("as_of"))
@@ -268,6 +276,15 @@ def research_view(request):
         roll_chart = line_chart([f"{s['from'][5:]}→{s['to'][5:]}" for s in st],
                                 [("正常→延遲", [s["current_to_delinquent"] for s in st]), ("Cure rate", [s["cure_rate"] for s in st])],
                                 title="UCI 真實資料：逐月遷移（2005 年 4–9 月）", width=600, height=340)
+    zh = {"historical 2005 Taiwan credit-card data; not representative of any current bank portfolio":
+          "2005 年台灣信用卡歷史資料，不代表任何現行銀行組合。",
+          "calibration is poor in the lowest-score decile (see calibration table): predicted probabilities must not be read as "
+          "default probabilities without recalibration": "最低分十分位校準不佳（見校準表）：未經再校準前，預測值不可直接解讀為違約機率。",
+          "association, not causation; coefficients are not individual explanations": "僅為關聯、非因果；係數不是個案解釋。",
+          "no fairness evaluation (sensitive attributes deliberately excluded; formal governance required)":
+          "未做公平性評估（刻意排除敏感屬性；需正式治理流程）。",
+          "not a credit decision tool; no individual scores are stored or displayed": "非授信決策工具；不儲存、不顯示任何個人分數。"}
+    limitations = [zh.get(x, x) for x in (res or {}).get("limitations", [])]
     audit.record("research.viewed", actor=request.user, workspace_id=request.workspace.pk, resource_type="research", resource_id="uci_350")
-    return render(request, "analytics/research.html", {"res": res, "calib_chart": calib_chart, "coef_rows": coef_rows, "roll": roll,
+    return render(request, "analytics/research.html", {"res": res, "calib_chart": calib_chart, "limitations": limitations, "coef_rows": coef_rows, "roll": roll,
                                                        "roll_chart": roll_chart})

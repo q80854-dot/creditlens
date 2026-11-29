@@ -1,3 +1,4 @@
+import re
 import time
 from datetime import timedelta
 
@@ -60,12 +61,19 @@ def security_view_page(request):
     for e in SecurityEvidence.objects.order_by("control_id", "-executed_at"):
         latest.setdefault(e.control_id, e)
     controls = [(cid, title, latest.get(cid)) for cid, title in CONTROLS]
+    # Evidence imported from the development environment carries a provenance prefix; show it once above the table
+    provenance = None
+    for _, _, e in controls:
+        m = e and re.match(r"\[(匯入自開發環境驗證[^\]]*)\]\s*", e.limitations or "")
+        if m:
+            provenance = m.group(1)
+            e.limitations = e.limitations[m.end():]
     last_chain = AuditEvent.objects.filter(action="audit.chain_verified").order_by("-id").first()
     alerts = SecurityAlert.objects.exclude(status="RESOLVED").order_by("-detected_at")[:50]
     if request.auditor_scope:
         alerts = [a for a in alerts if a.workspace_id is None or a.workspace_id in request.auditor_scope]
     summary = {s: sum(1 for _, _, e in controls if (e.status if e else "NOT_RUN") == s) for s in ("PASS", "FAIL", "NOT_RUN", "NA")}
-    return render(request, "security/security.html", {"stats": stats, "controls": controls, "last_chain": last_chain, "alerts": alerts,
+    return render(request, "security/security.html", {"stats": stats, "controls": controls, "provenance": provenance, "last_chain": last_chain, "alerts": alerts,
                                                       "summary": summary, "is_auditor": bool(request.auditor_scope), "rules": RULES,
                                                       "msg": request.session.pop("sec_msg", None)})
 

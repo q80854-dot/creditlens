@@ -22,7 +22,10 @@ def alerts_view(request):
     qs = Alert.objects.filter(workspace_id=request.workspace.pk, dataset=ctx.dataset).order_by("-observation_month", "rule_id", "group_key")
     if status in dict(STATUSES):
         qs = qs.filter(status=status)
-    return render(request, "alerts/alerts.html", {"alerts": qs[:200], "ds": ctx.dataset, "ruleset": rules.RULESET,
+    from apps.analytics.models import MetricRun
+    last_run = (MetricRun.objects.filter(workspace_id=request.workspace.pk, dataset=ctx.dataset, template="alert_rules")
+                .order_by("-created_at").first())
+    return render(request, "alerts/alerts.html", {"alerts": qs[:200], "ds": ctx.dataset, "ruleset": rules.RULESET, "last_run": last_run,
                                                   "statuses": STATUSES, "status": status, "msg": request.session.pop("alert_msg", None)})
 
 

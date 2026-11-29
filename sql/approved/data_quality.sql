@@ -1,4 +1,4 @@
--- template: data_quality | metric_version: m-2026.11-v1 | read-only, aggregate-only
+-- template: data_quality | metric_version: m-2026.11-v2 | read-only, aggregate-only
 -- M13. Each row: metric, product, month, numerator, denominator (explicit denominators).
 WITH loans AS (
     SELECT loan_key, product, origination_date FROM analytics.v_loan WHERE dataset_id = %(dataset_id)s

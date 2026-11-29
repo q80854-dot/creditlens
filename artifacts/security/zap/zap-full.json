@@ -1,8 +1,8 @@
 {
 	"@programName": "ZAP",
 	"@version": "2.17.0",
-	"@generated": "Sat, 28 Nov 2026 17:23:14",
-	"created": "2026-11-28T17:23:14.961285745Z",
+	"@generated": "Sun, 29 Nov 2026 05:48:50",
+	"created": "2026-11-29T05:48:50.337381347Z",
 	"insights":[
 		{
 			"level": "Medium",
@@ -26,7 +26,7 @@
 			"site": "",
 			"key": "insight.log.warn",
 			"description": "ZAP warnings logged - see the zap.log file for details",
-			"statistic": "15"
+			"statistic": "18"
 		},
 		{
 			"level": "Info",
@@ -91,6 +91,14 @@
 			"key": "insight.endpoint.total",
 			"description": "Count of total endpoints",
 			"statistic": "7"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://127.0.0.1:8000",
+			"key": "insight.response.slow",
+			"description": "Percentage of slow responses",
+			"statistic": "1"
 		}
 	],
 	"site":[ 
@@ -181,16 +189,6 @@
 					"desc": "<p>Check for differences in response based on fuzzed User Agent (eg. mobile sites, access as a Search Engine Crawler). Compares the response statuscode and the hashcode of the response body with the original response.</p>",
 					"instances":[ 
 						{
-							"id": "7",
-							"uri": "http://127.0.0.1:8000",
-							"nodeName": "http:\/\/127.0.0.1:8000",
-							"method": "GET",
-							"param": "Header User-Agent",
-							"attack": "Mozilla/4.0 (compatible; MSIE 8.0; Windows NT 6.1)",
-							"evidence": "",
-							"otherinfo": ""
-						},
-						{
 							"id": "4",
 							"uri": "http://127.0.0.1:8000/",
 							"nodeName": "http:\/\/127.0.0.1:8000\/",
@@ -201,19 +199,29 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "8",
+							"id": "6",
 							"uri": "http://127.0.0.1:8000/login",
 							"nodeName": "http:\/\/127.0.0.1:8000\/login",
 							"method": "GET",
 							"param": "Header User-Agent",
-							"attack": "Mozilla/4.0 (compatible; MSIE 7.0; Windows NT 6.0)",
+							"attack": "Mozilla/4.0 (compatible; MSIE 8.0; Windows NT 6.1)",
 							"evidence": "",
 							"otherinfo": ""
 						},
 						{
-							"id": "6",
-							"uri": "http://127.0.0.1:8000/login",
-							"nodeName": "http:\/\/127.0.0.1:8000\/login",
+							"id": "8",
+							"uri": "http://127.0.0.1:8000/robots.txt",
+							"nodeName": "http:\/\/127.0.0.1:8000\/robots.txt",
+							"method": "GET",
+							"param": "Header User-Agent",
+							"attack": "Mozilla/4.0 (compatible; MSIE 8.0; Windows NT 6.1)",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "9",
+							"uri": "http://127.0.0.1:8000/sitemap.xml",
+							"nodeName": "http:\/\/127.0.0.1:8000\/sitemap.xml",
 							"method": "GET",
 							"param": "Header User-Agent",
 							"attack": "Mozilla/4.0 (compatible; MSIE 8.0; Windows NT 6.1)",
@@ -238,7 +246,7 @@
 					"reference": "<p>https://owasp.org/www-project-web-security-testing-guide/</p>",
 					"cweid": "0",
 					"wascid": "0",
-					"sourceid": "1149"
+					"sourceid": "1146"
 				}
 			]
 		}

@@ -9,18 +9,18 @@
 {% if facts %}<div class="card facts" aria-label="重點摘要"><h2 class="mt0">重點摘要 <span class="note">（依核准查詢結果自動彙整之描述性統計；非因果推論、非授信建議）</span></h2><ul>
 {% for f in facts %}<li class="fact-{{ f.level }}"><span class="badge b-syn">{{ f.metric }}</span> {{ f.text }} <a href="{{ f.link }}">檢視</a></li>{% endfor %}</ul></div>{% endif %}
 {% if latest %}<div class="kpis">
-<div class="kpi"><div class="k">Active exposure（M01）</div><div class="v">{{ latest.open_balance|twd }}</div><div class="s">OPEN 帳戶 {{ latest.open_accounts|num }} 戶</div></div>
+<div class="kpi"><div class="k">Active exposure（M01）</div><div class="v">{{ latest.open_balance|twd_yi }}</div><div class="s">{{ latest.open_balance|twd }} · OPEN {{ latest.open_accounts|num }} 戶</div></div>
 <div class="kpi"><div class="k">30+ DPD 件數比率（M02）</div><div class="v">{{ latest.rate30_accounts|pct }}</div><div class="s">{{ latest.dpd30_accounts|num }} / {{ latest.dpd_known_accounts|num }}（分母：DPD 已知之 OPEN 帳戶）{% if prev %} · 前月 {{ prev.rate30_accounts|pct }}{% endif %}</div></div>
 <div class="kpi"><div class="k">30+ DPD 餘額比率（M03）</div><div class="v">{{ latest.rate30_balance|pct }}</div><div class="s">分母：DPD 已知之 OPEN 本金</div></div>
 <div class="kpi"><div class="k">90+ DPD 件數 / 餘額比率</div><div class="v">{{ latest.rate90_accounts|pct }}</div><div class="s">餘額 {{ latest.rate90_balance|pct }}；非法定逾放比（NPL）</div></div>
 <div class="kpi"><div class="k">DPD 缺漏（另計）</div><div class="v">{{ latest.dpd_missing_accounts|num }}</div><div class="s">不納入比率分母</div></div>
 </div>{% endif %}
-<div class="card">{{ chart }}<p class="note">缺漏或零分母月份不繪點（不以 0% 代替）。下表為圖表文字替代。</p></div>
-<div class="grid2"><div class="card">{{ prod_chart }}<p class="note">產品各自計算（分母為該產品 DPD 已知之 OPEN 帳戶），不同產品定義不混用。</p></div>
-<div class="card">{{ dist_chart }}<p class="note">各產品 as_of 月末逾期區間占比；DPD 缺漏者不納入（另列）。</p></div></div>
-<div class="card">{{ expo }}</div>
+<div class="card"><h3 class="chart-h">30+ / 60+ / 90+ DPD {% if measure == "balance" %}餘額{% else %}件數{% endif %}比率（月末）</h3>{{ chart }}<p class="note">顏色由淺到深代表逾期嚴重度。缺漏或零分母月份不繪點（不以 0% 代替）；下方「月度明細」為圖表文字替代。</p></div>
+<div class="grid2"><div class="card"><h3 class="chart-h">各產品 30+ DPD 比率</h3>{{ prod_chart }}<p class="note">產品各自計算（分母為該產品 DPD 已知之 OPEN 帳戶），不同產品定義不混用。</p></div>
+<div class="card"><h3 class="chart-h">as_of 月末 DPD 區間分布</h3>{{ dist_chart }}<p class="note">各產品 as_of 月末逾期區間占比；DPD 缺漏者不納入（另列）。</p></div></div>
+<div class="card"><h3 class="chart-h">Active exposure（OPEN 本金餘額，億元）</h3>{{ expo }}</div>
 <h2>產品結構（as_of {{ params.as_of }}）</h2><div class="scroll"><table><thead><tr><th>產品</th><th class="n">OPEN 戶數</th><th class="n">OPEN 本金</th><th class="n">30+ 件數率</th><th class="n">30+ 餘額率</th><th class="n">60+ 件數率</th><th class="n">90+ 件數率</th><th class="n">90+ 餘額率</th><th class="n">DPD 缺漏</th></tr></thead><tbody>
-{% for r in by_prod %}<tr><td>{{ r.product }}</td><td class="n">{{ r.open_accounts|num }}</td><td class="n">{{ r.open_balance|twd }}</td><td class="n">{{ r.rate30_accounts|pct }}</td><td class="n">{{ r.rate30_balance|pct }}</td><td class="n">{{ r.rate60_accounts|pct }}</td><td class="n">{{ r.rate90_accounts|pct }}</td><td class="n">{{ r.rate90_balance|pct }}</td><td class="n">{{ r.dpd_missing_accounts|num }}</td></tr>{% endfor %}
+{% for r in by_prod %}<tr><td>{{ r.product|product }}</td><td class="n">{{ r.open_accounts|num }}</td><td class="n">{{ r.open_balance|twd }}</td><td class="n">{{ r.rate30_accounts|pct }}</td><td class="n">{{ r.rate30_balance|pct }}</td><td class="n">{{ r.rate60_accounts|pct }}</td><td class="n">{{ r.rate90_accounts|pct }}</td><td class="n">{{ r.rate90_balance|pct }}</td><td class="n">{{ r.dpd_missing_accounts|num }}</td></tr>{% endfor %}
 </tbody></table></div>
 <h2>DPD 區間分布明細</h2><div class="scroll"><table><thead><tr><th>產品</th><th class="n">DPD 已知</th>{% for k in dist_keys %}<th class="n">{{ k }}</th>{% endfor %}<th class="n">DPD 缺漏</th></tr></thead><tbody>
 {% for d in dist %}<tr><td>{{ d.label }}</td><td class="n">{{ d.known|num }}</td>{% for k in dist_keys %}<td class="n">{{ d.buckets|get:k|num }}<br><span class="note">{{ d.shares|get:k|pct }}</span></td>{% endfor %}<td class="n">{{ d.missing|num }}</td></tr>{% endfor %}</tbody></table></div>

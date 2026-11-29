@@ -6,7 +6,7 @@
   "cpus": 4,
   "postgres": "16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)"
  },
- "generate_s": 11.3,
+ "generate_s": 11.5,
  "file_rows": {
   "customers": 50000,
   "loans": 60000,
@@ -19,7 +19,7 @@
   "monthly_snapshots": 48.5,
   "customer_monthly_snapshots": 30.4
  },
- "import_publish_s": 152.0,
+ "import_publish_s": 138.1,
  "crosscheck": {
   "checks": 5349,
   "mismatches": 0,
@@ -27,49 +27,49 @@
  },
  "latency_warm_15runs": {
   "portfolio_monthly": {
-   "p50_ms": 393.7,
-   "p95_ms": 443.8,
-   "max_ms": 444.7
+   "p50_ms": 378.4,
+   "p95_ms": 398.7,
+   "max_ms": 435.3
   },
   "dpd_by_product": {
-   "p50_ms": 65.8,
-   "p95_ms": 69.5,
-   "max_ms": 69.8
+   "p50_ms": 74.7,
+   "p95_ms": 96.0,
+   "max_ms": 114.3
   },
   "vintage_by_cohort": {
-   "p50_ms": 1685.5,
-   "p95_ms": 1825.1,
-   "max_ms": 2040.9
+   "p50_ms": 1674.1,
+   "p95_ms": 1748.8,
+   "max_ms": 1820.9
   },
   "roll_rate": {
-   "p50_ms": 109.8,
-   "p95_ms": 131.9,
-   "max_ms": 157.7
+   "p50_ms": 118.5,
+   "p95_ms": 140.9,
+   "max_ms": 143.2
   },
   "group_event_rate": {
-   "p50_ms": 210.4,
-   "p95_ms": 247.3,
-   "max_ms": 251.8
+   "p50_ms": 247.9,
+   "p95_ms": 301.4,
+   "max_ms": 325.0
   },
   "data_quality": {
-   "p50_ms": 1303.9,
-   "p95_ms": 1419.4,
-   "max_ms": 1474.5
+   "p50_ms": 1320.6,
+   "p95_ms": 1363.6,
+   "max_ms": 1372.6
   },
   "dbr_stress": {
-   "p50_ms": 336.3,
-   "p95_ms": 382.1,
-   "max_ms": 382.3
+   "p50_ms": 357.7,
+   "p95_ms": 396.9,
+   "max_ms": 402.8
   },
   "ltv_utilization": {
-   "p50_ms": 107.7,
-   "p95_ms": 118.4,
-   "max_ms": 127.8
+   "p50_ms": 124.1,
+   "p95_ms": 128.6,
+   "max_ms": 128.9
   },
   "first_payment_default": {
-   "p50_ms": 523.6,
-   "p95_ms": 552.6,
-   "max_ms": 593.3
+   "p50_ms": 490.5,
+   "p95_ms": 549.0,
+   "max_ms": 577.7
   }
  }
 }

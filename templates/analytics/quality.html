@@ -1,9 +1,9 @@
 {% extends "base.html" %}{% load fmt %}{% block title %}資料品質{% endblock %}{% block content %}
-<h1>資料品質（M13）</h1><p class="lead">所有比率皆列出分子與分母。缺月不視為正常繳款或結清；DPD 缺漏不納入逾期比率分母；收入缺漏或為 0 時 DBR／償債比標 N/A。資料品質不足時，相關分析需審慎解讀。</p>
+<h1>資料品質<span class="specid">M13</span></h1><p class="lead">所有比率皆列出分子與分母。缺月不視為正常繳款或結清；DPD 缺漏不納入逾期比率分母；收入缺漏或為 0 時 DBR／償債比標 N/A。資料品質不足時，相關分析需審慎解讀。</p>
 {% include "partials/dsmeta.html" %}
 {% if stale %}<p class="warn" role="status">資料陳舊：as_of 距今 {{ stale_days }} 天（> 60 天示意門檻）。</p>{% else %}<p class="note">資料新鮮度：as_of 距今 {{ stale_days }} 天。</p>{% endif %}
 <div class="scroll"><table><thead><tr><th>指標</th><th>產品</th><th class="n">分子</th><th class="n">分母</th><th class="n">比例</th></tr></thead><tbody>
-{% for r in summary %}<tr><td>{% if r.metric == 'income_missing_or_zero' %}客戶收入缺漏或為 0{% else %}OPEN 列 DPD 缺漏{% endif %}</td><td>{{ r.product }}</td><td class="n">{{ r.numerator|num }}</td><td class="n">{{ r.denominator|num }}</td><td class="n">{{ r.rate|pct }}</td></tr>{% endfor %}
+{% for r in summary %}<tr><td>{% if r.metric == 'income_missing_or_zero' %}客戶收入缺漏或為 0{% else %}OPEN 列 DPD 缺漏{% endif %}</td><td>{{ r.product|product }}</td><td class="n">{{ r.numerator|num }}</td><td class="n">{{ r.denominator|num }}</td><td class="n">{{ r.rate|pct }}</td></tr>{% endfor %}
 <tr><td>首期逾期 proxy 觀察窗不完整（未知）</td><td>ALL</td><td class="n">{{ fpd.total.unknown|num }}</td><td class="n">{{ fpd.total.unknown|add:fpd.total.eligible|num }}</td><td class="n">—</td></tr>
 </tbody></table></div>
 <h2>缺月率熱度圖（前月 OPEN、當月無快照）</h2>

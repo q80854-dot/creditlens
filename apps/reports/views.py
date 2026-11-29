@@ -12,7 +12,7 @@ from apps.accounts.services import rate_hit
 from apps.analytics import engine as E
 from apps.analytics.views import empty
 from apps.audit import service as audit
-from apps.core.errors import AppError
+from apps.core.errors import AppError, error_response
 from apps.datasets.context import current_dataset
 
 from . import service
@@ -85,7 +85,8 @@ def report_download(request, report_id):
     if not ok:
         audit.record("report.export_rate_limited", actor=request.user, workspace_id=request.workspace.pk, resource_type="report",
                      resource_id=str(rep.pk), decision="DENY", outcome="FAILURE", reason_code="RATE_LIMIT_EXPORT")
-        raise AppError(429, "RATE_LIMIT_EXPORT", "匯出次數已達上限，請稍後再試。", retry_after=retry)
+        # returned (not raised) so the transaction commits and the denial stays in the audit log for detection rules
+        return error_response(request, 429, "RATE_LIMIT_EXPORT", "匯出次數已達上限，請稍後再試。", retry)
     body = service.export_text(rep, request.user)
     Report.objects.filter(pk=rep.pk).update(download_count=F("download_count") + 1)
     audit.record("report.downloaded", actor=request.user, workspace_id=request.workspace.pk, resource_type="report", resource_id=str(rep.pk),

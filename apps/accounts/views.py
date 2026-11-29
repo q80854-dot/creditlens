@@ -165,6 +165,7 @@ def workspace_select(request):
                          decision="DENY", outcome="FAILURE", reason_code="NOT_MEMBER")
             return error_response(request, 404, "NOT_FOUND")
         request.session.cycle_key()  # privilege context change
+        request.session.pop("reauth_at", None)   # re-authentication is per workspace context, never carried over
         request.session["workspace_id"] = str(ws)
         request.session.pop("dataset_id", None)
         audit.record("workspace.selected", actor=request.user, workspace_id=ws, resource_type="workspace", resource_id=str(ws))
@@ -178,8 +179,13 @@ def workspace_select(request):
 @authenticated
 def password_change(request):
     form = PasswordChangeForm(request.user, request.POST or None)
+    if request.method == "POST" and _throttled(request, request.user.username):
+        # same throttle as login/reauth: a hijacked session must not become an unlimited password oracle
+        form.add_error(None, "嘗試次數過多，請稍後再試。")
+        return render(request, "accounts/password.html", {"form": form}, status=429)
     if request.method == "POST" and form.is_valid():
         if not request.user.check_password(form.cleaned_data["old_password"]):
+            _fail(request, request.user.username, "PASSWORD_CHANGE_OLD_INVALID")
             form.add_error("old_password", "目前密碼不正確。")
         else:
             request.user.set_password(form.cleaned_data["new_password"])

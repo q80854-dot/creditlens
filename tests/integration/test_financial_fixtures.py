@@ -25,7 +25,7 @@ def _dpd_fixture(ws, tmp_path):
 def test_M01_M02_M03_dpd_rates_hand_calculated(tmp_path):
     ws = F.workspace()
     ds = _dpd_fixture(ws, tmp_path)
-    rows, _ = E.portfolio(F.ctx_for(ds))
+    rows, _ = E.portfolio(F.ctx_for(ds), min_n=1)
     r = rows[0]
     assert r["open_accounts"] == 5                      # CLOSED excluded
     assert r["open_balance"] == Decimal("2000.00")      # M01: 100+200+300+400+1000 (OPEN only)
@@ -34,7 +34,7 @@ def test_M01_M02_M03_dpd_rates_hand_calculated(tmp_path):
     assert r["rate30_balance"] == Decimal("0.9")        # 900/1000
     assert r["rate90_accounts"] == Decimal("0.25")      # 1/4
     assert r["rate90_balance"] == Decimal("0.4")        # 400/1000
-    by_prod, _ = E.dpd_by_product(F.ctx_for(ds))
+    by_prod, _ = E.dpd_by_product(F.ctx_for(ds), min_n=1)
     assert [p["product"] for p in by_prod] == ["PERSONAL_LOAN"]
 
 
@@ -42,7 +42,7 @@ def test_zero_denominator_is_na_not_zero(tmp_path):
     ws = F.workspace()
     ds = F.publish(ws, tmp_path, [{"customer_key": F.ck(1)}], [{"loan_key": F.lk(1), "customer_key": F.ck(1)}],
                    [{"loan_key": F.lk(1), "snapshot_month_end": M, "dpd": ""}])
-    r = E.portfolio(F.ctx_for(ds))[0][0]
+    r = E.portfolio(F.ctx_for(ds), min_n=1)[0][0]
     assert r["dpd_known_accounts"] == 0
     assert r["rate30_accounts"] is None and r["rate90_balance"] is None
 
@@ -189,8 +189,8 @@ def test_time_travel_future_data_does_not_change_history(tmp_path):
     b, _ = E.vintage(F.ctx_for(truncated), min_n=1, as_of="2026-02-28")
     strip = lambda rows: [{k: v for k, v in r.items()} for r in rows]  # noqa: E731
     assert strip(a) == strip(b)
-    pa, _ = E.portfolio(F.ctx_for(full), as_of="2026-02-28")
-    pb, _ = E.portfolio(F.ctx_for(truncated), as_of="2026-02-28")
+    pa, _ = E.portfolio(F.ctx_for(full), as_of="2026-02-28", min_n=1)
+    pb, _ = E.portfolio(F.ctx_for(truncated), as_of="2026-02-28", min_n=1)
     assert pa == pb
 
 
@@ -268,3 +268,48 @@ def test_M11_first_payment_delinquency_proxy_hand_values(tmp_path):
     assert jan["rate"] == Decimal(1) / Decimal(3)
     mar = next(r for r in res["rows"] if str(r["cohort"]) == "2026-03-31")
     assert (mar["eligible"], mar["immature"], mar["rate"]) == (0, 1, None)
+
+
+def test_M08_confirmed_event_then_gap_stays_counted(tmp_path):
+    """Analyst review 2026-11-29: a loan that is already 30+ must not leave numerator/denominator when a later
+    month is missing (ever-30+ is settled). Hand values: 4 loans, loan1 30+ at M1, its M2 snapshot missing."""
+    ws = F.workspace()
+    customers = [{"customer_key": F.ck(i)} for i in range(1, 5)]
+    loans = [{"loan_key": F.lk(i), "customer_key": F.ck(i), "origination_date": "2026-01-10"} for i in range(1, 5)]
+    months = ["2026-01-31", "2026-02-28", "2026-03-31"]
+    snaps = [{"loan_key": F.lk(1), "snapshot_month_end": months[0], "dpd": "0"},
+             {"loan_key": F.lk(1), "snapshot_month_end": months[1], "dpd": "40"}]
+    snaps += [{"loan_key": F.lk(i), "snapshot_month_end": m, "dpd": "0"} for i in range(2, 5) for m in months]
+    ds = F.publish(ws, tmp_path, customers, loans, snaps)
+    g = {r["mob"]: r for r in E.vintage(F.ctx_for(ds), min_n=1)[0]}
+    assert g[1]["cum_rate"] == Decimal("0.25")
+    assert (g[2]["cum_known"], g[2]["cum_unknown"], g[2]["cum_rate"]) == (4, 0, Decimal("0.25"))   # was 3 / 1 / 0
+
+
+def test_M11_confirmed_event_then_gap_is_an_event_not_unknown(tmp_path):
+    """First due 2026-02 -> window Feb/Mar/Apr. Loan1 35 DPD in Feb, then no snapshots; loans 2-4 clean."""
+    ws = F.workspace()
+    customers = [{"customer_key": F.ck(i)} for i in range(1, 5)]
+    loans = [{"loan_key": F.lk(i), "customer_key": F.ck(i), "origination_date": "2026-01-10"} for i in range(1, 5)]
+    fd = {"first_due_date": "2026-02-10"}
+    months = ["2026-01-31", "2026-02-28", "2026-03-31", "2026-04-30"]
+    snaps = [{"loan_key": F.lk(1), "snapshot_month_end": m, "dpd": d, **fd} for m, d in (("2026-01-31", "0"), ("2026-02-28", "35"))]
+    snaps += [{"loan_key": F.lk(i), "snapshot_month_end": m, "dpd": "0", **fd} for i in range(2, 5) for m in months]
+    ds = F.publish(ws, tmp_path, customers, loans, snaps)
+    res, _ = E.first_payment_default(F.ctx_for(ds), min_n=1)
+    jan = next(r for r in res["rows"] if str(r["cohort"]) == "2026-01-31")
+    assert (jan["eligible"], jan["events"], jan["unknown"]) == (4, 1, 0)                            # was 3 / 0 / 1
+    assert jan["rate"] == Decimal("0.25")
+
+
+def test_M12_history_band_missing_months_are_not_a_clean_history(tmp_path):
+    """Loan A: observed Dec/Jan/Feb with dpd 0 -> '1:0'. Loan B: only Dec observed (Jan/Feb missing) -> incomplete, not '1:0'."""
+    ws = F.workspace()
+    customers = [{"customer_key": F.ck(i)} for i in (1, 2)]
+    loans = [{"loan_key": F.lk(i), "customer_key": F.ck(i), "origination_date": "2025-12-10"} for i in (1, 2)]
+    snaps = [{"loan_key": F.lk(1), "snapshot_month_end": m, "dpd": "0"} for m in ("2025-12-31", "2026-01-31", "2026-02-28", "2026-03-31")]
+    snaps += [{"loan_key": F.lk(2), "snapshot_month_end": m, "dpd": "0"} for m in ("2025-12-31", "2026-03-31")]
+    ds = F.publish(ws, tmp_path, customers, loans, snaps)
+    res, _ = E.segments(F.ctx_for(ds), "history_band", "ALL", "2026-03-31", min_n=1)
+    groups = {r["group_key"]: r["n"] for r in res["rows"]}
+    assert groups == {"1:0": 1, "4:前期資料不完整": 1}

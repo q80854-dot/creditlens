@@ -258,3 +258,17 @@ def test_SEC13_differencing_guard_on_product_filter(tmp_path):
     assert allp["rows"][0]["n"] == 45 and allp["rows"][0]["suppressed"] is None
     # all - PL would reveal the 5-account CC cell, so PL view is suppressed
     assert pl["rows"][0]["suppressed"] == "DIFFERENCING_GUARD" and pl["rows"][0]["n"] is None
+
+
+def test_export_rate_limit_denial_is_kept_in_audit_log(report_env, monkeypatch):
+    """Security review 2026-11-29: the denial was written inside the rolled-back transaction, so EXPORT_LIMIT never fired."""
+    from apps.audit.models import AuditEvent
+    from apps.reports import views as RV
+    ws, other, ds, ac, r1, r2, rid, rev1 = report_env
+    F.reauth(r1)
+    assert r1.post(f"/reports/{rid}/approve").status_code == 302
+    F.reauth(r2)
+    monkeypatch.setattr(RV, "rate_hit", lambda kind, key: (False, 60))
+    resp = r2.post(f"/reports/{rid}/download", {"reason": "monthly review"})
+    assert resp.status_code == 429
+    assert AuditEvent.objects.filter(action="report.export_rate_limited", resource_id=rid).exists()

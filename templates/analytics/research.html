@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% load fmt %}{% block title %}公開資料研究{% endblock %}{% block content %}
-<h1>公開資料研究（P1）：UCI 信用卡違約資料</h1>
+<h1>公開資料研究：UCI 信用卡違約資料<span class="specid">P1</span></h1>
 <p class="lead"><strong>歷史研究 benchmark</strong>：台灣 2005 年單一期間橫斷面資料。與本系統合成組合資料<strong>完全分離、不混訓</strong>；不產生、不儲存、不顯示任何個人分數；非授信決策模型。僅展示聚合評估結果。</p>
 {% if not res %}<div class="card warn">尚未執行研究流程（<code>make research</code>）。沒有結果時不顯示任何替代數字。</div>{% else %}
 <div class="card"><dl class="meta"><dt>資料來源</dt><dd><a href="{{ res.dataset.url }}" rel="noopener noreferrer">{{ res.dataset.name }}</a>（授權 {{ res.dataset.license }}）</dd>
@@ -14,15 +14,15 @@
 <div class="kpi"><div class="k">Brier score</div><div class="v">{{ res.test_metrics.brier }}</div><div class="s">基準 {{ res.baseline_base_rate.brier }}（越低越好）</div></div>
 <div class="kpi"><div class="k">Log loss</div><div class="v">{{ res.test_metrics.log_loss }}</div><div class="s">基準 {{ res.baseline_base_rate.log_loss }}</div></div>
 <div class="kpi"><div class="k">KS / 前 10% lift</div><div class="v">{{ res.test_metrics.ks }}</div><div class="s">lift {{ res.test_metrics.lift_top_decile }}×；測試集盛行率 {{ res.test_metrics.prevalence_test|pct }}</div></div></div>
-<div class="grid2"><div class="card">{{ calib_chart }}</div>
-<div class="card"><h2 class="mt0">驗證集超參數搜尋</h2><table><thead><tr><th>C</th><th class="n">驗證 ROC-AUC</th></tr></thead><tbody>{% for s in res.design.hyperparameter_search_on_validation %}<tr><td>{{ s.C }}</td><td class="n">{{ s.val_roc_auc }}</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="grid2"><div class="card"><h3 class="chart-h">校準：預測 vs 實際違約率（測試集十分位）</h3>{{ calib_chart }}</div>
+<div class="card"><h2 class="mt0">驗證集超參數搜尋</h2><table><thead><tr><th>C</th><th class="n">驗證 ROC-AUC</th></tr></thead><tbody>{% for s in res.design.hyperparameter_search_on_validation %}<tr><td>{{ s.C }}</td><td class="n">{{ s.val_roc_auc|floatformat:4 }}</td></tr>{% endfor %}</tbody></table></div></div>
 <h2>校準十分位（測試集聚合）</h2><table><thead><tr><th>十分位</th><th class="n">n</th><th class="n">平均預測</th><th class="n">實際違約率</th></tr></thead><tbody>
 {% for c in res.calibration_deciles %}<tr><td>D{{ c.bin }}</td><td class="n">{{ c.n|num }}</td><td class="n">{{ c.mean_pred|pct }}</td><td class="n">{{ c.observed|pct }}</td></tr>{% endfor %}</tbody></table>
-<h2>標準化係數（模型層級、非因果、非個案解釋）</h2><div class="scroll"><table><thead><tr><th>特徵</th><th class="n">係數</th></tr></thead><tbody>{% for k, v in coef_rows %}<tr><td><code>{{ k }}</code></td><td class="n">{{ v }}</td></tr>{% endfor %}</tbody></table></div>
-<h2>限制</h2><ul>{% for l in res.limitations %}<li>{{ l }}</li>{% endfor %}<li>無法驗證跨期間或任何銀行實際外推；未做公平性評估（需正式治理流程與授權）。</li></ul>{% endif %}
+<h2>標準化係數（模型層級、非因果、非個案解釋）</h2><div class="scroll"><table class="narrow"><thead><tr><th>特徵</th><th class="n">標準化係數</th></tr></thead><tbody>{% for k, v in coef_rows %}<tr><td><code>{{ k }}</code></td><td class="n">{{ v|floatformat:4 }}</td></tr>{% endfor %}</tbody></table></div>
+<h2>限制</h2><ul>{% for l in limitations %}<li>{{ l }}</li>{% endfor %}<li>無法驗證跨期間或任何銀行實際外推；未做公平性評估（需正式治理流程與授權）。</li></ul>{% endif %}
 {% if roll %}<h2>真實公開資料的逾期遷移（Roll Rate）</h2>
 <p class="lead">同一套遷移分析方法，套用在 UCI 台灣信用卡資料的 6 個月繳款狀態（{{ roll.dataset.accounts|num }} 帳戶、{{ roll.dataset.period }}）。離線計算、僅聚合結果；與合成組合資料分開，不匯入主系統。</p>
-<div class="grid2"><div class="card">{{ roll_chart }}</div>
+<div class="grid2"><div class="card"><h3 class="chart-h">逐月遷移（2005 年 4–9 月）</h3>{{ roll_chart }}</div>
 <div class="card"><h2 class="mt0">資料品質檢查（先檢查、再解讀）</h2><p>不可能的轉移（延遲月數一個月內增加超過 1）：<strong>{{ roll.data_quality.impossible_jumps|num }}</strong> / {{ roll.data_quality.transition_pairs|num }}（{{ roll.data_quality.impossible_share|pct }}）。</p>
 <p class="note">{{ roll.data_quality.note }}</p><ul class="note">{% for a in roll.assumptions %}<li>{{ a }}</li>{% endfor %}</ul></div></div>
 <div class="scroll"><table><caption>合併 5 次月遷移之矩陣（列 = 上月狀態，每列合計 100%）</caption><thead><tr><th>上月 \ 本月</th><th class="n">樣本</th>{% for b in roll.buckets %}<th class="n">{{ b }}</th>{% endfor %}</tr></thead><tbody>

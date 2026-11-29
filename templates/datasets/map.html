@@ -2,7 +2,7 @@
 <h1>外部檔案對應匯入（欄位映射）</h1>
 <p class="lead">適用「<strong>一列 = 一筆貸款在某個月底的狀態</strong>」的單一 CSV。先上傳、再把來源欄位對應到 CreditLens 欄位；系統會轉換成標準四檔並走<strong>同一套驗證與原子發布</strong>。所有轉換都會記錄並顯示。只接受合成或公開測試資料。</p>
 {% if error %}<div class="err" role="alert"><p><strong>已拒絕：{{ error.code }}</strong>（不回顯原始值）</p>
-{% if error.code == 'PII_SUSPECTED' or error.code == 'NO_NON_PERSONAL_COLUMNS' %}<p>檔案中的個資無法安全地以欄位為單位移除（或移除後沒有可分析的欄位），<strong>整份檔案已刪除、未保存</strong>。</p>{% endif %}
+{% if error.code == 'PII_IN_HEADER' %}<p>檔案第一列疑似含個資（例如手機、Email 或身分證樣式），可能是缺少欄位名稱列。為避免個資被顯示或記錄，整份檔案已刪除。請確認第一列為欄位名稱後重新上傳。</p>{% elif error.code == 'PII_SUSPECTED' or error.code == 'NO_NON_PERSONAL_COLUMNS' %}<p>檔案中的個資無法安全地以欄位為單位移除（或移除後沒有可分析的欄位），<strong>整份檔案已刪除、未保存</strong>。</p>{% endif %}
 {% if error.code == 'UNMAPPED_VALUE' or error.errors and error.errors.0.code == 'UNMAPPED_VALUE' %}<p>有產品／狀態／利率型態的值不在下方「值對應」清單中，請補上後再轉換。</p>{% endif %}
 {% if error.errors %}<table><thead><tr><th>列號</th><th>欄位</th><th>錯誤碼</th></tr></thead><tbody>{% for e in error.errors %}<tr><td>{{ e.row|default:"—" }}</td><td>{{ e.column }}</td><td>{{ e.code }}</td></tr>{% endfor %}</tbody></table>{% endif %}</div>{% endif %}
 

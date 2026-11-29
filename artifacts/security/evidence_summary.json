@@ -1,6 +1,6 @@
 {
- "generated_at": "2026-11-28T17:23:45+00:00",
- "commit": "f99eaa8",
+ "generated_at": "2026-11-29T05:57:20+00:00",
+ "commit": "09ba44d",
  "evidence": [
   {
    "control": "SEC01",
@@ -11,8 +11,8 @@
    "artifact": "artifacts/test-results/junit.xml",
    "limitations": "6 automated tests.",
    "exit_code": null,
-   "executed_at": "2026-11-28T17:23:45+00:00",
-   "checksum": "4c0b61964454b20587b11a9c42a63880973a0c038ebb50783e7f6fe937b0e221"
+   "executed_at": "2026-11-29T05:57:20+00:00",
+   "checksum": "8c2a9659fdc8c1c7a7cf731620deeb7243c359f6ac2b6a45fc538d61e55e2128"
   },
   {
    "control": "SEC02",
@@ -23,8 +23,8 @@
    "artifact": "artifacts/test-results/junit.xml",
    "limitations": "3 automated tests. TOTP is not phishing-resistant; formal env should use WebAuthn/FIDO2 or enterprise IdP",
    "exit_code": null,
-   "executed_at": "2026-11-28T17:23:45+00:00",
-   "checksum": "4c0b61964454b20587b11a9c42a63880973a0c038ebb50783e7f6fe937b0e221"
+   "executed_at": "2026-11-29T05:57:20+00:00",
+   "checksum": "8c2a9659fdc8c1c7a7cf731620deeb7243c359f6ac2b6a45fc538d61e55e2128"
   },
   {
    "control": "SEC03",
@@ -35,8 +35,8 @@
    "artifact": "artifacts/test-results/junit.xml",
    "limitations": "5 automated tests.",
    "exit_code": null,
-   "executed_at": "2026-11-28T17:23:45+00:00",
-   "checksum": "4c0b61964454b20587b11a9c42a63880973a0c038ebb50783e7f6fe937b0e221"
+   "executed_at": "2026-11-29T05:57:20+00:00",
+   "checksum": "8c2a9659fdc8c1c7a7cf731620deeb7243c359f6ac2b6a45fc538d61e55e2128"
   },
   {
    "control": "SEC04",
@@ -47,8 +47,8 @@
    "artifact": "artifacts/test-results/junit.xml",
    "limitations": "19 automated tests.",
    "exit_code": null,
-   "executed_at": "2026-11-28T17:23:45+00:00",
-   "checksum": "4c0b61964454b20587b11a9c42a63880973a0c038ebb50783e7f6fe937b0e221"
+   "executed_at": "2026-11-29T05:57:20+00:00",
+   "checksum": "8c2a9659fdc8c1c7a7cf731620deeb7243c359f6ac2b6a45fc538d61e55e2128"
   },
   {
    "control": "SEC05",
@@ -59,8 +59,8 @@
    "artifact": "artifacts/test-results/junit.xml",
    "limitations": "8 automated tests. RLS does not protect against an attacker who controls the app process or DB superuser",
    "exit_code": null,
-   "executed_at": "2026-11-28T17:23:45+00:00",
-   "checksum": "4c0b61964454b20587b11a9c42a63880973a0c038ebb50783e7f6fe937b0e221"
+   "executed_at": "2026-11-29T05:57:20+00:00",
+   "checksum": "8c2a9659fdc8c1c7a7cf731620deeb7243c359f6ac2b6a45fc538d61e55e2128"
   },
   {
    "control": "SEC06",
@@ -71,8 +71,8 @@
    "artifact": "artifacts/test-results/junit.xml",
    "limitations": "14 automated tests.",
    "exit_code": null,
-   "executed_at": "2026-11-28T17:23:45+00:00",
-   "checksum": "4c0b61964454b20587b11a9c42a63880973a0c038ebb50783e7f6fe937b0e221"
+   "executed_at": "2026-11-29T05:57:20+00:00",
+   "checksum": "8c2a9659fdc8c1c7a7cf731620deeb7243c359f6ac2b6a45fc538d61e55e2128"
   },
   {
    "control": "SEC07",
@@ -83,8 +83,8 @@
    "artifact": "artifacts/test-results/junit.xml",
    "limitations": "3 automated tests.",
    "exit_code": null,
-   "executed_at": "2026-11-28T17:23:45+00:00",
-   "checksum": "4c0b61964454b20587b11a9c42a63880973a0c038ebb50783e7f6fe937b0e221"
+   "executed_at": "2026-11-29T05:57:20+00:00",
+   "checksum": "8c2a9659fdc8c1c7a7cf731620deeb7243c359f6ac2b6a45fc538d61e55e2128"
   },
   {
    "control": "SEC08",
@@ -95,8 +95,8 @@
    "artifact": "artifacts/test-results/junit.xml",
    "limitations": "5 automated tests. Referrer-Policy same-origin instead of no-referrer (ADR-005)",
    "exit_code": null,
-   "executed_at": "2026-11-28T17:23:45+00:00",
-   "checksum": "4c0b61964454b20587b11a9c42a63880973a0c038ebb50783e7f6fe937b0e221"
+   "executed_at": "2026-11-29T05:57:20+00:00",
+   "checksum": "8c2a9659fdc8c1c7a7cf731620deeb7243c359f6ac2b6a45fc538d61e55e2128"
   },
   {
    "control": "SEC09",
@@ -107,8 +107,8 @@
    "artifact": "artifacts/test-results/junit.xml",
    "limitations": "30 automated tests.",
    "exit_code": null,
-   "executed_at": "2026-11-28T17:23:45+00:00",
-   "checksum": "4c0b61964454b20587b11a9c42a63880973a0c038ebb50783e7f6fe937b0e221"
+   "executed_at": "2026-11-29T05:57:20+00:00",
+   "checksum": "8c2a9659fdc8c1c7a7cf731620deeb7243c359f6ac2b6a45fc538d61e55e2128"
   },
   {
    "control": "SEC10",
@@ -119,8 +119,8 @@
    "artifact": "artifacts/test-results/junit.xml",
    "limitations": "2 automated tests. local rate/size limits are not DDoS protection",
    "exit_code": null,
-   "executed_at": "2026-11-28T17:23:45+00:00",
-   "checksum": "4c0b61964454b20587b11a9c42a63880973a0c038ebb50783e7f6fe937b0e221"
+   "executed_at": "2026-11-29T05:57:20+00:00",
+   "checksum": "8c2a9659fdc8c1c7a7cf731620deeb7243c359f6ac2b6a45fc538d61e55e2128"
   },
   {
    "control": "SEC11",
@@ -131,8 +131,8 @@
    "artifact": "artifacts/test-results/junit.xml",
    "limitations": "7 automated tests.",
    "exit_code": null,
-   "executed_at": "2026-11-28T17:23:45+00:00",
-   "checksum": "4c0b61964454b20587b11a9c42a63880973a0c038ebb50783e7f6fe937b0e221"
+   "executed_at": "2026-11-29T05:57:20+00:00",
+   "checksum": "8c2a9659fdc8c1c7a7cf731620deeb7243c359f6ac2b6a45fc538d61e55e2128"
   },
   {
    "control": "SEC12",
@@ -143,8 +143,8 @@
    "artifact": "artifacts/test-results/junit.xml",
    "limitations": "3 automated tests. no DLP / managed endpoints (formal env)",
    "exit_code": null,
-   "executed_at": "2026-11-28T17:23:45+00:00",
-   "checksum": "4c0b61964454b20587b11a9c42a63880973a0c038ebb50783e7f6fe937b0e221"
+   "executed_at": "2026-11-29T05:57:20+00:00",
+   "checksum": "8c2a9659fdc8c1c7a7cf731620deeb7243c359f6ac2b6a45fc538d61e55e2128"
   },
   {
    "control": "SEC13",
@@ -155,8 +155,8 @@
    "artifact": "artifacts/test-results/junit.xml",
    "limitations": "14 automated tests. threshold suppression is not a complete anonymity guarantee",
    "exit_code": null,
-   "executed_at": "2026-11-28T17:23:45+00:00",
-   "checksum": "4c0b61964454b20587b11a9c42a63880973a0c038ebb50783e7f6fe937b0e221"
+   "executed_at": "2026-11-29T05:57:20+00:00",
+   "checksum": "8c2a9659fdc8c1c7a7cf731620deeb7243c359f6ac2b6a45fc538d61e55e2128"
   },
   {
    "control": "SEC16",
@@ -167,8 +167,8 @@
    "artifact": "artifacts/test-results/junit.xml",
    "limitations": "4 automated tests.",
    "exit_code": null,
-   "executed_at": "2026-11-28T17:23:45+00:00",
-   "checksum": "4c0b61964454b20587b11a9c42a63880973a0c038ebb50783e7f6fe937b0e221"
+   "executed_at": "2026-11-29T05:57:20+00:00",
+   "checksum": "8c2a9659fdc8c1c7a7cf731620deeb7243c359f6ac2b6a45fc538d61e55e2128"
   },
   {
    "control": "SEC17",
@@ -179,8 +179,8 @@
    "artifact": "artifacts/test-results/junit.xml",
    "limitations": "2 automated tests. detects but cannot prevent a DB superuser rebuilding the whole chain; no external WORM anchoring yet (P2)",
    "exit_code": null,
-   "executed_at": "2026-11-28T17:23:45+00:00",
-   "checksum": "4c0b61964454b20587b11a9c42a63880973a0c038ebb50783e7f6fe937b0e221"
+   "executed_at": "2026-11-29T05:57:20+00:00",
+   "checksum": "8c2a9659fdc8c1c7a7cf731620deeb7243c359f6ac2b6a45fc538d61e55e2128"
   },
   {
    "control": "SEC21",
@@ -191,8 +191,8 @@
    "artifact": "artifacts/test-results/junit.xml",
    "limitations": "1 automated tests. local detection only; no SOC/SIEM",
    "exit_code": null,
-   "executed_at": "2026-11-28T17:23:45+00:00",
-   "checksum": "4c0b61964454b20587b11a9c42a63880973a0c038ebb50783e7f6fe937b0e221"
+   "executed_at": "2026-11-29T05:57:20+00:00",
+   "checksum": "8c2a9659fdc8c1c7a7cf731620deeb7243c359f6ac2b6a45fc538d61e55e2128"
   },
   {
    "control": "SEC14",
@@ -203,7 +203,7 @@
    "artifact": "artifacts/security/secret_scan.md",
    "limitations": "4 tests; 7 secret-scan candidates triaged as non-secrets. Loopback profile: Secure cookie/HSTS only in HTTPS profile (not claimed)",
    "exit_code": null,
-   "executed_at": "2026-11-28T17:23:45+00:00",
+   "executed_at": "2026-11-29T05:57:20+00:00",
    "checksum": "ff3eef6fc5e5c44f5b13b56857b1b1412eb4b3a1b9ca5b704e1244f878eb0857"
   },
   {
@@ -215,7 +215,7 @@
    "artifact": "artifacts/security/pip-audit.json",
    "limitations": "python deps vulns=0; bandit findings=0; semgrep ERROR=0 (4 WARNING triaged, see semgrep_triage.md). Scanners do not replace manual review/pentest",
    "exit_code": null,
-   "executed_at": "2026-11-28T17:23:45+00:00",
+   "executed_at": "2026-11-29T05:57:20+00:00",
    "checksum": "75f449fd7033a731196d27c4894aed3ee64b3c33c73bef4e72f27c1bcb88f885"
   },
   {
@@ -227,8 +227,8 @@
    "artifact": "artifacts/security/trivy-image.json",
    "limitations": "CycloneDX SBOM (python + image) generated. Fixable Critical/High=0. Remaining UNFIXED-UPSTREAM Debian OS CVEs: CRITICAL=1, HIGH=34; triaged as not in app execution path with compensating controls (non-root, read-only rootfs, cap_drop ALL, no egress, no shell login). Residual risk accepted for LOCAL SYNTHETIC DEMO ONLY; must be re-assessed (or base image replaced) before any formal environment",
    "exit_code": null,
-   "executed_at": "2026-11-28T17:23:45+00:00",
-   "checksum": "437a114198106aed1256e0d85c58fbfb0bdf8dbaff3af96ecc36e98029b675d4"
+   "executed_at": "2026-11-29T05:57:20+00:00",
+   "checksum": "f27498d76b62e74c04af8c6d0508dc52e6da6810d2d0583c34d8073e1c425307"
   },
   {
    "control": "SEC18",
@@ -237,10 +237,10 @@
    "tool": "scripts/load_test.py (stdlib HTTP, threads)",
    "cmd": "python scripts/load_test.py (gunicorn 3 workers, loopback)",
    "artifact": "artifacts/benchmarks/load_test.json",
-   "limitations": "5 concurrent users p95=1967.1ms, 61st read -> 429, brute force blocked at attempt 6. Single 4-CPU container; not a DDoS test",
+   "limitations": "5 concurrent users p95=2368.2ms, 61st read -> 429, brute force blocked at attempt 6. Single 4-CPU container; not a DDoS test",
    "exit_code": null,
-   "executed_at": "2026-11-28T17:23:45+00:00",
-   "checksum": "c5241ba57d6421ade7dc5895a96969f977899f6de9ca74067a746cc2ae024952"
+   "executed_at": "2026-11-29T05:57:20+00:00",
+   "checksum": "d9f5a42749730e7c488215c8aea534b26d37ca6c80d09eac976ef0748288791a"
   },
   {
    "control": "SEC19",
@@ -249,10 +249,10 @@
    "tool": "pg_dump/pg_restore 16.15",
    "cmd": "python scripts/backup_restore_test.py",
    "artifact": "artifacts/security/backup_restore.json",
-   "limitations": "measured restore+verify 2.7s; counts/metrics/schema/audit chain match; corrupt backup detected. Backup NOT encrypted (synthetic only); manual command, not scheduled",
+   "limitations": "measured restore+verify 2.19s; counts/metrics/schema/audit chain match; corrupt backup detected. Backup NOT encrypted (synthetic only); manual command, not scheduled",
    "exit_code": null,
-   "executed_at": "2026-11-28T17:23:45+00:00",
-   "checksum": "fac165d0613e0590e6bff0d325a9252dae78c933d3486fbcb0bc6abbc8537388"
+   "executed_at": "2026-11-29T05:57:20+00:00",
+   "checksum": "6d3f287ee79172639c22ec06c5926a6cc672a710bdaed0c8b421b9e76f864fd4"
   },
   {
    "control": "SEC20",
@@ -263,7 +263,7 @@
    "artifact": "artifacts/security/container_check.txt",
    "limitations": "DNS + HTTP egress blocked in compose; local cluster uses unix socket only. Docker-level isolation, not a formal network segmentation review",
    "exit_code": null,
-   "executed_at": "2026-11-28T17:23:45+00:00",
+   "executed_at": "2026-11-29T05:57:20+00:00",
    "checksum": "50562ffae7822b5a52cad7b0da3643a22bac0876018758f63eab4ce425f42765"
   },
   {
@@ -275,7 +275,7 @@
    "artifact": "",
    "limitations": "Simulated walkthrough written for this PoC; no real management / SOC / legal participation — formal governance NOT complete",
    "exit_code": null,
-   "executed_at": "2026-11-28T17:23:45+00:00"
+   "executed_at": "2026-11-29T05:57:20+00:00"
   },
   {
    "control": "SEC23",
@@ -286,7 +286,7 @@
    "artifact": "",
    "limitations": "Formal-environment gate. Not configured locally (loopback HTTP, unencrypted synthetic backups, TOTP only)",
    "exit_code": null,
-   "executed_at": "2026-11-28T17:23:45+00:00"
+   "executed_at": "2026-11-29T05:57:20+00:00"
   },
   {
    "control": "SEC24",
@@ -297,7 +297,7 @@
    "artifact": "",
    "limitations": "Formal-environment gate. ZAP baseline/full scan of loopback ran (0 FAIL) but is NOT an independent penetration test",
    "exit_code": null,
-   "executed_at": "2026-11-28T17:23:45+00:00"
+   "executed_at": "2026-11-29T05:57:20+00:00"
   },
   {
    "control": "SEC25",
@@ -308,8 +308,8 @@
    "artifact": "artifacts/test-results/junit.xml",
    "limitations": "XLSX/XLS/XLSM import feature is DISABLED; .xlsx names and ZIP/OLE containers are rejected by tests",
    "exit_code": null,
-   "executed_at": "2026-11-28T17:23:45+00:00",
-   "checksum": "4c0b61964454b20587b11a9c42a63880973a0c038ebb50783e7f6fe937b0e221"
+   "executed_at": "2026-11-29T05:57:20+00:00",
+   "checksum": "8c2a9659fdc8c1c7a7cf731620deeb7243c359f6ac2b6a45fc538d61e55e2128"
   },
   {
    "control": "DAST",
@@ -320,7 +320,7 @@
    "artifact": "artifacts/security/zap/full.txt",
    "limitations": "Unauthenticated surface only; full scan 0 FAIL/0 WARN, baseline 0 FAIL (2 informational WARN). Not a pentest",
    "exit_code": null,
-   "executed_at": "2026-11-28T17:23:45+00:00",
+   "executed_at": "2026-11-29T05:57:20+00:00",
    "checksum": "c50d8a471d5a8d093dfd53536fab5554372bfcd230ac26f7fb131a87f9e03bec"
   },
   {
@@ -332,8 +332,8 @@
    "artifact": "artifacts/test-results/e2e_playwright.json",
    "limitations": "20 steps incl. failure paths, CSP violation check, mobile viewport",
    "exit_code": null,
-   "executed_at": "2026-11-28T17:23:45+00:00",
-   "checksum": "4a27e02f7585bf3412edf5810124e94ffe3c9d57ddc78a6b17d9aeaf6f7ef715"
+   "executed_at": "2026-11-29T05:57:20+00:00",
+   "checksum": "d59c4276962c6898ebbd831c6cd36b2d560e231ae71011d5722c68af34bb7a63"
   }
  ]
 }

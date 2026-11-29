@@ -1,4 +1,4 @@
--- template: portfolio_monthly | metric_version: m-2026.11-v1 | read-only, aggregate-only
+-- template: portfolio_monthly | metric_version: m-2026.11-v2 | read-only, aggregate-only
 -- M01 active exposure (OPEN principal), M02/M03 DPD account/balance rates (denominator: OPEN with dpd known)
 SELECT s.snapshot_month_end AS month,
        count(*) FILTER (WHERE s.account_state = 'OPEN')                                        AS open_accounts,

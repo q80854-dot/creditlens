@@ -19,7 +19,7 @@ from django.db import OperationalError, connections, transaction
 from apps.core.errors import AppError
 from apps.datasets.synthetic import add_months
 
-METRIC_VERSION = "m-2026.11-v1"
+METRIC_VERSION = "m-2026.11-v2"
 SQL_DIR = Path(settings.BASE_DIR) / "sql" / "approved"
 MAX_ROWS = 1000
 STATEMENT_TIMEOUT = "5s"
@@ -38,8 +38,12 @@ GROUP_EXPRS = {
                                 "WHEN c.inc < 50000 THEN '2:30-50k' WHEN c.inc < 80000 THEN '3:50-80k' ELSE '4:80k+' END"),
     "dsr_band": ("償債比區間", "CASE WHEN c.inc IS NULL OR c.inc = 0 OR c.pay IS NULL THEN '0:N/A' WHEN c.pay / c.inc < 0.2 THEN '1:<20%%' "
                              "WHEN c.pay / c.inc < 0.4 THEN '2:20-40%%' WHEN c.pay / c.inc < 0.6 THEN '3:40-60%%' ELSE '4:60%%+' END"),
-    "history_band": ("近6月最高逾期", "CASE WHEN h.max_prior_dpd IS NULL THEN '0:無前期資料' WHEN h.max_prior_dpd = 0 THEN '1:0' "
-                                    "WHEN h.max_prior_dpd < 30 THEN '2:1-29' ELSE '3:30+' END"),
+    # missing months / unknown dpd are never treated as a clean history: a band below 30+ requires every prior month
+    # in the window (since origination, at most 6) to be observed with known dpd
+    "history_band": ("近6月最高逾期", "CASE WHEN h.max_prior_dpd >= 30 THEN '3:30+' "
+                                    "WHEN coalesce(h.known_months, 0) < least(6, a.mob) THEN '4:前期資料不完整' "
+                                    "WHEN h.max_prior_dpd IS NULL THEN '0:無前期資料' WHEN h.max_prior_dpd = 0 THEN '1:0' "
+                                    "ELSE '2:1-29' END"),
 }
 SENSITIVE_DIMENSIONS = {"gender", "sex", "ethnicity", "religion", "health", "marital_status", "region", "age", "education"}
 
@@ -201,21 +205,67 @@ def wilson(events: int, n: int, z: float = 1.959963984540054):
 
 
 # ---------------------------------------------------------------- metrics
-def portfolio(ctx, product="ALL", as_of=None):
+_KEEP = {"month", "product", "suppressed"}
+
+
+def _suppress(r):
+    for k in list(r):
+        if k not in _KEEP:
+            r[k] = None
+    r["suppressed"] = True
+
+
+_SIZE_CACHE = {}
+
+
+def _product_sizes(ctx, as_of):
+    """{month: {product: open_accounts}}; published datasets are immutable, so the result is cached per version."""
+    key = (str(ctx.dataset.pk), str(ctx.dataset.sha256), str(as_of))
+    if key not in _SIZE_CACHE:
+        sizes = {}
+        for p in PRODUCTS[1:]:
+            _, rows, _ = execute(ctx, "portfolio_monthly", {"product": p, "as_of": as_of})
+            for r in rows:
+                sizes.setdefault(r["month"], {})[p] = r["open_accounts"]
+        if len(_SIZE_CACHE) > 64:
+            _SIZE_CACHE.clear()
+        _SIZE_CACHE[key] = sizes
+    return _SIZE_CACHE[key]
+
+
+def portfolio(ctx, product="ALL", as_of=None, min_n=None):
+    """Monthly portfolio. A month row is suppressed when its OPEN accounts are 1..min_n-1; in a product view also when
+    any product is that small in the month (otherwise ALL minus the other products would reveal it)."""
+    min_n = settings.MIN_GROUP_SIZE if min_n is None else min_n
     _, rows, params = execute(ctx, "portfolio_monthly", {"product": product, "as_of": as_of})
+    sizes = _product_sizes(ctx, params["as_of"]) if product != "ALL" and min_n > 0 else {}
     for r in rows:
+        r["suppressed"] = False
         for t in (30, 60, 90):
             r[f"rate{t}_accounts"] = ratio(r[f"dpd{t}_accounts"], r["dpd_known_accounts"])
             r[f"rate{t}_balance"] = ratio(r[f"dpd{t}_balance"], r["dpd_known_balance"])
+        small = 0 < r["open_accounts"] < min_n
+        guard = any(0 < v < min_n for v in sizes.get(r["month"], {}).values())
+        if small or guard:
+            _suppress(r)
     return rows, params
 
 
-def dpd_by_product(ctx, as_of=None):
+def dpd_by_product(ctx, as_of=None, min_n=None):
+    """Per-product DPD at as_of, with primary (1..min_n-1 OPEN accounts) and complementary suppression."""
+    min_n = settings.MIN_GROUP_SIZE if min_n is None else min_n
     _, rows, params = execute(ctx, "dpd_by_product", {"as_of": as_of})
     for r in rows:
+        r["suppressed"] = False
         for t in (30, 60, 90):
             r[f"rate{t}_accounts"] = ratio(r[f"dpd{t}_accounts"], r["dpd_known_accounts"])
             r[f"rate{t}_balance"] = ratio(r[f"dpd{t}_balance"], r["dpd_known_balance"])
+    hidden = [r for r in rows if 0 < r["open_accounts"] < min_n]
+    visible = sorted((r for r in rows if r["open_accounts"] >= min_n), key=lambda r: r["open_accounts"])
+    if len(hidden) == 1 and visible:
+        hidden.append(visible[0])
+    for r in hidden:
+        _suppress(r)
     return rows, params
 
 
@@ -227,10 +277,10 @@ def vintage(ctx, product="ALL", as_of=None, min_n=None):
         r["cur_rate"] = ratio(r["cur30"], r["open_known"])
         r["suppressed_cum"] = r["cum_known"] < min_n
         r["suppressed_cur"] = r["open_known"] < min_n
-        if r["suppressed_cum"]:
-            r["cum_rate"] = None
+        if r["suppressed_cum"]:   # counts are nulled too, so no output path (UI/API/workbench/report) can rebuild them
+            r.update(cum_rate=None, cum_events=None, cum_known=None, cum_unknown=None, cum_closed=None)
         if r["suppressed_cur"]:
-            r["cur_rate"] = None
+            r.update(cur_rate=None, cur30=None, open_known=None)
     return rows, params
 
 
@@ -255,22 +305,30 @@ def roll_rate(ctx, obs_month=None, product="ALL", min_n=None):
             c = counts.get((f, t), 0)
             cells.append({"to": t, "count": None if sup else c, "pct": None if sup else ratio(c, total)})
         row_sum = None if sup else sum((x["pct"] or 0) for x in cells)
-        matrix.append({"from": f, "total": total, "suppressed": sup, "cells": cells, "row_sum": row_sum})
+        matrix.append({"from": f, "total": None if sup else total, "suppressed": sup, "cells": cells, "row_sum": row_sum})
+        if sup:
+            continue   # suppressed rows never feed the aggregate KPIs below (they would be recoverable by subtraction)
         if f in _SEVERITY:
             for t in ROLL_DEST:
                 if t in _SEVERITY:
                     total_known_from += counts.get((f, t), 0)
                     if _SEVERITY[t] > _SEVERITY[f]:
                         worse += counts.get((f, t), 0)
-    delinquent_from = [f for f in ("1-29", "30-59", "60-89", "90+")]
+    shown = {m["from"] for m in matrix if not m["suppressed"]}
+    delinquent_from = [f for f in ("1-29", "30-59", "60-89", "90+") if f in shown]
+    excluded_rows = [m["from"] for m in matrix if m["suppressed"]]
     cured = sum(counts.get((f, "CURRENT"), 0) for f in delinquent_from)
     delinquent_known = sum(counts.get((f, t), 0) for f in delinquent_from for t in ROLL_DEST if t != "UNKNOWN")
     delinquent_unknown = sum(counts.get((f, "UNKNOWN"), 0) for f in delinquent_from)
-    cure = {"cured": cured, "denominator": delinquent_known, "unknown": delinquent_unknown,
-            "rate": ratio(cured, delinquent_known) if delinquent_known >= min_n else None,
-            "suppressed": delinquent_known < min_n}
-    deterioration = {"worse": worse, "denominator": total_known_from, "rate": ratio(worse, total_known_from)}
-    return {"matrix": matrix, "cure": cure, "deterioration": deterioration, "dest": ROLL_DEST}, params
+    cure_sup = delinquent_known < min_n
+    cure = {"cured": None if cure_sup else cured, "denominator": None if cure_sup else delinquent_known,
+            "unknown": None if cure_sup else delinquent_unknown,
+            "rate": None if cure_sup else ratio(cured, delinquent_known), "suppressed": cure_sup}
+    det_sup = total_known_from < min_n
+    deterioration = {"worse": None if det_sup else worse, "denominator": None if det_sup else total_known_from,
+                     "rate": None if det_sup else ratio(worse, total_known_from), "suppressed": det_sup}
+    return {"matrix": matrix, "cure": cure, "deterioration": deterioration, "dest": ROLL_DEST,
+            "excluded_rows": excluded_rows}, params
 
 
 def segments(ctx, dimension="product", product="ALL", as_of=None, min_n=None):
@@ -282,26 +340,43 @@ def segments(ctx, dimension="product", product="ALL", as_of=None, min_n=None):
     cells = {}
     for r in rows:
         cells.setdefault(r["group_key"], {})[r["product"]] = (r["n"], r["events"])
-    out = []
-    for g, byprod in sorted(cells.items()):
-        if product == "ALL":
-            n = sum(v[0] for v in byprod.values())
-            ev = sum(v[1] for v in byprod.values())
-            diff_guard = False
-        else:
-            n, ev = byprod.get(product, (0, 0))
-            diff_guard = any(0 < v[0] < min_n for v in byprod.values())
-        if n == 0:
-            continue
-        reason = "MIN_N" if n < min_n else ("DIFFERENCING_GUARD" if diff_guard else None)
-        out.append({"group_key": g, "label": g.split(":", 1)[-1], "n": n, "events": ev, "suppressed": reason})
+
+    def view(prod):
+        rows_v = []
+        for g, byprod in sorted(cells.items()):
+            if prod == "ALL":
+                n = sum(v[0] for v in byprod.values())
+                ev = sum(v[1] for v in byprod.values())
+                diff_guard = False
+            else:
+                n, ev = byprod.get(prod, (0, 0))
+                diff_guard = any(0 < v[0] < min_n for v in byprod.values())
+            if n == 0:
+                continue
+            reason = "MIN_N" if n < min_n else ("DIFFERENCING_GUARD" if diff_guard else None)
+            rows_v.append({"group_key": g, "label": g.split(":", 1)[-1], "n": n, "events": ev, "suppressed": reason})
+        complementary(rows_v)
+        return rows_v
+
+    def complementary(rows_v):
+        # one hidden cell + visible total => derivable, so hide the next smallest
+        hidden = [r for r in rows_v if r["suppressed"]]
+        visible = sorted([r for r in rows_v if not r["suppressed"]], key=lambda r: r["n"])
+        if len(hidden) == 1 and visible:
+            visible[0]["suppressed"] = "COMPLEMENTARY"
+
+    out = view(product)
+    if product != "ALL":
+        # Coordinate across product views: a group hidden in ANY product view is hidden in every product view,
+        # otherwise ALL totals minus another product's visible cell recover it (analyst review 2026-11-29).
+        real = sorted({p for byprod in cells.values() for p in byprod})
+        union = {r["group_key"] for p in real for r in view(p) if r["suppressed"]}
+        for r in out:
+            if r["group_key"] in union and not r["suppressed"]:
+                r["suppressed"] = "COMPLEMENTARY"
+        complementary(out)
     total_n = sum(r["n"] for r in out)
     total_ev = sum(r["events"] for r in out)
-    # complementary suppression: one hidden cell + visible total => derivable, so hide the next smallest
-    hidden = [r for r in out if r["suppressed"]]
-    visible = sorted([r for r in out if not r["suppressed"]], key=lambda r: r["n"])
-    if len(hidden) == 1 and visible:
-        visible[0]["suppressed"] = "COMPLEMENTARY"
     base_rate = ratio(total_ev, total_n)
     for r in out:
         if r["suppressed"]:
@@ -311,7 +386,7 @@ def segments(ctx, dimension="product", product="ALL", as_of=None, min_n=None):
             continue
         rate = ratio(r["events"], r["n"])
         lo, hi = wilson(r["events"], r["n"])
-        r.update({"n_display": str(r["n"]), "rate": rate, "ci_low": lo, "ci_high": hi,
+        r.update({"n_display": f"{r['n']:,}", "rate": rate, "ci_low": lo, "ci_high": hi,
                   "pp_diff": None if base_rate is None or rate is None else (rate - base_rate) * 100,
                   "rel": None if not base_rate or rate is None else rate / base_rate})
     params["product"] = product
@@ -340,6 +415,23 @@ def dbr_stress(ctx, income_shock="0", rate_shock="0", as_of=None, min_n=None):
                 r[k] = None
         r["na_share"] = ratio(r["na_income"], r["n"])
         r["label"] = r["band"].split(":", 1)[-1] if r["band"] != "ALL" else "全部客戶"
+    # Complementary suppression across income bands: with exactly one hidden band (with customers), ALL minus the
+    # visible bands would reveal its over-threshold counts, so the next smallest visible band is hidden too.
+    bands = [r for r in rows if r["band"] != "ALL" and r["valid"] > 0]
+    hidden = [r for r in bands if r["suppressed"]]
+    visible = sorted((r for r in bands if not r["suppressed"]), key=lambda r: r["valid"])
+    if len(hidden) == 1 and visible:
+        v = visible[0]
+        v["suppressed"] = True
+        for k in ("dbr_over", "dsr_over", "dbr_s_over", "dsr_s_over"):
+            v[k + "_share"] = None
+        for k in ("dbr_median", "dbr_p90", "dsr_median", "dsr_p90", "dbr_s_median", "dbr_s_p90", "dsr_s_median", "dsr_s_p90"):
+            v[k] = None
+    for r in rows:   # raw outcome counts never leave the engine for suppressed rows (UI, API, workbench, reports)
+        if r["suppressed"]:
+            for k in ("dbr_over", "dsr_over", "dbr_s_over", "dsr_s_over", "na_debt"):
+                if k in r:
+                    r[k] = None
     return rows, params
 
 
@@ -359,9 +451,14 @@ def first_payment_default(ctx, product="ALL", as_of=None, min_n=None):
         a["rate"] = None if a["suppressed"] else ratio(a["events"], a["eligible"])
         a["ci"] = (None, None) if a["suppressed"] else wilson(a["events"], a["eligible"])
         out.append(a)
-    tot_e = sum(a["eligible"] for a in out)
-    tot_ev = sum(a["events"] for a in out)
-    return {"rows": out, "total": {"eligible": tot_e, "events": tot_ev, "rate": ratio(tot_ev, tot_e),
+    for a in out:   # events of a suppressed cohort are never exposed (UI, API, workbench, reports)
+        if a["suppressed"]:
+            a["events"] = None
+    shown = [a for a in out if not a["suppressed"]]
+    tot_e = sum(a["eligible"] for a in shown)      # totals over visible cohorts only: no recovery by subtraction
+    tot_ev = sum(a["events"] for a in shown)
+    return {"rows": out, "total": {"eligible": tot_e, "events": tot_ev, "rate": ratio(tot_ev, tot_e) if tot_e >= min_n else None,
+                                   "excluded_cohorts": len(out) - len(shown),
                                    "unknown": sum(a["unknown"] for a in out), "immature": sum(a["immature"] for a in out)}}, params
 
 

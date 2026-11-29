@@ -29,6 +29,8 @@ def product_trends(ctx, as_of=None, measure="accounts"):
 def dpd_distribution(by_prod):
     out = []
     for r in by_prod:
+        if r.get("suppressed"):
+            continue
         k = r["dpd_known_accounts"]
         b = {"CURRENT": k - r["dpd1_accounts"], "1-29": r["dpd1_accounts"] - r["dpd30_accounts"],
              "30-59": r["dpd30_accounts"] - r["dpd60_accounts"], "60-89": r["dpd60_accounts"] - r["dpd90_accounts"], "90+": r["dpd90_accounts"]}
@@ -59,8 +61,12 @@ def vintage_curves(ctx, product="ALL", as_of=None, min_n=None):
                 continue
             ev = sum(c[m][0] for c in cells[q].values())
             kn = sum(c[m][1] for c in cells[q].values())
-            vals.append(E.ratio(ev, kn) if kn >= min_n else None)
-            cnt.append((ev, kn) if kn >= min_n else None)
+            # The monthly heat map hides cohort-months with known < min_n. If those hidden cells together are small,
+            # quarter total minus the visible months would reveal them, so the quarter point is withheld too.
+            hidden_kn = sum(c[m][1] for c in cells[q].values() if 0 < c[m][1] < min_n)
+            ok = kn >= min_n and (hidden_kn == 0 or hidden_kn >= min_n)
+            vals.append(E.ratio(ev, kn) if ok else None)
+            cnt.append((ev, kn) if ok else None)
         series.append((q, vals))
         counts[q] = cnt
     return mobs, series, counts
@@ -144,7 +150,7 @@ def key_facts(ctx, product="ALL", as_of=None):
     rows, params = E.portfolio(ctx, product, as_of)
     if len(rows) >= 2:
         cur, prev = rows[-1], rows[-2]
-        if prev["open_balance"]:
+        if prev["open_balance"] and cur["open_balance"] is not None:
             chg = (cur["open_balance"] - prev["open_balance"]) / prev["open_balance"] * 100
             facts.append({"metric": "M01", "link": "/portfolio", "level": "info",
                           "text": f"Active exposure 較前月 {'增加' if chg >= 0 else '減少'} {abs(chg):.2f}%（{cur['month']:%Y-%m}）。"})

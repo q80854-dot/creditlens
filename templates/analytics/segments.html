@@ -1,17 +1,18 @@
 {% extends "base.html" %}{% load fmt %}{% block title %}客群統計分析{% endblock %}{% block content %}
-<h1>客群統計分析（M12）</h1><p class="lead">群組級事件率：事件 = as_of 月末 OPEN 且 30+ DPD；單位 = DPD 已知的 OPEN 帳戶。此為研究性聚合，<strong>非個人評分、不觸發任何授信或催收處置</strong>；群組差異不代表因果。禁止以性別、族群、宗教、健康、婚姻、地理等敏感或代理特徵分群。</p>
+<h1>客群統計分析<span class="specid">M12</span></h1><p class="lead">群組級事件率：事件 = as_of 月末 OPEN 且 30+ DPD；單位 = DPD 已知的 OPEN 帳戶。此為研究性聚合，<strong>非個人評分、不觸發任何授信或催收處置</strong>；群組差異不代表因果。禁止以性別、族群、宗教、健康、婚姻、地理等敏感或代理特徵分群。</p>
 {% include "partials/dsmeta.html" %}
 <form class="filters" method="get"><label for="f_dim">分群維度<select id="f_dim" name="dimension">{% for k, v in dimensions %}<option value="{{ k }}" {% if params.dimension == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
 <label for="f_product">產品<select id="f_product" name="product">{% for k, v in products %}<option value="{{ k }}" {% if params.product == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
 <label for="f_asof">as_of<select id="f_asof" name="as_of">{% for m in months reversed %}<option value="{{ m|date:'Y-m-d' }}" {% if params.as_of == m %}selected{% endif %}>{{ m|ym }}</option>{% endfor %}</select></label><button type="submit">套用</button></form>
-<div class="card">{{ chart }}</div>
+{% if top %}<div class="takeaway" role="note"><strong>最高群組：{{ top.label }}</strong> 30+ 事件率 {{ top.rate|pct }}（n={{ top.n|num }}，95% CI {{ top.ci_low|pct }}–{{ top.ci_high|pct }}），比基準 {{ res.baseline.rate|pct }} 高 {{ top.pp_diff|pp }}{% if top.rel is not None %}，為 {{ top.rel|ratio_x }} 倍{% endif %}。{% if top.ci_low > res.baseline.rate %}信賴區間下限仍高於基準。{% else %}<strong>信賴區間包含基準，差異可能只是抽樣誤差。</strong>{% endif %}描述性比較，非因果推論。</div>{% endif %}
+<div class="card"><h3 class="chart-h">{{ res.dimension_label }}：30+ DPD 事件率（深色為最高群組）</h3>{{ chart }}</div>
 <div class="scroll"><table><caption>{{ res.dimension_label }}：基準（全體）n={{ res.baseline.n|num }}、事件 {{ res.baseline.events|num }}、事件率 {{ res.baseline.rate|pct }}</caption>
 <thead><tr><th>群組</th><th class="n">樣本 n</th><th class="n">事件數</th><th class="n">事件率</th><th class="n">Wilson 95% CI</th><th class="n">與基準差</th><th class="n">相對倍數</th><th>抑制</th></tr></thead><tbody>
 {% for r in res.rows %}<tr><td>{{ r.label }}</td><td class="n">{{ r.n_display }}</td><td class="n">{{ r.events|num }}</td><td class="n">{{ r.rate|pct }}</td>
 <td class="n">{% if r.ci_low is not None %}{{ r.ci_low|pct }} – {{ r.ci_high|pct }}{% else %}N/A{% endif %}</td><td class="n">{{ r.pp_diff|pp }}</td><td class="n">{{ r.rel|ratio_x }}{% if r.rel is not None %}×{% endif %}</td>
 <td>{% if r.suppressed == 'MIN_N' %}<span class="badge b-warn">n&lt;{{ res.min_n }}</span>{% elif r.suppressed == 'COMPLEMENTARY' %}<span class="badge b-warn">互補抑制</span>{% elif r.suppressed == 'DIFFERENCING_GUARD' %}<span class="badge b-warn">差分防護</span>{% endif %}</td></tr>{% endfor %}
 </tbody></table></div>
-<h2>近 6 個月群組走勢</h2><div class="card">{{ trend_chart }}</div>
+<h2>近 6 個月群組走勢</h2><div class="card">{% if top %}<p class="note">加粗：{{ top.label }}；灰色為其他群組，滑鼠移到點上可看群組名稱與數值。</p>{% endif %}{{ trend_chart }}</div>
 <div class="scroll"><table><thead><tr><th>群組</th>{% for m in t_months %}<th class="n">{{ m|ym }}</th>{% endfor %}</tr></thead><tbody>
 {% for name, vals in t_series %}<tr><td>{{ name }}</td>{% for v in vals %}<td class="n {% if v is None %}heat-sup{% endif %}">{% if v is None %}抑制{% else %}{{ v|pct }}{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
 <p class="note">抑制規則：樣本 &lt; {{ res.min_n }} 不顯示；僅一格被抑制時另抑制次小群組（避免由總數反推）；產品篩選下若同群組任一產品格 1–29，則該群組不顯示（防差分）。閾值無法提供完整匿名保證。查詢次數受速率限制並記錄稽核。</p>{% endblock %}

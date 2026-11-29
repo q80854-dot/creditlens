@@ -1,4 +1,4 @@
--- template: dpd_by_product | metric_version: m-2026.11-v1 | read-only, aggregate-only
+-- template: dpd_by_product | metric_version: m-2026.11-v2 | read-only, aggregate-only
 SELECT l.product,
        count(*) FILTER (WHERE s.account_state = 'OPEN')                                        AS open_accounts,
        coalesce(sum(s.principal_balance) FILTER (WHERE s.account_state = 'OPEN'), 0)           AS open_balance,

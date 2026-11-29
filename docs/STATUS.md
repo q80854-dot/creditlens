@@ -18,7 +18,7 @@ Linux 容器（4 CPU）、Python 3.13.18、PostgreSQL 16.15（unix socket，無 
 | F04 | 分群事件率 + Wilson CI + 抑制（最小 n、互補、差分）+ 近 6 月走勢 | `sql/approved/group_event_rate.sql` | M12、SEC13 |
 | F05 | Vintage（熱度表 + 組成一致之季別曲線 + CI 篩選）、Roll Rate、Cure、走勢、首期逾期 proxy | `sql/approved/*` | M08–M11 |
 | F06 | DBR／償債比、收入與浮動利率壓力 | `dbr_stress.sql`、`finance.py` | M04/M05/F06 |
-| F07 | 預警 A1–A4（`rules-2026.11-v2`）、人工覆核、下鑽 | `apps/alerts` | `test_insights`、SEC04 |
+| F07 | 預警 A1–A4（`rules-2026.11-v3`）、人工覆核、下鑽 | `apps/alerts` | `test_insights`、SEC04 |
 | F08 | SQL 工作台：9 個核准模板、唯讀角色、5 秒、1,000 列 | `apps/analytics/engine.py` | SEC06、fuzz |
 | F09 | 受控聚合報表：草稿→他人核准→重新驗證+理由→浮水印 CSV、限額 | `apps/reports` | SEC12、SEC13 |
 | F10 | 資安中心：證據、告警偵測、稽核查詢、hash chain 驗證、摘要匯出 | `apps/security` | SEC14–22 |
@@ -26,7 +26,7 @@ Linux 容器（4 CPU）、Python 3.13.18、PostgreSQL 16.15（unix socket，無 
 | F12 | UCI 公開資料 Logistic Regression 研究 + **真實資料逾期遷移矩陣**（離線、聚合） | `research/`、`/research` | `test_research_page_is_aggregate_only`、`test_uci_roll_research_*`、MODEL_CARD |
 
 ## 測試總覽（`make test`）
-- **318 passed、2 skipped、0 failed**，193 秒，覆蓋率 87%（2026-11-28 最新一次；新增 `tests/security/test_review_fixes.py` 5 項回歸測試）。
+- **340 passed、2 skipped、0 failed**，189 秒，覆蓋率 88%（2026-11-29 最新一次；含三組審查新增之回歸測試）。
 - 2 個 skipped：「缺漏資料型」變異測試在完全乾淨的資料設定下本來就觀察不到（設計使然）。
 - 覆蓋率（`apps/`）：**87%**。核心：finance 100%、engine 99%、importer 97%、audit 95%、rules 93%、authz 92%、insights 92%、csvsafe 90%。
 
@@ -64,10 +64,10 @@ Linux 容器（4 CPU）、Python 3.13.18、PostgreSQL 16.15（unix socket，無 
 | SEC12 | PASS | 角色、他人核准、重新驗證、理由、過期、限額、GET 405 | 無 DLP |
 | SEC13 | PASS | 公式注入（含全形/控制字元）5,000 例、抑制、差分防護 | 抑制非完整匿名保證 |
 | SEC14 | PASS | 設定/headers/no-store 測試；detect-secrets 7 候選皆非秘密 | loopback 無 TLS（不宣稱） |
-| SEC15 | PASS（附條件） | pip-audit 0（app + research）；Bandit 0；Semgrep 0 ERROR（3 WARNING 已判讀，見 `semgrep_triage.md`）；Trivy 可修補 Critical/High = **0**；CycloneDX SBOM（python 13、image） | **Debian 12 上游未修補 CVE：CRITICAL 1、HIGH 34**，判讀不在 app 執行路徑，有補償控制；**僅限本機展示接受**，正式環境前須重評或更換基底 |
+| SEC15 | PASS（附條件） | pip-audit 0（app + research）；Bandit 0；Semgrep 0 ERROR（2 WARNING 已判讀，見 `semgrep_triage.md`）；Trivy 可修補 Critical/High = **0**；CycloneDX SBOM（python 13、image） | **Debian 12 上游未修補 CVE：CRITICAL 1、HIGH 34**，判讀不在 app 執行路徑，有補償控制；**僅限本機展示接受**，正式環境前須重評或更換基底 |
 | SEC16 | PASS | app 角色 UPDATE/DELETE/TRUNCATE 稽核表被拒；CR/LF 編碼 | — |
 | SEC17 | PASS | superuser 竄改被 hash chain 偵測；稽核失敗 → 503 且無資料寫入 | 無外部 WORM 錨定（P2） |
-| SEC18 | PASS | 5 人並行 p95 1,967 ms、0 錯誤；讀取第 61 次 429 | 單機 4 CPU；非 DDoS 測試 |
+| SEC18 | PASS | 5 人並行 p95 2,368 ms、0 錯誤；讀取第 61 次 429（2026-11-29 重跑） | 單機 4 CPU；非 DDoS 測試 |
 | SEC19 | PASS | 備份 0.98 s；隔離還原 + 驗證 2.21 s；列數/指標/schema/稽核鏈一致；損毀備份偵測 | 備份未加密（僅合成資料） |
 | SEC20 | PASS | 容器檢查 16/16（非 root、唯讀、cap 0、DNS/HTTP 外連阻擋、DB 無 port、映像無 pip/研究環境）；DB 無 TCP | Docker 層隔離，非正式網段審查 |
 | SEC21 | PASS | 合成登入爆量/跨工作區拒絕 → 告警出現在資安中心 | 無 SOC/SIEM |
@@ -81,13 +81,13 @@ Linux 容器（4 CPU）、Python 3.13.18、PostgreSQL 16.15（unix socket，無 
 ## 效能（設計目標 vs 實測）
 | 項目 | 目標 | 實測 |
 |---|---|---|
-| 單人頁面 p95（10k 客戶） | < 2 s | 最慢 Vintage 778 ms；組合總覽 694 ms |
-| 5 人並行分析 p95 | < 5 s | 1,967 ms（max 2,237 ms），0 個非 200 |
-| 聚合查詢 p95（50k 客戶） | < 3 s | Vintage 1,825 ms 最慢；其餘 ≤ 1,419 ms |
+| 單人頁面 p95（10k 客戶） | < 2 s | 最慢 組合總覽 767 ms（新增產品別抑制檢查）；Vintage 664 ms |
+| 5 人並行分析 p95 | < 5 s | 2,368 ms（max 2,503 ms），0 個非 200 |
+| 聚合查詢 p95（50k 客戶） | < 3 s | Vintage 1,749 ms 最慢；其餘 ≤ 1,364 ms（2026-11-29 重跑） |
 | 匯入 | 25 MiB 內完成或清楚拒絕 | 10k 客戶（24.8 萬列）約 32 s；50k 客戶約 152 s（測試程式路徑，ADR-009） |
 
 ## 已執行命令（皆 exit 0，除另註明）
-`make test` · `scripts/accuracy_at_scale.py` · `pip-audit`（app/research）· `bandit` · `semgrep`（3 WARNING）· `trivy image` + CycloneDX · `detect-secrets` · `scripts/container_check.sh` · `zap-baseline.py`/`zap-full-scan.py` · `scripts/backup_restore_test.py` · `scripts/load_test.py` · `node tests/e2e/flow.spec.mjs` · `research/uci_default/run.py` · `scripts/record_all_evidence.py` · `ruff check`（All checks passed）
+`make test` · `scripts/accuracy_at_scale.py` · `pip-audit`（app/research）· `bandit` · `semgrep`（2 WARNING）· `trivy image` + CycloneDX · `detect-secrets` · `scripts/container_check.sh` · `zap-baseline.py`/`zap-full-scan.py` · `scripts/backup_restore_test.py` · `scripts/load_test.py` · `node tests/e2e/flow.spec.mjs` · `research/uci_default/run.py` · `scripts/record_all_evidence.py` · `ruff check`（All checks passed）
 
 ## 驗證中發現並修正的實際缺陷（14 項）
 1. `Referrer-Policy: no-referrer` 使 Chromium 送 `Origin: null` → 所有表單 CSRF 失敗（E2E 發現；ADR-005）
@@ -117,6 +117,39 @@ Linux 容器（4 CPU）、Python 3.13.18、PostgreSQL 16.15（unix socket，無 
     - 「<30」標籤改讀 `MIN_GROUP_SIZE`。
     - 外部 AI（Codex）交叉審查：**NOT RUN**（OpenAI 帳戶額度用盡，API 回 `insufficient_quota`）。
 16. 視覺改版：圖表改用經色盲模擬驗證的 8 色類別色盤（相鄰 CVD ΔE ≥ 11.8）、2px 線、白環資料點、≤4 條直接標示終點值、重點批次加粗、整齊刻度、放大的滑鼠提示熱區；DPD 分布改單一色相深淺；全站卡片、表格、導覽列重新設計（仍無 JS、無 CDN、CSP 不變）。
+
+17. 三組獨立審查（2026-11-29；分析、資安、美編各自唯讀審查原始碼與畫面，所有發現逐項對照程式碼驗證後才修）：
+    - **分析（數字正確性）**
+      - Vintage／首期逾期：已確認的 30+ 事件在之後缺月時被移出分子分母，使累計率低估。改為事件即吸收狀態，指標版本升為 `m-2026.11-v2`。示範數字 2025-Q4 M10 由 +7.75 pp 更正為 +12.84 pp。
+      - 首期逾期：首期到期日只取 as_of 前資料（避免前視）。
+      - 小樣本抑制可由合計反推，已全部改為不含被抑制格：Roll Rate 的 Cure 與惡化 KPI、首期逾期合計、壓力測試收入區間（加互補抑制，且原始計數不再輸出）、客群跨產品視角（任一產品視角隱藏的群組，在所有產品視角都隱藏）、Vintage 季別曲線、組合總覽與產品別 DPD（小於 30 戶抑制＋互補）。
+      - 預警 `rules-2026.11-v3`：A1 嚴重度補上倍數；A2 基準改合併比率，且每個基準月 n≥30。
+      - 外部檔案匯入：
+        - 「0.5%」在小數模式被當成 50% → 帶 % 一律除以 100。
+        - 千分位格式錯誤（如 1,2,3）改為拒絕。
+        - 信用卡使用率只計同時有額度與餘額的卡。
+      - 「近 6 月最高逾期」分群：缺月不再視為無逾期（新增「前期資料不完整」）。
+    - **資安**（無重大／高風險、無跨工作區越權）
+      - 無標題列檔案的第一列若是手機號碼，會成為「欄位名稱」被顯示並存進資料集備註 → 標題列含個資樣式即整份拒絕。
+      - 變更密碼可無限次猜舊密碼 → 套用與登入相同的節流並稽核。
+      - 匯出速率限制的拒絕被交易回滾、未留稽核 → 改為保留。
+      - 切換工作區時清除重新驗證狀態。
+      - 匯入批次加列鎖。
+      - 上傳、發布、轉換加速率限制。
+    - **美編**
+      - 圖表終點標籤被截斷 → 依中英文字寬計算留白。
+      - X 軸標籤重疊 → 依像素間距、以最新月份為錨點。
+      - 15 條線的客群走勢 → 只強調最高群組，其餘灰色並合併圖例。
+      - DPD 嚴重度改用一致的橙→紅→深紅。
+      - 產品固定配色；產品代碼一律顯示中文。
+      - 壓力測試頁新增「基準 → 情境」KPI 與變動 pp，並把表格分成兩張。
+      - 預警頁空白狀態說明「尚未評估」或最近評估時間。
+      - 每張圖加標題與一句結論（含「信賴區間是否包含基準」）。
+      - 對比度不足的文字、熱度格與焦點框修正至 WCAG AA。
+      - 資料版本區塊可收合。
+      - 研究頁限制改為中文、數字統一 4 位小數。
+    - **新增回歸測試**：`tests/integration/test_suppression_leaks.py`、`test_mapping_conversions.py`、`test_financial_fixtures.py`（事件後缺月、歷史分群）、`tests/security/test_review_fixes.py`、`test_sec09_13_data.py`（匯出速率限制稽核）。
+    - **未處理（設計選擇，記錄於此）**：稽核員可看到無工作區的全域事件（登入、帳號異動），以便偵測帳號攻擊；稽核員不能看業務資料。
 
 ## 剩餘缺口
 | 嚴重度 | 項目 | 責任人 | 原因 | 建議處理 |

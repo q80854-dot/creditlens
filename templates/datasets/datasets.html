@@ -6,7 +6,7 @@
 <td>{% if ds and ds.pk == d.pk %}<span class="badge b-pass">使用中</span>{% else %}<form method="post" action="/datasets/select">{% csrf_token %}<input type="hidden" name="dataset_id" value="{{ d.pk }}"><input type="hidden" name="next" value="/datasets"><button type="submit" class="secondary">選用</button></form>{% endif %}</td></tr>
 {% empty %}<tr><td colspan="8">尚無資料版本。</td></tr>{% endfor %}</tbody></table></div>
 {% if dq %}<h2>資料品質摘要（M13，{{ ds.name }} v{{ ds.version }}）</h2><table><thead><tr><th>指標</th><th>產品</th><th class="n">分子</th><th class="n">分母</th><th class="n">比例</th></tr></thead><tbody>
-{% for r in dq.summary %}<tr><td>{% if r.metric == 'income_missing_or_zero' %}收入缺漏或為 0（DBR/償債比標 N/A）{% else %}OPEN 列 DPD 缺漏{% endif %}</td><td>{{ r.product }}</td><td class="n">{{ r.numerator|num }}</td><td class="n">{{ r.denominator|num }}</td><td class="n">{{ r.rate|pct }}</td></tr>{% endfor %}
+{% for r in dq.summary %}<tr><td>{% if r.metric == 'income_missing_or_zero' %}收入缺漏或為 0（DBR/償債比標 N/A）{% else %}OPEN 列 DPD 缺漏{% endif %}</td><td>{{ r.product|product }}</td><td class="n">{{ r.numerator|num }}</td><td class="n">{{ r.denominator|num }}</td><td class="n">{{ r.rate|pct }}</td></tr>{% endfor %}
 </tbody></table>
 <h2>缺月率（前月 OPEN、當月無快照）</h2><div class="scroll"><table><thead><tr><th>月份</th><th class="n">缺月帳戶</th><th class="n">前月 OPEN 帳戶</th><th class="n">缺月率</th></tr></thead><tbody>
 {% for m, a, b, r in dq.monthly %}<tr><td>{{ m|ym }}</td><td class="n">{{ a|num }}</td><td class="n">{{ b|num }}</td><td class="n {{ r|heat }}">{{ r|pct }}</td></tr>{% endfor %}</tbody></table></div>
