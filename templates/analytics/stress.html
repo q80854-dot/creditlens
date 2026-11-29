@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% load fmt %}{% block title %}DBR 與壓力測試{% endblock %}{% block content %}
-<h1>DBR、償債比與壓力測試<span class="specid">M04/M05/F06</span></h1><p class="lead">客戶層，取自 資料時間點 月客戶月快照（不由貸款 join 重複累計）。DBR proxy = 無擔保債務餘額 / 經確認月收入（倍數）；<strong>非 DBR22 法規判斷</strong>，正式用途需核對現行規範與排除項目。償債比 = 每月應償債額 / 經確認月收入（不含生活費）。收入缺漏或為 0 者標 N/A。壓力測試不等於違約機率或因果分析。</p>
+<h1>負擔能力敏感度分析（DBR／償債比；非監理壓力測試）<span class="specid">M04/M05/F06</span></h1><p class="lead">客戶層，取自 資料時間點 月客戶月快照（不由貸款 join 重複累計）。DBR proxy = 無擔保債務餘額 / 經確認月收入（倍數）；<strong>非 DBR22 法規判斷</strong>，正式用途需核對現行規範與排除項目。償債比 = 每月應償債額 / 經確認月收入（不含生活費）。收入缺漏或為 0 者標 N/A。壓力測試不等於違約機率或因果分析。</p>
 {% include "partials/dsmeta.html" %}
 <form class="filters" method="get"><label for="f_inc">收入衝擊<select id="f_inc" name="income_shock">{% for s in income_shocks %}<option value="{{ s }}" {% if income_shock == s %}selected{% endif %}>-{{ s }}%</option>{% endfor %}</select></label>
 <label for="f_rate">浮動利率情境<select id="f_rate" name="rate_shock">{% for s in rate_shocks %}<option value="{{ s }}" {% if rate_shock == s %}selected{% endif %}>+{{ s }} bps</option>{% endfor %}</select></label>

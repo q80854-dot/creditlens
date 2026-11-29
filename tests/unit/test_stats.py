@@ -75,3 +75,37 @@ def test_p_chart_limits_and_signals():
     assert (10, "above") in r["signals"]
     up = S.p_chart([10, 11, 12, 13, 14, 15, 16], [1000] * 7)
     assert any(kind == "trend_up" for _, kind in up["signals"])
+
+
+def test_fisher_exact_reference():
+    # Classic tea-tasting table [[3,1],[1,3]]: two-sided p = 0.4857 (Fisher 1935)
+    assert S.fisher_exact(3, 4, 1, 4) == pytest.approx(0.4857, abs=1e-4)
+    # 3/51 vs 14/1718 (the review's mortgage 2024-Q1 example): exact p = 0.0115 (z-test gave 0.00026)
+    assert S.fisher_exact(3, 51, 14, 1718) == pytest.approx(0.0115, abs=5e-4)
+    assert S.compare_proportions(3, 51, 14, 1718)["method"] == "Fisher 精確檢定"
+    assert S.compare_proportions(300, 1000, 200, 1000)["method"] == "兩比例 z 檢定"
+
+
+def test_mcnemar_exact_reference():
+    # b=91 moved into 30+, c=60 moved out: exact two-sided binomial p ~= 0.0144
+    assert S.mcnemar_exact(91, 60) == pytest.approx(0.0144, abs=1e-3)
+    assert S.mcnemar_exact(5, 5) == pytest.approx(1.0)
+    # b=1, c=9: 2 * P(X>=9 | 10, .5) = 2 * 11/1024
+    assert S.mcnemar_exact(1, 9) == pytest.approx(22 / 1024)
+
+
+def test_hamed_rao_reduces_to_plain_mk_without_autocorrelation_and_widens_with_it():
+    plain = S.mann_kendall([1, 3, 2, 5, 4, 6, 5, 8, 7, 9])
+    hr = S.mann_kendall_hr([1, 3, 2, 5, 4, 6, 5, 8, 7, 9])
+    assert hr["factor"] >= 1.0 or hr["p"] <= plain["p"] + 1e-12   # correction is only applied for significant lags
+    smooth = [i + (0.5 if (i // 3) % 2 else -0.5) for i in range(12)]   # blocky (positively autocorrelated) residuals
+    assert S.mann_kendall_hr(smooth)["p"] >= S.mann_kendall(smooth)["p"] - 1e-12
+
+
+def test_p_chart_phase_one_baseline_excludes_warm_up_and_current():
+    events = [0, 0, 5, 10, 10, 10, 10, 10, 10, 10, 30]
+    ns = [1000] * 11
+    r = S.p_chart(events, ns, baseline=slice(4, -1))
+    assert r["centre"] == pytest.approx(60 / 6000)
+    assert all(i >= 4 for i, _ in r["signals"])           # warm-up points are never flagged
+    assert (10, "above") in r["signals"]

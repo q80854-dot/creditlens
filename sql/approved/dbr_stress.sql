@@ -1,4 +1,4 @@
--- template: dbr_stress | metric_version: m-2026.11-v2 | read-only, aggregate-only
+-- template: dbr_stress | metric_version: m-2026.11-v3 | read-only, aggregate-only
 -- M04 DBR proxy = unsecured_balance / verified monthly income (multiples of monthly income; NOT a DBR22 compliance test)
 -- M05 debt-service ratio = monthly debt payment / verified monthly income
 -- F06 stress: income * (1 - income_shock); FLOATING loans only, with rate + remaining term + balance:

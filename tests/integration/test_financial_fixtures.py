@@ -234,7 +234,7 @@ def test_M13_data_quality_explicit_denominators(tmp_path):
     snaps = [{"loan_key": F.lk(1), "snapshot_month_end": "2026-01-31"}, {"loan_key": F.lk(1), "snapshot_month_end": "2026-02-28"},
              {"loan_key": F.lk(2), "snapshot_month_end": "2026-01-31", "dpd": ""}]  # loan2 missing Feb
     ds = F.publish(ws, tmp_path, customers, loans, snaps)
-    rows, _ = E.data_quality(F.ctx_for(ds))
+    rows, _ = E.data_quality(F.ctx_for(ds), min_n=1)
     by = {(r["metric"], r["product"], str(r["month"])): r for r in rows}
     inc = by[("income_missing_or_zero", "ALL", "None")]
     assert (inc["numerator"], inc["denominator"]) == (1, 2)

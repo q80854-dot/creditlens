@@ -141,7 +141,8 @@ def test_engine_rates_consistent_with_counts(case):
 
 
 MUTATIONS = [
-    ("portfolio_monthly", "s.dpd >= 30)                        AS dpd30_accounts", "s.dpd > 30)                        AS dpd30_accounts"),
+    # wrong threshold (the exact-boundary case dpd == 30 is pinned by the hand-calculated fixture test_M01_M02_M03)
+    ("portfolio_monthly", "s.dpd >= 30)                        AS dpd30_accounts", "s.dpd >= 60)                        AS dpd30_accounts"),
     ("vintage_by_cohort", "AND NOT (s.account_state = 'OPEN' AND s.dpd IS NULL)", ""),                        # gaps treated as observed
     ("roll_rate", "WHEN n.loan_key IS NULL THEN 'UNKNOWN'", "WHEN n.loan_key IS NULL THEN 'CLOSED'"),        # missing => closed
     ("dbr_stress", "(c.inc * (1 - %(income_shock)s))", "(c.inc)"),                                          # shock ignored

@@ -19,7 +19,7 @@
 <h2>校準十分位（測試集聚合）</h2><table><thead><tr><th>十分位</th><th class="n">n</th><th class="n">平均預測</th><th class="n">實際違約率</th></tr></thead><tbody>
 {% for c in res.calibration_deciles %}<tr><td>D{{ c.bin }}</td><td class="n">{{ c.n|num }}</td><td class="n">{{ c.mean_pred|pct }}</td><td class="n">{{ c.observed|pct }}</td></tr>{% endfor %}</tbody></table>
 <h2>標準化係數（模型層級、非因果、非個案解釋）</h2><div class="scroll"><table class="narrow"><thead><tr><th>特徵</th><th class="n">標準化係數</th></tr></thead><tbody>{% for k, v in coef_rows %}<tr><td><code>{{ k }}</code></td><td class="n">{{ v|floatformat:4 }}</td></tr>{% endfor %}</tbody></table></div>
-<h2>限制</h2><ul>{% for l in limitations %}<li>{{ l }}</li>{% endfor %}<li>無法驗證跨期間或任何銀行實際外推；未做公平性評估（需正式治理流程與授權）。</li></ul>{% endif %}
+<h2>限制</h2><ul>{% for l in limitations %}<li>{{ l }}</li>{% endfor %}<li>ROC-AUC 0.707 低於文獻上這份資料常見的約 0.77。可能原因之一：還款狀態欄位（PAY_x，含 −2／−1／0 等代碼）目前以數值處理而非類別編碼，也未做特徵工程；這是已知的改進項目，因此本頁只用來示範正確的評估流程，不用來比較模型好壞。</li><li>無法驗證跨期間或任何銀行實際外推；未做公平性評估（需正式治理流程與授權）。</li></ul>{% endif %}
 {% if roll %}<h2>真實公開資料的逾期遷移（Roll Rate）</h2>
 <p class="lead">同一套遷移分析方法，套用在 UCI 台灣信用卡資料的 6 個月繳款狀態（{{ roll.dataset.accounts|num }} 帳戶、{{ roll.dataset.period }}）。離線計算、僅聚合結果；與合成組合資料分開，不匯入主系統。</p>
 <div class="grid2"><div class="card"><h3 class="chart-h">逐月遷移（2005 年 4–9 月）</h3>{{ roll_chart }}</div>

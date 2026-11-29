@@ -288,8 +288,8 @@ class Ref:
             term = min((k for k, r in obs.items() if r["state"] != "OPEN"), default=None)
             ev = min((k for k, r in obs.items() if (r["state"] == "OPEN" and r["dpd"] >= 30) or r["state"] == "CHARGED_OFF"), default=None)
             settled = (term is not None and term <= ct) or (ev is not None and ev <= ct)
-            known = ct >= 2 or settled
-            matured = w2 <= as_of or settled
+            matured = w2 <= as_of
+            known = matured and (ct >= 2 or settled)
             c = out[(cohort, ln["product"])]
             c["loans"] += 1
             c["eligible"] += known

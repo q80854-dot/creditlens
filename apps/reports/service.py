@@ -67,12 +67,12 @@ def build(ctx, report_type, raw_params, actor, title):
 
 
 COLUMN_LABELS = {
-    "month": "月份", "product": "產品", "open_accounts": "還款中戶數", "open_balance": "還款中本金", "dpd_known_accounts": "逾期天數已知戶數",
-    "dpd_missing_accounts": "逾期天數缺漏戶數", "dpd30_accounts": "逾期30天以上戶數", "rate30_accounts": "逾期30天以上件數比率",
+    "month": "月份", "product": "產品", "open_accounts": "還款中帳戶數", "open_balance": "還款中本金", "dpd_known_accounts": "逾期天數已知帳戶數",
+    "dpd_missing_accounts": "逾期天數缺漏帳戶數", "dpd30_accounts": "逾期30天以上帳戶數", "rate30_accounts": "逾期30天以上件數比率",
     "rate30_balance": "逾期30天以上金額比率", "rate60_accounts": "逾期60天以上件數比率", "rate90_accounts": "逾期90天以上件數比率",
-    "rate90_balance": "逾期90天以上金額比率", "cohort": "撥款月", "mob": "帳齡（月）", "cum_known": "狀態可確認戶數", "cum_unknown": "狀態未知戶數",
-    "cum_rate": "累計曾逾期30天以上比率", "open_known": "當月還款中且逾期天數已知戶數", "cur_rate": "當月逾期30天以上比率",
-    "from_state": "上月狀態", "to_state": "本月狀態", "accounts": "戶數", "row_pct": "列百分比", "label": "群組", "n_display": "樣本數",
+    "rate90_balance": "逾期90天以上金額比率", "cohort": "撥款月", "mob": "帳齡（月）", "cum_known": "狀態可確認帳戶數", "cum_unknown": "狀態未知帳戶數",
+    "cum_rate": "累計曾逾期30天以上比率", "open_known": "當月還款中且逾期天數已知帳戶數", "cur_rate": "當月逾期30天以上比率",
+    "from_state": "上月狀態", "to_state": "本月狀態", "accounts": "帳戶數", "row_pct": "列百分比", "label": "群組", "n_display": "樣本數",
     "events": "事件數", "rate": "比率", "ci_low": "95%信賴區間下限", "ci_high": "95%信賴區間上限", "pp_diff": "與基準差（百分點）",
     "rel": "相對倍數", "p_value": "p值", "q_value": "校正後q值", "suppressed": "抑制原因", "metric": "指標", "numerator": "分子",
     "denominator": "分母", "n": "樣本數", "na_income": "收入缺漏數", "dbr_median": "DBR中位數", "dbr_p90": "DBR第90百分位",

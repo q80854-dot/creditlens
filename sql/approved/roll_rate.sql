@@ -1,4 +1,4 @@
--- template: roll_rate | metric_version: m-2026.11-v2 | read-only, aggregate-only
+-- template: roll_rate | metric_version: m-2026.11-v3 | read-only, aggregate-only
 -- M09/M10. Same-account transition t -> t+1. Source = OPEN at t. Missing t+1 row or missing dpd => UNKNOWN
 -- (never assumed closed). Terminal states are destinations.
 WITH t AS (

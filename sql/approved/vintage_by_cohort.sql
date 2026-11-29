@@ -1,4 +1,4 @@
--- template: vintage_by_cohort | metric_version: m-2026.11-v2 | read-only, aggregate-only
+-- template: vintage_by_cohort | metric_version: m-2026.11-v3 | read-only, aggregate-only
 -- M08. MOB = month-end year/month difference, origination month = M0.
 -- cumulative ever-30+ (or charged-off) rate: denominator = cohort loans whose status is observed
 -- without gaps from M0 through MOB k (or that reached a terminal state or a confirmed 30+ event inside the

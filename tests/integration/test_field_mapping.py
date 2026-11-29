@@ -106,7 +106,7 @@ def test_pii_columns_stripped_at_upload_then_rest_imports(tmp_path):
     with pytest.raises(M.ImportRejected):                        # before stripping, the defensive scan refuses it
         M.inspect(token, "utf-8-sig")
     removed = M.strip_pii(token, "utf-8-sig")
-    assert removed == [{"name": "身分證字號", "reason": "欄位名稱"}]
+    assert removed == [{"name": "身分證類欄位", "reason": "欄位名稱"}]   # category, never the raw header
     raw = (Path(settings.STAGING_DIR) / f"map-{token}.upload").read_text(encoding="utf-8-sig")
     assert "身分證字號" not in raw and not re.search(r"[A-Z][12]\d{8}", raw)  # nothing personal persists on disk
     prof = M.inspect(token, "utf-8-sig")
@@ -141,7 +141,7 @@ def test_phone_embedded_in_free_text_is_detected():
 def test_national_id_used_as_customer_key_is_removed_not_pseudonymised(tmp_path):
     body = "身分證字號,貸款編號,金額\nA123456789,L1,100\n"
     token = M.save_upload(io.BytesIO(body.encode()), len(body.encode()))
-    assert M.strip_pii(token, "utf-8-sig")[0]["name"] == "身分證字號"
+    assert M.strip_pii(token, "utf-8-sig")[0]["name"] == "身分證類欄位"
     assert "customer_id" not in M.inspect(token, "utf-8-sig")["suggest"]
     M.discard(token)
     body = "姓名,電話,Email\n王小明,0912345678,a@b.c\n"
@@ -222,7 +222,7 @@ def test_http_upload_with_pii_columns_shows_removed_list_and_imports(tmp_path):
                                          "file": SimpleUploadedFile("p.csv", ext.read_bytes(), content_type="text/csv")})
     assert r["Location"] == "/datasets/map"
     page = ac.get("/datasets/map").content.decode()
-    assert "已自動移除個資欄位 1 個" in page and "身分證字號" in page and "A1" not in page.split("步驟 2")[1][:5000]
+    assert "已自動移除個資欄位 1 個" in page and "身分證類欄位" in page and "A1" not in page.split("步驟 2")[1][:5000]
     form = {"name": "pii-stripped", "date_format": "%Y-%m-%d", "rate_unit": "decimal", "align_month_end": "yes"}
     form.update({f"map_{k}": v for k, v in MAP.items()})
     for fld, targets in M.DEFAULT_VALUE_MAPS.items():

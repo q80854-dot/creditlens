@@ -1,4 +1,4 @@
--- template: ltv_utilization | metric_version: m-2026.11-v2 | read-only, aggregate-only
+-- template: ltv_utilization | metric_version: m-2026.11-v3 | read-only, aggregate-only
 -- M06 LTV = mortgage principal / collateral valuation (N/A without valuation). M07 utilization = card balance / limit, limit > 0 only (not capped at 100%%).
 WITH m AS (
     SELECT s.principal_balance / NULLIF(l.collateral_value, 0) AS ltv, l.collateral_value IS NULL OR l.collateral_value = 0 AS na

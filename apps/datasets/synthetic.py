@@ -79,7 +79,8 @@ def generate(out_dir: Path, n_customers=10_000, extra_loans=2_000, seed=42, firs
         if rnd.random() < 0.30:  # pre-window book (left-censored for vintage analysis)
             orig_me = add_months(first, -rnd.randint(1, 28))
         else:
-            orig_me = add_months(first, int(rnd.triangular(0, n_months - 1, n_months - 1)))
+            # moderate book growth; every month (including the as-of month) receives new originations
+            orig_me = add_months(first, min(n_months - 1, int(n_months * rnd.random() ** 0.75)))
         orig = date(orig_me.year, orig_me.month, rnd.randint(1, 28))
         inc = cust["income"] or 45_000
         if product == "PERSONAL_LOAN":
@@ -92,7 +93,7 @@ def generate(out_dir: Path, n_customers=10_000, extra_loans=2_000, seed=42, firs
             amt = round(min(inc * rnd.uniform(1, 4), 800_000), -3)  # credit limit
             term, floating, rate, coll = None, False, 0.15, None
         else:
-            amt = round(inc * rnd.uniform(60, 160), -4)
+            amt = round(inc * rnd.uniform(40, 110), -4)   # sized so the mortgage payment stays within a plausible DSR
             term = rnd.choice([240, 360])
             floating = rnd.random() < 0.9
             rate = rnd.uniform(0.019, 0.031)
@@ -112,6 +113,36 @@ def generate(out_dir: Path, n_customers=10_000, extra_loans=2_000, seed=42, firs
         have = {lnn["product"] for lnn in c["loans"]}
         new_loan(c, rnd.choice([p for p in ["PERSONAL_LOAN", "CREDIT_CARD", "MORTGAGE"] if p not in have]))
 
+    # affordability: customers with a heavier repayment burden at origination miss payments more often
+    for c in customers:
+        est = c["ext_debt"] * 0.02
+        for ln in c["loans"]:
+            est += (ln["amt"] * 0.03 * 0.3) if ln["product"] == "CREDIT_CARD" else amort(ln["amt"], ln["rate"], ln["term"])
+        dsr0 = est / (c["income"] or 45_000)
+        c["burden"] = min(2.0, max(0.7, 0.6 + 1.2 * dsr0))
+
+    def step(ln, k, m, mob, allow_terminal=True):
+        """One month of the delinquency process. Returns (k, state)."""
+        c = ln["cust"]
+        season = 1.35 if m.month in (2, 3) else (1.10 if m.month in (8, 9) else 1.0)
+        p_miss = 0.016 * c["risk"] * c["burden"] * season * {"PERSONAL_LOAN": 1.2, "CREDIT_CARD": 1.0, "MORTGAGE": 0.35}[ln["product"]]
+        shocked = ln["anomaly"] and m >= date(2026, 6, 30)
+        if shocked:
+            p_miss *= 4.0
+        if k == 0:
+            if rnd.random() < min(p_miss, 0.5):
+                k = 1
+        else:
+            cure = CURE[k] * (0.5 if shocked else 1.0)
+            u = rnd.random()
+            if u < cure:
+                k = 0
+            elif u < cure + STAY[k]:
+                pass
+            else:
+                k = min(k + 1, 7 if allow_terminal else 6)
+        return k, ("CHARGED_OFF" if k >= 7 else "OPEN")
+
     # ---------------- simulate monthly snapshots
     snaps = []
     cust_month = {}  # (cust_key, month) -> [balance_unsecured, payment, card_limit, card_balance]
@@ -121,10 +152,20 @@ def generate(out_dir: Path, n_customers=10_000, extra_loans=2_000, seed=42, firs
         bal = ln["amt"] if ln["product"] != "CREDIT_CARD" else ln["amt"] * rnd.uniform(0.05, 0.6)
         start_mob = 0
         age0 = months_between(ln["orig_me"], first) if ln["orig_me"] < first else 0
-        if ln["product"] != "CREDIT_CARD" and age0 > 0:  # amortise the pre-window history
-            pay = amort(ln["amt"], ln["rate"], ln["term"])
-            for _ in range(age0):
-                bal = max(bal - (pay - bal * ln["rate"] / 12), 0)
+        dpd_prev = 0
+        if age0 > 0:  # warm-up: run the pre-window months so the window starts from a realistic delinquency mix
+            pay = amort(ln["amt"], ln["rate"], ln["term"]) if ln["product"] != "CREDIT_CARD" else 0
+            for j in range(1, age0 + 1):
+                k, st = step(ln, k, add_months(ln["orig_me"], j), j)
+                pp = {"PERSONAL_LOAN": 0.010, "CREDIT_CARD": 0.003, "MORTGAGE": 0.004}[ln["product"]]
+                if st != "OPEN" or (k == 0 and rnd.random() < pp):
+                    ln["dropped"] = True   # ended before the window: not part of the observed book (like a real current book)
+                    break
+                if ln["product"] != "CREDIT_CARD" and k == 0:
+                    bal = max(bal - (pay - bal * ln["rate"] / 12), 0)
+                dpd_prev = 0 if k == 0 else rnd.randint(*DPD_BY_K[k])
+            if ln.get("dropped"):
+                continue
             start_mob = age0
         mob = start_mob
         terminal_written = False
@@ -140,26 +181,10 @@ def generate(out_dir: Path, n_customers=10_000, extra_loans=2_000, seed=42, firs
                 due = max(bal * 0.03, 1000.0) if bal > 0 else 0.0
             else:
                 due = amort(bal, rate_now, rem) if rem and bal > 0 else bal
-            if state == "OPEN" and mob > 0:
-                season = 1.35 if m.month in (2, 3) else (1.10 if m.month in (8, 9) else 1.0)
-                p_miss = 0.016 * c["risk"] * season * {"PERSONAL_LOAN": 1.2, "CREDIT_CARD": 1.0, "MORTGAGE": 0.35}[ln["product"]]
-                if ln["anomaly"] and m >= date(2026, 6, 30):
-                    p_miss *= 4.0
-                if k == 0:
-                    if rnd.random() < min(p_miss, 0.5):
-                        k = 1
-                else:
-                    cure = CURE[k] * (0.5 if ln["anomaly"] and m >= date(2026, 6, 30) else 1.0)
-                    u = rnd.random()
-                    if u < cure:
-                        k = 0
-                    elif u < cure + STAY[k]:
-                        pass
-                    else:
-                        k += 1
-                if k >= 7:
-                    state = "CHARGED_OFF"
-                elif k == 0:
+            k_prev = k
+            if state == "OPEN" and mob > 0 and not (age0 > 0 and m == first and mob <= start_mob):
+                k, state = step(ln, k, m, mob)
+                if state == "OPEN" and k == 0:
                     pp = {"PERSONAL_LOAN": 0.010, "CREDIT_CARD": 0.003, "MORTGAGE": 0.004}[ln["product"]]
                     if rnd.random() < pp or (rem is not None and rem == 0):
                         state = "CLOSED"
@@ -173,7 +198,14 @@ def generate(out_dir: Path, n_customers=10_000, extra_loans=2_000, seed=42, firs
                 else:
                     paid = due * rnd.choice([0, 0, 0.3]) if mob > 0 else due
                 lo, hi = DPD_BY_K[k]
-                dpd = 0 if k == 0 else rnd.randint(lo, hi)
+                if k == 0:
+                    dpd = 0
+                elif dpd_prev == 0:
+                    dpd = rnd.randint(lo, hi)
+                else:   # days past due advance with the calendar instead of being redrawn
+                    grow = (m - add_months(m, -1)).days if k > k_prev else 0
+                    dpd = min(max(dpd_prev + grow, lo), hi)
+                dpd_prev = dpd
             elif state == "CLOSED":
                 bal, due, paid, dpd = 0.0, 0.0, bal if bal else 0.0, 0
                 terminal_written = True
@@ -184,7 +216,9 @@ def generate(out_dir: Path, n_customers=10_000, extra_loans=2_000, seed=42, firs
                 dpd_out = ""
             else:
                 dpd_out = str(dpd)
-            missing = rnd.random() < missing_rate or (feed_gap and ln["product"] == "MORTGAGE" and m == date(2026, 9, 30) and rnd.random() < 0.07)
+            first_row = m == max(ln["orig_me"], first)   # a booked loan always has its first record
+            gap = feed_gap and ln["product"] == "MORTGAGE" and m == date(2026, 9, 30)
+            missing = not first_row and (rnd.random() < missing_rate or (gap and rnd.random() < 0.07))
             fdd = add_months(ln["orig_me"], 1).replace(day=min(ln["orig"].day, 28)) if ln["product"] != "CREDIT_CARD" else None
             if not missing or terminal_written:
                 snaps.append([ln["key"], m.isoformat(), d2(bal), "" if rem is None else str(rem),
@@ -224,7 +258,7 @@ def generate(out_dir: Path, n_customers=10_000, extra_loans=2_000, seed=42, firs
     loan_rows = [[ln["key"], ln["cust"]["key"], ln["product"], ln["orig"].isoformat(), d2(ln["amt"]),
                   "" if ln["rate_type"] == "UNKNOWN" else r6(ln["rate"]), ln["rate_type"], "" if ln["term"] is None else str(ln["term"]),
                   "" if ln["coll"] is None else d2(ln["coll"]), "" if ln["coll"] is None else ln["orig"].isoformat(), "TWD"]
-                 for ln in loans]
+                 for ln in loans if not ln.get("dropped")]
     return {
         "customers": w("customers", cust_rows),
         "loans": w("loans", loan_rows),

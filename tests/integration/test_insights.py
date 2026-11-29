@@ -53,8 +53,19 @@ def test_deviation_screen_finds_nothing_without_anomaly(tmp_path):
     paths = generate(tmp_path / "clean", n_customers=6000, extra_loans=1200, seed=42, anomaly=False)
     ctx = F.ctx_for(import_directory(ws.pk, "clean", paths, "test", seed=42))
     _, series, counts = I.vintage_curves(ctx, "PERSONAL_LOAN")
-    worst, _, _ = I.most_deviating(series, counts)
-    assert worst != "2025-Q4"                                      # no false attribution to the (now normal) batch
+    worst, _, mob = I.most_deviating(series, counts)
+    # the descriptive screen always names SOME candidate; what matters is that nothing survives the formal test
+    # negative control for the formal test: whatever the screen picks on clean data must NOT survive BH correction
+    mobs, series2, counts2 = I.vintage_curves(ctx, "PERSONAL_LOAN")
+    t = I.deviation_test(series2, counts2, worst, mobs.index(mob)) if worst else None
+    assert t is None or t["q"] >= 0.05, t
+    from apps.analytics import summary as S
+    assert S.build(ctx)["hot_groups"] == []                         # the manager summary reports no anomalous batch
+    from apps.alerts import rules
+    with F.in_ws(ws):
+        rules.evaluate(ctx, "test")
+        from apps.alerts.models import Alert
+        assert not Alert.objects.filter(dataset=ctx.dataset, rule_id="A2", severity="HIGH").exists()   # no HIGH A2
 
 
 def test_roll_trend_matches_roll_rate(demo):
@@ -150,7 +161,7 @@ def test_summary_plain_language_traces_to_engine(demo):
     rows, _ = E.portfolio(ctx)
     cur = rows[-1]
     text = " ".join(s["headline"])
-    assert f"{cur['rate30_accounts'] * 100:.2f}%" in text and f"{cur['open_accounts']:,} 戶" in text
+    assert f"{cur['rate30_accounts'] * 100:.2f}%" in text and f"{cur['open_accounts']:,} 個帳戶" in text
     assert S.per100(cur["rate30_accounts"]) in text
     top = s["hot_groups"][0]
     assert top["label"] == "個人信貸" and top["group"] == "2025-Q4"        # the planted anomaly in the demo data
@@ -162,13 +173,13 @@ def test_summary_plain_language_traces_to_engine(demo):
 
 def test_plain_language_helpers():
     from apps.analytics import summary as S
-    assert S.per100(Decimal("0.0254")) == "每 100 戶約有 2.5 戶"
-    assert S.per100(Decimal("0.0004")) == "每 1,000 戶約有 0.4 戶"
+    assert S.per100(Decimal("0.0254")) == "每 100 個帳戶約有 2.5 個"
+    assert S.per100(Decimal("0.0004")) == "每 1,000 個帳戶約有 0.4 個"
     assert S.per100(None) == "樣本不足，不顯示"
     assert S.trend_word(Decimal("0.05")) == ("大致持平", "flat")
-    assert S.trend_word(Decimal("0.5")) == ("明顯變差", "bad")
-    assert S.trend_word(Decimal("-0.2")) == ("略為改善", "good")
-    assert S.trend_word(Decimal("0.5"), higher_is_worse=False) == ("明顯改善", "good")
+    assert S.trend_word(Decimal("0.5")) == ("上升", "bad")              # direction only: no significance claim
+    assert S.trend_word(Decimal("-0.2")) == ("下降", "good")
+    assert S.trend_word(Decimal("0.5"), higher_is_worse=False) == ("上升", "good")
 
 
 def test_statistical_qualification_on_demo(demo):
@@ -189,16 +200,19 @@ def test_statistical_qualification_on_demo(demo):
     assert worst == "2025-Q4" and t["q"] < 0.05 and t["ci"][0] > 0 and t["m"] > 10
     s = S.build(ctx)
     kinds = [x["method"] for x in s["tests"]]
-    assert any("z 檢定" in k for k in kinds) and any("Mann-Kendall" in k for k in kinds) and any("管制圖" in k for k in kinds)
+    assert any("McNemar" in k for k in kinds) and any("Mann-Kendall" in k for k in kinds) and any("管制圖" in k for k in kinds)
+    # only the planted anomaly survives the corrected comparison (seasoned peers, exact test, joint BH)
+    assert [(g["product"], g["group"]) for g in s["hot_groups"]][:1] == [("PERSONAL_LOAN", "2025-Q4")]
 
 
-def test_change_wording_follows_significance():
-    """A +0.30 pp move that is within sampling noise must not be called "明顯/顯著"."""
+def test_change_wording_follows_paired_test():
+    """Month-over-month wording follows the paired McNemar test on account flows; without a test, no '顯著' claim."""
     from apps.analytics import summary as S
-    prev = {"rate30_accounts": Decimal("0.0224"), "dpd30_accounts": 224, "dpd_known_accounts": 10000}
-    noisy = {"rate30_accounts": Decimal("0.0254"), "dpd30_accounts": 254, "dpd_known_accounts": 10000}
-    w, tone, d, t = S.change_words(noisy, prev)
-    assert t["p"] > 0.05 and "不顯著" in w and tone == "flat"
-    big = {"rate30_accounts": Decimal("0.0400"), "dpd30_accounts": 400, "dpd_known_accounts": 10000}
-    w, tone, d, t = S.change_words(big, prev)
-    assert t["p"] < 0.05 and w == "顯著變差" and tone == "bad"
+    prev = {"rate30_accounts": Decimal("0.0224")}
+    cur = {"rate30_accounts": Decimal("0.0254")}
+    w, tone, d, _ = S.change_words(cur, prev, None)
+    assert "顯著" not in w and "明顯" not in w
+    w, tone, d, _ = S.change_words(cur, prev, {"in": 61, "out": 60, "p": 1.0})
+    assert "隨機波動" in w and tone == "flat"
+    w, tone, d, _ = S.change_words(cur, prev, {"in": 91, "out": 60, "p": 0.014})
+    assert w == "顯著變差" and tone == "bad"

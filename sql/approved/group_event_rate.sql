@@ -1,4 +1,4 @@
--- template: group_event_rate | metric_version: m-2026.11-v2 | read-only, aggregate-only
+-- template: group_event_rate | metric_version: m-2026.11-v3 | read-only, aggregate-only
 -- M12. Unit = OPEN account at as_of with known dpd. Event = dpd >= 30 at as_of.
 -- {group_expr} is chosen from a fixed server-side allowlist (never user text).
 WITH acct AS (

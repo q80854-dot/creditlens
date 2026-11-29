@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% load fmt %}{% block title %}授信組合總覽{% endblock %}{% block content %}
-<h1>授信組合總覽</h1><p class="lead">以每月月底的狀態彙總。在外放款（Active exposure）為月底還款中帳戶（OPEN）本金餘額總和（非 EAD、非核准額度）。件數比率與金額加權比率分開呈現。</p>
+<h1>授信組合總覽</h1><p class="lead">以每月月底的狀態彙總。在外餘額（Active exposure）為月底還款中帳戶（OPEN）本金餘額總和（非 EAD、非核准額度）。件數比率與金額加權比率分開呈現。</p>
 {% include "partials/dsmeta.html" %}
 <form class="filters" method="get" aria-label="篩選條件">
 <label for="f_product">產品<select id="f_product" name="product">{% for k, v in products %}<option value="{{ k }}" {% if params.product == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
@@ -10,7 +10,7 @@
 {% if facts %}<div class="card facts" aria-label="重點摘要"><h2 class="mt0">重點摘要 <span class="note">（依核准查詢結果自動彙整之描述性統計；非因果推論、非授信建議）</span></h2><ul>
 {% for f in facts %}<li class="fact-{{ f.level }}"><span class="badge b-syn">{{ f.metric }}</span> {{ f.text }} <a href="{{ f.link }}">檢視</a></li>{% endfor %}</ul></div>{% endif %}
 {% if latest %}<div class="kpis">
-<div class="kpi"><div class="k">在外放款（M01）</div><div class="v">{{ latest.open_balance|twd_yi }}</div><div class="s">{{ latest.open_balance|twd }} · 還款中 {{ latest.open_accounts|num }} 戶</div></div>
+<div class="kpi"><div class="k">在外餘額（M01）</div><div class="v">{{ latest.open_balance|twd_yi }}</div><div class="s">{{ latest.open_balance|twd }} · 還款中 {{ latest.open_accounts|num }} 個帳戶</div></div>
 <div class="kpi"><div class="k">30+ DPD 件數比率（M02）</div><div class="v">{{ latest.rate30_accounts|pct }}</div><div class="s">{{ latest.dpd30_accounts|num }} / {{ latest.dpd_known_accounts|num }}（分母：DPD 已知之 還款中帳戶）{% if prev %} · 前月 {{ prev.rate30_accounts|pct }}{% endif %}</div></div>
 <div class="kpi"><div class="k">30+ DPD 餘額比率（M03）</div><div class="v">{{ latest.rate30_balance|pct }}</div><div class="s">分母：DPD 已知之 還款中本金</div></div>
 <div class="kpi"><div class="k">90+ DPD 件數 / 餘額比率</div><div class="v">{{ latest.rate90_accounts|pct }}</div><div class="s">餘額 {{ latest.rate90_balance|pct }}；非法定逾放比（NPL）</div></div>
@@ -18,27 +18,27 @@
 </div>{% endif %}
 <div class="card"><h3 class="chart-h">30+ / 60+ / 90+ DPD {% if measure == "balance" %}餘額{% else %}件數{% endif %}比率（月末）</h3>{{ chart }}<div class="howto"><strong>怎麼看：</strong>三條線分別是逾期 30、60、90 天以上的比例（顏色越深越嚴重）。<strong>線往上＝逾期變多＝變差</strong>。30+ 一定最高，因為它也包含 60+、90+ 的帳戶。三條線一起往上，代表新的逾期在增加、而且有些越拖越久。</div><p class="note">缺漏或零分母月份不繪點（不以 0% 代替）；下方「月度明細」為圖表的文字版。</p></div>
 {% if control_chart %}<div class="card"><h3 class="chart-h">統計管制圖：逾期比率的變化是否超出「正常波動」？</h3>{{ control_chart }}
-<div class="howto"><strong>怎麼看：</strong>紅線是每月逾期 30 天以上的比例；灰色虛線是全期平均；藍色虛線是管制上下限（平均 ± 3 個標準差，依當月帳戶數計算，帳戶越多界限越窄）。
+<div class="howto"><strong>怎麼看：</strong>紅線是每月逾期 30 天以上的比例；灰色虛線是基準平均（{{ control.base_from }}～{{ control.base_to }}，不含最新月份）；藍色虛線是管制上下限（基準平均 ± 3 個標準差，依當月帳戶數計算，帳戶越多界限越窄）。
 <strong>點落在上下限之間＝屬於隨機波動範圍；超出上限、或連續多個月偏向同一邊，才代表情況真的改變了</strong>。</div>
 <div class="statbox"><strong>檢定結果：</strong>
 {% if control.signals %}出現管制圖訊號：{% for m, k in control.signals %}{{ m }} {{ k }}{% if not forloop.last %}；{% endif %}{% endfor %}。{% else %}所有月份都在管制界限內，沒有管制圖訊號。{% endif %}
-{% if control.mk %}近 {{ control.mk.n }} 個月 Mann-Kendall 趨勢檢定：方向{{ control.mk.direction }}，{{ control.mk.p|pfmt }}，Sen 斜率每月 {{ control.mk.sen_slope|ppslope }}。{% if control.mk.p < 0.05 %}→ 趨勢在統計上顯著。{% else %}→ 沒有顯著趨勢。{% endif %}{% endif %}</div></div>
+{% if control.mk %}近 {{ control.mk.n }} 個月 Mann-Kendall 趨勢檢定（已校正相鄰月份的自我相關）：方向{{ control.mk.direction }}，{{ control.mk.p|pfmt }}，中位數斜率每月 {{ control.mk.sen_slope|ppslope }}。{% if control.mk.p < 0.05 %}→ 趨勢在統計上顯著。{% else %}→ 沒有顯著趨勢。{% endif %}{% endif %}</div></div>
 {% endif %}<div class="grid2"><div class="card"><h3 class="chart-h">各產品 30+ DPD 比率</h3>{{ prod_chart }}<div class="howto"><strong>怎麼看：</strong>每個產品一條線、各自計算。比較時看「同一條線的走勢」比較準：信用卡、房貸、信貸的客群與金額差很多，直接比高低意義有限。</div></div>
 <div class="card"><h3 class="chart-h">資料時間點 月末 DPD 區間分布</h3>{{ dist_chart }}<div class="howto"><strong>怎麼看：</strong>每條橫條代表一個產品的全部還款中帳戶（100%）。灰色是正常繳款，黃→橘→紅→深紅是逾期越來越久；右邊的「逾期 x%」是所有逾期合計。灰色越短、紅色越長，該產品越需要注意。</div></div></div>
-<div class="card"><h3 class="chart-h">在外放款（還款中帳戶本金，億元）</h3>{{ expo }}<div class="howto"><strong>怎麼看：</strong>每月月底還在還款中的本金總額（單位：億元）。線往上代表放款規模變大；規模變大時，即使逾期戶數不變，逾期比率也可能下降，所以要和上面的比率圖一起看。</div></div>
-<h2>產品結構（資料時間點 {{ params.as_of }}）</h2><div class="scroll"><table><thead><tr><th>產品</th><th class="n">還款中戶數</th><th class="n">還款中本金</th><th class="n">30+ 件數率</th><th class="n">30+ 餘額率</th><th class="n">60+ 件數率</th><th class="n">90+ 件數率</th><th class="n">90+ 餘額率</th><th class="n">DPD 缺漏</th></tr></thead><tbody>
+<div class="card"><h3 class="chart-h">在外餘額（還款中帳戶本金，億元）</h3>{{ expo }}<div class="howto"><strong>怎麼看：</strong>每月月底還在還款中的本金總額（單位：億元）。線往上代表放款規模變大；規模變大時，即使逾期帳戶數不變，逾期比率也可能下降，所以要和上面的比率圖一起看。</div></div>
+<h2>產品結構（資料時間點 {{ params.as_of }}）</h2><div class="scroll"><table><thead><tr><th>產品</th><th class="n">還款中帳戶數</th><th class="n">還款中本金</th><th class="n">30+ 件數率</th><th class="n">30+ 餘額率</th><th class="n">60+ 件數率</th><th class="n">90+ 件數率</th><th class="n">90+ 餘額率</th><th class="n">DPD 缺漏</th></tr></thead><tbody>
 {% for r in by_prod %}<tr><td>{{ r.product|product }}</td><td class="n">{{ r.open_accounts|num }}</td><td class="n">{{ r.open_balance|twd }}</td><td class="n">{{ r.rate30_accounts|pct }}</td><td class="n">{{ r.rate30_balance|pct }}</td><td class="n">{{ r.rate60_accounts|pct }}</td><td class="n">{{ r.rate90_accounts|pct }}</td><td class="n">{{ r.rate90_balance|pct }}</td><td class="n">{{ r.dpd_missing_accounts|num }}</td></tr>{% endfor %}
 </tbody></table></div>
 <details class="colhelp"><summary>這張表的欄位是什麼意思？</summary><dl>
-<dt>還款中戶數／本金</dt><dd>月底仍在還款中的戶數與剩餘本金。</dd>
-<dt>30+ 件數率</dt><dd>逾期 30 天以上的戶數 ÷ 逾期天數已知的還款中戶數。</dd>
+<dt>還款中帳戶數／本金</dt><dd>月底仍在還款中的帳戶數與剩餘本金。</dd>
+<dt>30+ 件數率</dt><dd>逾期 30 天以上的帳戶數 ÷ 逾期天數已知的還款中帳戶數。</dd>
 <dt>30+ 餘額率</dt><dd>同上，但改用欠款金額計算；看「金額」受影響多少。</dd>
 <dt>DPD 缺漏</dt><dd>逾期天數沒有資料的帳戶數；不放進分母，避免把風險算低。</dd></dl></details>
 <h2>DPD 區間分布明細</h2><div class="scroll"><table><thead><tr><th>產品</th><th class="n">DPD 已知</th>{% for k in dist_keys %}<th class="n">{{ k|state_zh }}</th>{% endfor %}<th class="n">DPD 缺漏</th></tr></thead><tbody>
 {% for d in dist %}<tr><td>{{ d.label }}</td><td class="n">{{ d.known|num }}</td>{% for k in dist_keys %}<td class="n">{{ d.buckets|get:k|num }}<br><span class="note">{{ d.shares|get:k|pct }}</span></td>{% endfor %}<td class="n">{{ d.missing|num }}</td></tr>{% endfor %}</tbody></table></div>
 <h2>LTV 與額度使用率</h2><table><thead><tr><th>指標</th><th class="n">樣本</th><th class="n">N/A</th><th class="n">中位數</th><th class="n">P90</th><th class="n">超過示意門檻比例</th></tr></thead><tbody>
 {% for r in lu %}<tr><td>{% if r.metric == 'LTV' %}房貸 LTV（M06；本金/估值，門檻 80% 為示意）{% else %}信用卡額度使用率（M07；僅額度&gt;0，不截斷 100%）{% endif %}</td><td class="n">{{ r.n|num }}</td><td class="n">{{ r.na_count|num }}</td><td class="n">{{ r.median|pct }}</td><td class="n">{{ r.p90|pct }}</td><td class="n">{{ r.over_share|pct }}</td></tr>{% endfor %}</tbody></table>
-<h2>月度明細（圖表替代表格）</h2><div class="scroll"><table><thead><tr><th>月份</th><th class="n">還款中戶數</th><th class="n">還款中本金</th><th class="n">30+ 件數率</th><th class="n">60+ 件數率</th><th class="n">90+ 件數率</th><th class="n">30+ 餘額率</th><th class="n">DPD 缺漏</th><th class="n">當月結清</th><th class="n">當月轉銷</th></tr></thead><tbody>
+<h2>月度明細（圖表替代表格）</h2><div class="scroll"><table><thead><tr><th>月份</th><th class="n">還款中帳戶數</th><th class="n">還款中本金</th><th class="n">30+ 件數率</th><th class="n">60+ 件數率</th><th class="n">90+ 件數率</th><th class="n">30+ 餘額率</th><th class="n">DPD 缺漏</th><th class="n">當月結清</th><th class="n">當月轉銷</th></tr></thead><tbody>
 {% for r in rows %}<tr><td>{{ r.month|ym }}</td><td class="n">{{ r.open_accounts|num }}</td><td class="n">{{ r.open_balance|twd }}</td><td class="n">{{ r.rate30_accounts|pct }}</td><td class="n">{{ r.rate60_accounts|pct }}</td><td class="n">{{ r.rate90_accounts|pct }}</td><td class="n">{{ r.rate30_balance|pct }}</td><td class="n">{{ r.dpd_missing_accounts|num }}</td><td class="n">{{ r.closed_in_month|num }}</td><td class="n">{{ r.charged_off_in_month|num }}</td></tr>{% endfor %}
 </tbody></table></div>
 {% include "partials/glossary.html" %}{% endblock %}

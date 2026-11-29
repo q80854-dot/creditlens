@@ -182,3 +182,4 @@ header.top{gap:14px;padding:0 18px}
 header.top nav a{padding:6px 8px;font-size:.84rem}
 @media(max-width:1440px){header.top nav a{padding:6px 6px;font-size:.82rem}header.top .who .uname{display:none}}
 td code{word-break:break-all;white-space:normal}td .note{word-break:break-word}
+.verdicts{list-style:none;padding:0;margin:6px 0 12px}.verdicts li{margin:8px 0;line-height:1.7}

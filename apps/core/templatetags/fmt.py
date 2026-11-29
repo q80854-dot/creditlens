@@ -1,3 +1,4 @@
+import re
 from decimal import Decimal
 
 from django import template
@@ -214,3 +215,13 @@ def code_zh(code):
     """Chinese name with the system code kept in parentheses (codes are what logs, APIs and tests use)."""
     name = CODE_NAMES.get(code)
     return f"{name}（{code}）" if name else code
+
+
+GROUP_PARTS = {"roll_deterioration": "遷移惡化", "missing_month": "缺月", "income_missing": "收入缺漏", "ALL": "全部"}
+
+
+@register.filter
+def group_zh(key):
+    """'A2|PERSONAL_LOAN|2025-Q4' -> '個人信貸｜2025-Q4' (rule prefix dropped; codes shown in Chinese)."""
+    parts = [x for x in str(key).split("|") if not re.fullmatch(r"A\d", x)]
+    return "｜".join(PRODUCT_NAMES.get(x, GROUP_PARTS.get(x, x)) for x in parts)

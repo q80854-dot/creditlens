@@ -35,7 +35,7 @@ def datasets_view(request):
         summary = [r for r in dq_rows if r["metric"] != "missing_month_after_open"]
         months = {}
         for r in dq_rows:
-            if r["metric"] == "missing_month_after_open":
+            if r["metric"] == "missing_month_after_open" and r["denominator"] is not None:   # suppressed rows excluded
                 agg = months.setdefault(r["month"], [0, 0])
                 agg[0] += r["numerator"]
                 agg[1] += r["denominator"]
@@ -196,7 +196,8 @@ def map_upload(request):
         if enc == "auto":
             enc = detected_enc = M.detect_encoding(token)   # UTF-8 first, then Big5; never anything else
         removed = M.strip_pii(token, enc)   # data minimisation: personal-data columns deleted from the temp file now
-        M.inspect(token, "utf-8-sig")       # defensive re-check + encoding/structure validation
+        profile = M.inspect(token, "utf-8-sig")       # defensive re-check + encoding/structure validation
+        detected = M.detect_options(token, "utf-8-sig")
     except importer.ImportRejected as e:
         M.discard(token)       # nothing kept
         request.session["map_error"] = {"code": e.code, "errors": e.errors[:50]}
@@ -204,7 +205,8 @@ def map_upload(request):
                      outcome="FAILURE", reason_code=e.code)
         return redirect("/datasets/map")
     request.session["map_upload"] = {"token": token, "encoding": "utf-8-sig", "orig_encoding": enc, "removed_pii": removed,
-                                     "ws": str(request.workspace.pk), "ts": time.time(), "detected_encoding": bool(detected_enc)}
+                                     "ws": str(request.workspace.pk), "ts": time.time(), "detected_encoding": bool(detected_enc),
+                                     "profile": profile, "detected": detected}   # parsed once at upload; page views never re-parse
     audit.record("import.map_uploaded", actor=request.user, workspace_id=request.workspace.pk, resource_type="import_job",
                  meta={"encoding": enc, "pii_columns_removed": len(removed)})
     return redirect("/datasets/map")
@@ -219,12 +221,12 @@ def map_view(request):
     err = request.session.pop("map_error", None)
     profile = None
     if s:
-        try:
-            profile = M.inspect(s["token"], s["encoding"])
-        except importer.ImportRejected as e:
+        if M.alive(s["token"]) and s.get("profile"):
+            profile = s["profile"]
+        else:
             M.discard(s["token"])
             request.session.pop("map_upload", None)
-            err = {"code": e.code, "errors": e.errors[:50]}
+            err = {"code": "UPLOAD_EXPIRED", "errors": []}
             s = None
     posted = request.session.pop("map_form", None)
     detected, applied = None, None
@@ -240,10 +242,7 @@ def map_view(request):
                 if not missing:
                     posted = {**t.config, "name": ""}
         if posted is None:
-            try:
-                detected = M.detect_options(s["token"], s["encoding"])
-            except importer.ImportRejected:
-                detected = None
+            detected = s.get("detected")
             if detected:
                 posted = {"mapping": profile["suggest"], "value_maps": M.DEFAULT_VALUE_MAPS, "name": "",
                           "date_format": detected["date_format"] or "%Y-%m-%d", "thousands": detected["thousands"],
@@ -412,7 +411,12 @@ def map_template_save(request):
         raise AppError(400, "INVALID_TEMPLATE_NAME", "範本名稱必填，最長 60 字。")
     cfg = _cfg_from_post(request, s)
     keep = {k: cfg[k] for k in ("mapping", "value_maps", "date_format", "thousands", "rate_unit", "align_month_end")}
-    keep["mapping"] = {k: v for k, v in keep["mapping"].items() if v and not M.PII_HEADER.search(v)}
+    header_names = {c["name"] for c in (s.get("profile") or {}).get("columns", [])}
+    # only real column names of the uploaded file (never arbitrary text), short, and free of personal-data patterns
+    keep["mapping"] = {k: v for k, v in keep["mapping"].items() if v in header_names and len(v) <= 64 and not M.PII_HEADER.search(v)}
+    strings = [tname, *keep["mapping"].values(), *(v for t in keep["value_maps"].values() for v in t.values())]
+    if any(M.looks_personal(x) for x in strings):
+        raise AppError(400, "TEMPLATE_PII", "範本內容疑似含個資（如電話、Email、身分證），未儲存。")
     if MappingTemplate.objects.filter(workspace_id=request.workspace.pk, name=tname).exists():
         raise AppError(409, "TEMPLATE_EXISTS", "已有同名範本，請換一個名稱。")
     t = MappingTemplate.objects.create(workspace_id=request.workspace.pk, name=tname, config=keep, created_by=str(request.user.pk))

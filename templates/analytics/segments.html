@@ -5,9 +5,9 @@
 <label for="f_product">產品<select id="f_product" name="product">{% for k, v in products %}<option value="{{ k }}" {% if params.product == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
 <label for="f_asof">資料時間點<select id="f_asof" name="as_of">{% for m in months reversed %}<option value="{{ m|date:'Y-m-d' }}" {% if params.as_of == m %}selected{% endif %}>{{ m|ym }}</option>{% endfor %}</select></label><button type="submit">套用</button></form>
 {% if top %}<div class="takeaway" role="note"><strong>最高群組：{{ top.label }}</strong> 30+ 事件率 {{ top.rate|pct }}（n={{ top.n|num }}，95% CI {{ top.ci_low|pct }}–{{ top.ci_high|pct }}），比基準 {{ res.baseline.rate|pct }} 高 {{ top.pp_diff|pp }}{% if top.rel is not None %}，為 {{ top.rel|ratio_x }} 倍{% endif %}。{% if top.significant %}與其他群組相比的差異經多重比較校正後仍顯著（q = {{ top.q_value|qval }}）。{% else %}<strong>經多重比較校正後不顯著（q = {{ top.q_value|qval }}），差異可能只是抽樣誤差。</strong>{% endif %}描述性比較，非因果推論。</div>{% endif %}
-<div class="card"><h3 class="chart-h">{{ res.dimension_label }}：30+ DPD 事件率（深色為最高群組）</h3>{{ chart }}<div class="howto"><strong>怎麼看：</strong>每根長條是一個群組在月底「逾期 30 天以上」的比例；深色是最高的群組。標 N/A 的是樣本不足 30 戶、不顯示的群組。長條高不一定代表有問題，要看下表的「信賴區間」是否高過整體平均。</div>
+<div class="card"><h3 class="chart-h">{{ res.dimension_label }}：30+ DPD 事件率（深色為最高群組）</h3>{{ chart }}<div class="howto"><strong>怎麼看：</strong>每根長條是一個群組在月底「逾期 30 天以上」的比例；深色是最高的群組。標 N/A 的是樣本不足 30 個帳戶、不顯示的群組。長條高不一定代表有問題，要看下表的「信賴區間」是否高過整體平均。</div>
 <details class="colhelp"><summary>下表欄位是什麼意思？</summary><dl>
-<dt>樣本 n／事件數</dt><dd>該群組月底仍在還款、逾期天數已知的戶數，以及其中逾期 30+ 的戶數。</dd>
+<dt>樣本 n／事件數</dt><dd>該群組月底仍在還款、逾期天數已知的帳戶數，以及其中逾期 30+ 的帳戶數。</dd>
 <dt>事件率</dt><dd>事件數 ÷ 樣本 n。</dd>
 <dt>Wilson 95% CI</dt><dd>考慮樣本大小後，真實比率大概落在的範圍；樣本越少範圍越寬。</dd>
 <dt>與基準差</dt><dd>和全體平均相差幾個百分點（pp）。</dd>

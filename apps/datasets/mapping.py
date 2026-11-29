@@ -169,6 +169,15 @@ def discard(token: str) -> None:
         pass
 
 
+def alive(token: str) -> bool:
+    """Cheap check that the temp upload still exists and is within its TTL (no parsing)."""
+    try:
+        p = _tmp_path(token)
+    except Exception:   # noqa: BLE001 - invalid token format
+        return False
+    return p.exists() and time.time() - p.stat().st_mtime <= TTL_SECONDS
+
+
 def _read_text(token: str, encoding: str) -> str:
     if encoding not in ENCODINGS:
         raise ImportRejected("UNSUPPORTED_ENCODING")
@@ -225,9 +234,12 @@ def strip_pii(token: str, encoding: str) -> list:
         discard(token)
         raise ImportRejected("PII_IN_HEADER")
     removed = {}
+    shown = {}
     for j, h in enumerate(hdr):
-        if PII_HEADER.search(h):
+        mt = PII_HEADER.search(h)
+        if mt:
             removed[j] = "欄位名稱"
+            shown[j] = f"{mt.group(0)}類欄位"   # never the raw header (it may itself contain a name, e.g. 王小明電話)
     for r in rows:
         if len(r) != len(hdr):
             continue
@@ -247,7 +259,7 @@ def strip_pii(token: str, encoding: str) -> list:
         for r in rows:
             w.writerow([r[j] for j in keep] if len(r) == len(hdr) else [""])   # malformed: content dropped, row kept as marker
     os.replace(tmp, p)
-    return [{"name": hdr[j], "reason": removed[j]} for j in sorted(removed)]
+    return [{"name": shown.get(j, hdr[j]), "reason": removed[j]} for j in sorted(removed)]
 
 
 def inspect(token: str, encoding: str) -> dict:

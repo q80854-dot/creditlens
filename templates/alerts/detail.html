@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% load fmt %}{% block title %}預警詳情{% endblock %}{% block content %}
-<h1>預警事件 {{ a.rule_id }}：{{ a.group_key }}</h1><p class="lead">群組層級研究訊號，非因果推論；不得據以對個別客戶採取行動。</p>
+<h1>預警事件 {{ a.rule_id }}：{{ a.group_key|group_zh }}</h1><p class="lead">群組層級研究訊號，非因果推論；不得據以對個別客戶採取行動。</p>
 <div class="grid2"><div class="card"><dl class="meta"><dt>觀察月</dt><dd>{{ a.observation_month }}</dd><dt>嚴重度</dt><dd>{{ a.severity|code_zh }}</dd><dt>狀態</dt><dd>{{ a.status|code_zh }}</dd>
 <dt>規則版本</dt><dd>{{ a.rule_version }}（{{ a.evidence_json.rule }}）</dd><dt>metric_run</dt><dd><code>{{ a.metric_run_id }}</code></dd>
 <dt>資料版本</dt><dd>v{{ a.evidence_json.dataset_version }} · <code>{{ a.evidence_json.dataset_sha256|short:16 }}…</code></dd><dt>定義版本</dt><dd>{{ a.evidence_json.metric_version }}</dd>

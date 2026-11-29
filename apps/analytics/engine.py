@@ -19,7 +19,7 @@ from django.db import OperationalError, connections, transaction
 from apps.core.errors import AppError
 from apps.datasets.synthetic import add_months
 
-METRIC_VERSION = "m-2026.11-v2"
+METRIC_VERSION = "m-2026.11-v3"
 SQL_DIR = Path(settings.BASE_DIR) / "sql" / "approved"
 MAX_ROWS = 1000
 STATEMENT_TIMEOUT = "5s"
@@ -216,6 +216,31 @@ def _suppress(r):
 
 
 _SIZE_CACHE = {}
+_ROWS_CACHE = {}
+
+
+def _cached_rows(ctx, name, raw):
+    """Rows of an approved template, cached per published (immutable) dataset version. Used only for suppression guards."""
+    import copy
+    key = (str(ctx.dataset.pk), str(ctx.dataset.sha256), name, tuple(sorted((k, str(v)) for k, v in raw.items())))
+    if key not in _ROWS_CACHE:
+        if len(_ROWS_CACHE) > 256:
+            _ROWS_CACHE.clear()
+        _ROWS_CACHE[key] = execute(ctx, name, raw)[1]
+    return copy.deepcopy(_ROWS_CACHE[key])
+
+
+def _cross_product_small(ctx, name, raw, key, size, min_n):
+    """Keys whose cell is 1..min_n-1 in ANY single product. In the ALL view such cells are hidden: otherwise ALL minus the
+    other products' (visible) cells recovers the small product's cell exactly (differencing). Hiding the ALL cell, not
+    the other products' cells, keeps every single-product analysis intact."""
+    small = set()
+    for p in PRODUCTS[1:]:
+        sizes = {}
+        for r in _cached_rows(ctx, name, {**raw, "product": p}):
+            sizes[key(r)] = sizes.get(key(r), 0) + size(r)
+        small |= {k for k, n in sizes.items() if 0 < n < min_n}
+    return small
 
 
 def _product_sizes(ctx, as_of):
@@ -272,11 +297,16 @@ def dpd_by_product(ctx, as_of=None, min_n=None):
 def vintage(ctx, product="ALL", as_of=None, min_n=None):
     min_n = settings.MIN_GROUP_SIZE if min_n is None else min_n
     _, rows, params = execute(ctx, "vintage_by_cohort", {"product": product, "as_of": as_of})
+    g_cum = g_cur = set()
+    if product == "ALL" and min_n > 0:
+        raw = {"as_of": params["as_of"]}
+        g_cum = _cross_product_small(ctx, "vintage_by_cohort", raw, lambda r: (r["cohort"], r["mob"]), lambda r: r["cum_known"], min_n)
+        g_cur = _cross_product_small(ctx, "vintage_by_cohort", raw, lambda r: (r["cohort"], r["mob"]), lambda r: r["open_known"], min_n)
     for r in rows:
         r["cum_rate"] = ratio(r["cum_events"], r["cum_known"])
         r["cur_rate"] = ratio(r["cur30"], r["open_known"])
-        r["suppressed_cum"] = r["cum_known"] < min_n
-        r["suppressed_cur"] = r["open_known"] < min_n
+        r["suppressed_cum"] = r["cum_known"] < min_n or (r["cohort"], r["mob"]) in g_cum
+        r["suppressed_cur"] = r["open_known"] < min_n or (r["cohort"], r["mob"]) in g_cur
         if r["suppressed_cum"]:   # counts are nulled too, so no output path (UI/API/workbench/report) can rebuild them
             r.update(cum_rate=None, cum_events=None, cum_known=None, cum_unknown=None, cum_closed=None)
         if r["suppressed_cur"]:
@@ -292,6 +322,10 @@ _SEVERITY = {"CURRENT": 0, "1-29": 1, "30-59": 2, "60-89": 3, "90+": 4, "CHARGED
 def roll_rate(ctx, obs_month=None, product="ALL", min_n=None):
     min_n = settings.MIN_GROUP_SIZE if min_n is None else min_n
     _, rows, params = execute(ctx, "roll_rate", {"obs_month": obs_month, "product": product})
+    guard = set()
+    if product == "ALL" and min_n > 0:
+        guard = _cross_product_small(ctx, "roll_rate", {"obs_month": params["obs_month"]}, lambda r: r["from_state"],
+                                     lambda r: r["accounts"], min_n)
     counts = {(r["from_state"], r["to_state"]): r["accounts"] for r in rows}
     matrix = []
     worse = total_known_from = 0
@@ -299,7 +333,7 @@ def roll_rate(ctx, obs_month=None, product="ALL", min_n=None):
         total = sum(counts.get((f, t), 0) for t in ROLL_DEST)
         if total == 0:
             continue
-        sup = total < min_n
+        sup = total < min_n or f in guard
         cells = []
         for t in ROLL_DEST:
             c = counts.get((f, t), 0)
@@ -368,11 +402,21 @@ def segments(ctx, dimension="product", product="ALL", as_of=None, min_n=None):
             visible[0]["suppressed"] = "COMPLEMENTARY"
 
     out = view(product)
+    prod_tot = {}
+    for byprod in cells.values():
+        for p_, (n_, _) in byprod.items():
+            prod_tot[p_] = prod_tot.get(p_, 0) + n_
+    small_product = any(0 < v < min_n for v in prod_tot.values())
+    if product != "ALL" and small_product:
+        # a product-filtered view would expose its own total (baseline); with a 1..min_n-1 product present,
+        # ALL minus the other product baselines would recover it, so the whole product view is withheld
+        for r in out:
+            r["suppressed"] = r["suppressed"] or "DIFFERENCING_GUARD"
     if product != "ALL":
         # Coordinate across product views: a group hidden in ANY product view is hidden in every product view,
         # otherwise ALL totals minus another product's visible cell recover it (analyst review 2026-11-29).
         real = sorted({p for byprod in cells.values() for p in byprod})
-        union = {r["group_key"] for p in real for r in view(p) if r["suppressed"]}
+        union = {r["group_key"] for p in [*real, "ALL"] for r in view(p) if r["suppressed"]}
         for r in out:
             if r["group_key"] in union and not r["suppressed"]:
                 r["suppressed"] = "COMPLEMENTARY"
@@ -405,14 +449,21 @@ def segments(ctx, dimension="product", product="ALL", as_of=None, min_n=None):
         r["significant"] = q < 0.05
     overall = ST.chi_square_groups([(r["events"], r["n"]) for r in vis]) if len(vis) >= 2 else None
     params["product"] = product
+    if product != "ALL" and small_product:
+        total_n = total_ev = None
+        base_rate = None
     return {"rows": out, "baseline": {"n": total_n, "events": total_ev, "rate": base_rate},
             "dimension_label": GROUP_EXPRS[dimension][0], "min_n": min_n, "chi2": overall}, params
 
 
-def data_quality(ctx, as_of=None):
+def data_quality(ctx, as_of=None, min_n=None):
+    min_n = settings.MIN_GROUP_SIZE if min_n is None else min_n
     _, rows, params = execute(ctx, "data_quality", {"as_of": as_of})
     for r in rows:
         r["rate"] = ratio(r["numerator"], r["denominator"])
+        r["suppressed"] = 0 < (r["denominator"] or 0) < min_n
+        if r["suppressed"]:   # small product sizes are hidden elsewhere; the quality page must not reveal them
+            r["numerator"] = r["denominator"] = r["rate"] = None
     return rows, params
 
 
@@ -454,6 +505,9 @@ def first_payment_default(ctx, product="ALL", as_of=None, min_n=None):
     """M11 proxy by origination cohort (product filter applied in SQL)."""
     min_n = settings.MIN_GROUP_SIZE if min_n is None else min_n
     _, rows, params = execute(ctx, "first_payment_default", {"product": product, "as_of": as_of})
+    guard = set()
+    if product == "ALL" and min_n > 0:   # the ALL query already returns one row per (cohort, product)
+        guard = {r["cohort"] for r in rows if 0 < r["eligible"] < min_n}
     by = {}
     for r in rows:
         a = by.setdefault(r["cohort"], {"cohort": r["cohort"], "loans": 0, "eligible": 0, "events": 0, "unknown": 0, "immature": 0})
@@ -462,23 +516,30 @@ def first_payment_default(ctx, product="ALL", as_of=None, min_n=None):
     out = []
     for c in sorted(by):
         a = by[c]
-        a["suppressed"] = a["eligible"] < min_n
+        a["suppressed"] = a["eligible"] < min_n or c in guard
         a["rate"] = None if a["suppressed"] else ratio(a["events"], a["eligible"])
         a["ci"] = (None, None) if a["suppressed"] else wilson(a["events"], a["eligible"])
         out.append(a)
     for a in out:   # events of a suppressed cohort are never exposed (UI, API, workbench, reports)
         if a["suppressed"]:
             a["events"] = None
+            if a["eligible"] > 0:   # loans = eligible + unknown + immature, so these would rebuild a 1..min_n-1 eligible
+                a["unknown"] = a["immature"] = None
     shown = [a for a in out if not a["suppressed"]]
     tot_e = sum(a["eligible"] for a in shown)      # totals over visible cohorts only: no recovery by subtraction
     tot_ev = sum(a["events"] for a in shown)
     return {"rows": out, "total": {"eligible": tot_e, "events": tot_ev, "rate": ratio(tot_ev, tot_e) if tot_e >= min_n else None,
                                    "excluded_cohorts": len(out) - len(shown),
-                                   "unknown": sum(a["unknown"] for a in out), "immature": sum(a["immature"] for a in out)}}, params
+                                   "unknown": sum(a["unknown"] or 0 for a in shown), "immature": sum(a["immature"] or 0 for a in out)}}, params
 
 
 def ltv_utilization(ctx, as_of=None):
     _, rows, params = execute(ctx, "ltv_utilization", {"as_of": as_of})
     for r in rows:
         r["over_share"] = ratio(r["over_threshold"], r["n"] - r["na_count"])
+        r["suppressed"] = 0 < r["n"] - r["na_count"] < settings.MIN_GROUP_SIZE
+        if r["suppressed"]:   # with n=1-2 the median IS an individual loan's LTV / utilisation
+            for k in list(r):
+                if k not in ("metric", "suppressed", "threshold"):
+                    r[k] = None
     return rows, params

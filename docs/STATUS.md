@@ -18,7 +18,7 @@ Linux 容器（4 CPU）、Python 3.13.18、PostgreSQL 16.15（unix socket，無 
 | F04 | 分群事件率 + Wilson CI + 抑制（最小 n、互補、差分）+ 近 6 月走勢 | `sql/approved/group_event_rate.sql` | M12、SEC13 |
 | F05 | Vintage（熱度表 + 組成一致之季別曲線 + CI 篩選）、Roll Rate、Cure、走勢、首期逾期 proxy | `sql/approved/*` | M08–M11 |
 | F06 | DBR／償債比、收入與浮動利率壓力 | `dbr_stress.sql`、`finance.py` | M04/M05/F06 |
-| F07 | 預警 A1–A4（`rules-2026.11-v3`）、人工覆核、下鑽 | `apps/alerts` | `test_insights`、SEC04 |
+| F07 | 預警 A1–A4（`rules-2026.11-v4`）、人工覆核、下鑽 | `apps/alerts` | `test_insights`、SEC04 |
 | F08 | SQL 工作台：9 個核准模板、唯讀角色、5 秒、1,000 列 | `apps/analytics/engine.py` | SEC06、fuzz |
 | F09 | 受控聚合報表：草稿→他人核准→重新驗證+理由→浮水印 CSV、限額 | `apps/reports` | SEC12、SEC13 |
 | F10 | 資安中心：證據、告警偵測、稽核查詢、hash chain 驗證、摘要匯出 | `apps/security` | SEC14–22 |
@@ -123,7 +123,7 @@ Linux 容器（4 CPU）、Python 3.13.18、PostgreSQL 16.15（unix socket，無 
       - Vintage／首期逾期：已確認的 30+ 事件在之後缺月時被移出分子分母，使累計率低估。改為事件即吸收狀態，指標版本升為 `m-2026.11-v2`。示範數字 2025-Q4 M10 由 +7.75 pp 更正為 +12.84 pp。
       - 首期逾期：首期到期日只取 as_of 前資料（避免前視）。
       - 小樣本抑制可由合計反推，已全部改為不含被抑制格：Roll Rate 的 Cure 與惡化 KPI、首期逾期合計、壓力測試收入區間（加互補抑制，且原始計數不再輸出）、客群跨產品視角（任一產品視角隱藏的群組，在所有產品視角都隱藏）、Vintage 季別曲線、組合總覽與產品別 DPD（小於 30 戶抑制＋互補）。
-      - 預警 `rules-2026.11-v3`：A1 嚴重度補上倍數；A2 基準改合併比率，且每個基準月 n≥30。
+      - 預警 `rules-2026.11-v4`：A1 嚴重度補上倍數；A2 基準改合併比率，且每個基準月 n≥30。
       - 外部檔案匯入：
         - 「0.5%」在小數模式被當成 50% → 帶 % 一律除以 100。
         - 千分位格式錯誤（如 1,2,3）改為拒絕。

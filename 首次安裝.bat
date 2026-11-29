@@ -11,6 +11,8 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
+echo [0/4] 清除舊的展示資料與金鑰（重建乾淨的示範環境；帳號密碼與 MFA 金鑰會重新產生）...
+docker compose down -v
 echo [1/4] 建置應用程式映像...
 docker compose build
 if errorlevel 1 goto fail

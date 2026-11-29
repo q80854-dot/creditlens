@@ -10,7 +10,7 @@
 <div class="card"><ol class="spaced">
 <li><strong>每個比率都寫清楚分子與分母。</strong>分母為 0 時顯示 N/A，不顯示 0%。</li>
 <li><strong>沒有資料不等於正常。</strong>缺月、逾期天數缺漏一律另列「未知」，不放進分母，也不當成正常繳款或已結清，避免把風險算低。</li>
-<li><strong>小樣本不顯示。</strong>少於 {{ min_n }} 戶的群組不顯示數字；並做「互補抑制」與「差分防護」，避免用合計減去其他格反推出被隱藏的小群組。</li>
+<li><strong>小樣本不顯示。</strong>少於 {{ min_n }} 個帳戶的群組不顯示數字；並做「互補抑制」與「差分防護」，避免用合計減去其他格反推出被隱藏的小群組。</li>
 <li><strong>描述現象，不推論原因。</strong>「某批次逾期率較高」是觀察結果；原因需要另外調查。</li>
 <li><strong>先看不確定性再下結論。</strong>重要的比較都附信賴區間或統計檢定；同時比較很多組時做多重比較校正。</li>
 <li><strong>可追溯、可重現。</strong>每個頁面都標示資料版本雜湊、資料時間點 與指標定義版本；同一版本資料，重算結果完全相同。</li></ol></div></section>
@@ -27,8 +27,8 @@
 
 <section id="metrics"><h2>3. 指標定義與公式</h2>
 <div class="scroll"><table class="plain"><thead><tr><th>指標</th><th>公式</th><th>白話說明</th><th class="nowrap">頁面</th></tr></thead><tbody>
-<tr><th scope="row">M01 在外放款</th><td class="formula">Σ 月底還款中帳戶本金</td><td>月底仍在還款中的剩餘本金總和；不含結清、轉銷。</td><td class="nowrap"><a href="/portfolio">組合總覽</a></td></tr>
-<tr><th scope="row">M02 逾期件數比率</th><td class="formula"><var>r</var><sub>k</sub> = #(OPEN 且 DPD ≥ k) ÷ #(OPEN 且 DPD 已知)，k = 30, 60, 90</td><td>每 100 戶有幾戶逾期超過 k 天。</td><td class="nowrap"><a href="/portfolio">組合總覽</a></td></tr>
+<tr><th scope="row">M01 在外餘額</th><td class="formula">Σ 月底還款中帳戶本金</td><td>月底仍在還款中的剩餘本金總和；不含結清、轉銷。</td><td class="nowrap"><a href="/portfolio">組合總覽</a></td></tr>
+<tr><th scope="row">M02 逾期件數比率</th><td class="formula"><var>r</var><sub>k</sub> = #(OPEN 且 DPD ≥ k) ÷ #(OPEN 且 DPD 已知)，k = 30, 60, 90</td><td>每 100 個帳戶有幾個逾期超過 k 天。</td><td class="nowrap"><a href="/portfolio">組合總覽</a></td></tr>
 <tr><th scope="row">M03 逾期金額比率</th><td class="formula">Σ 本金(OPEN 且 DPD ≥ k) ÷ Σ 本金(OPEN 且 DPD 已知)</td><td>以金額計算的逾期比例；和件數比率差異大時，代表逾期帳戶金額特別大或小。</td><td class="nowrap"><a href="/portfolio?measure=balance">組合總覽</a></td></tr>
 <tr><th scope="row">M04 DBR（示意）</th><td class="formula">無擔保負債餘額 ÷ 經確認月收入</td><td>負債是月收入的幾倍；非法規 DBR22 判斷。</td><td class="nowrap"><a href="/analytics/stress">DBR/壓力</a></td></tr>
 <tr><th scope="row">M05 償債比</th><td class="formula">每月應償債額 ÷ 經確認月收入</td><td>每月要還的錢占收入的比例。</td><td class="nowrap"><a href="/analytics/stress">DBR/壓力</a></td></tr>
@@ -81,7 +81,7 @@
 <li><strong>統計函式：</strong>以公開參考值驗證（Newcombe 1998 範例 56/70 vs 48/80 的差異 CI 0.0524–0.3339、卡方臨界值、Mann-Kendall 範例）。</li>
 <li><strong>時間一致性：</strong>加入未來月份的資料後，過去月份的結果不得改變（防前視）。</li>
 <li><strong>自動化測試：</strong>{% if junit %}最近一次 {{ junit.tests|num }} 項測試，{{ junit.passed|num }} 項通過、{{ junit.failures|num }} 項失敗、{{ junit.skipped|num }} 項略過。{% else %}<span class="badge b-notrun">NOT_RUN</span>{% endif %}</li>
-</ul><p class="note">以上數字直接讀取測試輸出檔，不是手動填寫；沒有結果時顯示 NOT_RUN。</p></div></section>
+</ul><p class="note">以上數字直接讀取開發環境的測試輸出檔（隨程式一起提供），不是手動填寫，也不是在這台電腦重新執行；沒有結果檔時顯示 NOT_RUN。</p></div></section>
 
 <section id="limits"><h2>6. 解讀原則與限制</h2>
 <div class="card"><ul class="spaced">

@@ -166,6 +166,8 @@ def workspace_select(request):
             return error_response(request, 404, "NOT_FOUND")
         request.session.cycle_key()  # privilege context change
         request.session.pop("reauth_at", None)   # re-authentication is per workspace context, never carried over
+        for k in ("map_upload", "map_form", "map_error", "map_errors_full", "map_check", "map_done"):
+            request.session.pop(k, None)          # import-assistant state belongs to the previous workspace
         request.session["workspace_id"] = str(ws)
         request.session.pop("dataset_id", None)
         audit.record("workspace.selected", actor=request.user, workspace_id=ws, resource_type="workspace", resource_id=str(ws))

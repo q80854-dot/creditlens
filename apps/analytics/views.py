@@ -87,16 +87,26 @@ def vintage_view(request):
     mobs_c, curves, counts = I.vintage_curves(ctx, q["product"] or "ALL", params["as_of"])
     worst, worst_gap, worst_mob = I.most_deviating(curves, counts)
     worst_test = I.deviation_test(curves, counts, worst, mobs_c.index(worst_mob)) if worst else None
-    ref = I.peer_reference(curves, worst) if worst else None
+    ref = I.peer_reference(curves, worst, counts) if worst else None
     curve_chart = line_chart([f"M{m}" for m in mobs_c], [(n, [float(x) if x is not None else None for x in v]) for n, v in curves],
                              title="累計曾 30+ 事件率曲線（依撥款季別彙總）", highlight={worst} if worst else None,
                              reference=(f"其他季別平均（對照 {worst}）", [float(x) if x is not None else None for x in ref]) if ref else None)
     fpd, _ = E.first_payment_default(ctx, q["product"] or "ALL", params["as_of"])
     _audit_query(request, "first_payment_default", params)
+    # the tallest bar is emphasised only if it is significantly higher than the other cohorts (exact/z test, BH-corrected)
+    from . import stats as ST
+    vis = [r for r in fpd["rows"] if not r["suppressed"] and r["eligible"]]
+    fpd_sig = False
+    if len(vis) > 1:
+        te, tn = sum(r["events"] for r in vis), sum(r["eligible"] for r in vis)
+        ps = [ST.compare_proportions(r["events"], r["eligible"], te - r["events"], tn - r["eligible"])["p"] for r in vis]
+        qs = ST.benjamini_hochberg(ps)
+        top = max(range(len(vis)), key=lambda k: vis[k]["rate"])
+        fpd_sig = qs[top] < 0.05 and vis[top]["rate"] > E.ratio(te - vis[top]["events"], tn - vis[top]["eligible"])
     fpd_chart = bar_chart([(r["cohort"].strftime("%Y-%m"), float(r["rate"]) if r["rate"] is not None else None) for r in fpd["rows"]],
-                          title="首期逾期 proxy（依撥款月）")
+                          title="首期逾期 proxy（依撥款月）", emphasize=fpd_sig)
     return render(request, "analytics/vintage.html", base_ctx(request, ctx, table=table, mobs=list(range(max_mob + 1)),
-                  mode=mode, params=params, curve_chart=curve_chart, worst=worst, worst_gap=worst_gap, worst_mob=worst_mob, worst_test=worst_test,
+                  mode=mode, params=params, curve_chart=curve_chart, worst=worst, worst_gap=worst_gap, worst_mob=worst_mob, worst_test=worst_test, fpd_sig=fpd_sig,
                   worst_gap_pp=(worst_gap * 100 if worst_gap is not None else None), fpd=fpd, fpd_chart=fpd_chart))
 
 
@@ -306,7 +316,8 @@ def summary_view(request):
         return empty(request, "主管摘要")
     q = _q(request, "as_of")
     data = S.build(ctx, q["as_of"])
-    _audit_query(request, "portfolio_monthly", data["params"])
+    for name in ("portfolio_monthly", "dpd_by_product", "group_event_rate", "roll_rate", "data_quality"):
+        _audit_query(request, name, data["params"])   # every approved template the summary draws on is audited
     charts = {}
     if not data["empty"]:
         rows = data["rows"]

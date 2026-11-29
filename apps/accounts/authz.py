@@ -115,6 +115,12 @@ def workspace_view(roles=BUSINESS_ROLES, rate="read", reauth=False):
             except AppError as e:
                 if e.status in (403, 404):
                     return _deny(request, e.status, e.code, "access.denied", m.workspace_id)
+                try:   # the view's transaction was rolled back: record the rejection now, outside it
+                    audit.record("request.rejected", actor=request.user, workspace_id=m.workspace_id, resource_type="route",
+                                 resource_id=request.resolver_match.url_name if request.resolver_match else "",
+                                 decision="DENY", outcome="FAILURE", reason_code=e.code)
+                except AuditWriteError:
+                    return error_response(request, 503, "AUDIT_UNAVAILABLE")
                 return error_response(request, e.status, e.code, e.message, e.retry_after)
             except Http404:   # get_object_or_404 on another workspace's id (or unknown id): audited like any denial
                 return _deny(request, 404, "NOT_FOUND", "access.denied", m.workspace_id)

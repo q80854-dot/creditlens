@@ -43,7 +43,11 @@ def vintage_curves(ctx, product="ALL", as_of=None, min_n=None):
     """Cumulative ever-30+ curves aggregated to origination quarter. A quarter's curve is drawn only up to the MOB that
     EVERY cohort month in that quarter has reached, so the curve never changes composition (no artificial drops)."""
     min_n = settings.MIN_GROUP_SIZE if min_n is None else min_n
-    rows, _ = E.vintage(ctx, product, as_of, min_n=0)
+    rows, params = E.vintage(ctx, product, as_of, min_n=0)
+    guard = set()
+    if product == "ALL" and min_n > 0:   # cells hidden in the ALL view by the cross-product differencing guard
+        guard = E._cross_product_small(ctx, "vintage_by_cohort", {"as_of": params["as_of"]}, lambda r: (r["cohort"], r["mob"]),
+                                       lambda r: r["cum_known"], min_n)
     cells = defaultdict(dict)       # quarter -> cohort -> {mob: (events, known)}
     for r in rows:
         q = f"{r['cohort'].year}-Q{(r['cohort'].month - 1) // 3 + 1}"
@@ -64,7 +68,8 @@ def vintage_curves(ctx, product="ALL", as_of=None, min_n=None):
             # The monthly heat map hides cohort-months with known < min_n. If those hidden cells together are small,
             # quarter total minus the visible months would reveal them, so the quarter point is withheld too.
             hidden_kn = sum(c[m][1] for c in cells[q].values() if 0 < c[m][1] < min_n)
-            ok = kn >= min_n and (hidden_kn == 0 or hidden_kn >= min_n)
+            guarded = any((coh, m) in guard for coh in cells[q])
+            ok = kn >= min_n and (hidden_kn == 0 or hidden_kn >= min_n) and not guarded
             vals.append(E.ratio(ev, kn) if ok else None)
             cnt.append((ev, kn) if ok else None)
         series.append((q, vals))
@@ -72,12 +77,20 @@ def vintage_curves(ctx, product="ALL", as_of=None, min_n=None):
     return mobs, series, counts
 
 
-def peer_reference(series, name, min_peers=1):
-    """Mean of the OTHER quarters' rates at the same MOB."""
+def peer_reference(series, name, counts=None, min_peers=2):
+    """The OTHER quarters at the same MOB: pooled rate (sum events / sum known) when counts are given — the same reference
+    the formal test uses — else the mean of their rates. At least `min_peers` quarters are required."""
     out = []
     for i in range(len(series[0][1]) if series else 0):
-        peers = [v[i] for n, v in series if n != name and v[i] is not None]
-        out.append(sum(peers) / len(peers) if len(peers) >= min_peers else None)
+        peers = [(n, v[i]) for n, v in series if n != name and v[i] is not None]
+        if len(peers) < min_peers:
+            out.append(None)
+        elif counts:
+            cs = [counts[n][i] for n, _ in peers if counts.get(n) and counts[n][i] is not None]
+            ev, kn = sum(c[0] for c in cs), sum(c[1] for c in cs)
+            out.append(E.ratio(ev, kn) if kn else None)
+        else:
+            out.append(sum(v for _, v in peers) / len(peers))
     return out
 
 
@@ -87,7 +100,7 @@ def most_deviating(series, counts, min_events=5):
     Many MOBs/quarters are compared, so this is a screening aid with multiple-comparison risk, not a statistical test."""
     best, best_margin, gap, at = None, 1e-9, None, None
     for name, vals in series:
-        ref = peer_reference(series, name)
+        ref = peer_reference(series, name, counts)
         for i, (x, r) in enumerate(zip(vals, ref, strict=True)):
             if x is None or r is None or counts[name][i] is None:
                 continue
@@ -110,8 +123,11 @@ def roll_trend(ctx, product="ALL"):
         e_known = sum(v for (f, to), v in cnt.items() if f == "30-59" and to != "UNKNOWN")
         e_bad = sum(v for (f, to), v in cnt.items() if f == "30-59" and to in ("60-89", "90+", "CHARGED_OFF"))
         min_n = settings.MIN_GROUP_SIZE
-        out.append({"month": t, "next": res["cure"], "current_to_delinquent": E.ratio(cur_bad, cur_known) if cur_known >= min_n else None,
-                    "cure": res["cure"]["rate"], "early_to_late": E.ratio(e_bad, e_known) if e_known >= min_n else None,
+        shown = {m["from"] for m in res["matrix"] if not m["suppressed"]}
+        cur_known = cur_known if "CURRENT" in shown else None     # suppressed rows are shown as "<30", never as 0
+        e_known = e_known if "30-59" in shown else None
+        out.append({"month": t, "next": res["cure"], "current_to_delinquent": E.ratio(cur_bad, cur_known) if (cur_known or 0) >= min_n else None,
+                    "cure": res["cure"]["rate"], "early_to_late": E.ratio(e_bad, e_known) if (e_known or 0) >= min_n else None,
                     "deterioration": res["deterioration"]["rate"], "current_n": cur_known, "early_n": e_known})
     return out
 
@@ -136,11 +152,16 @@ def group_history(ctx, product, cohort_quarter=None):
     for m in ctx.months:
         _, rows, _ = E.execute(ctx, "group_event_rate", {"dimension": "cohort_quarter", "as_of": m})
         n = ev = 0
+        sizes = {}
         for r in rows:
             if r["product"] == product and (cohort_quarter in (None, "ALL") or r["group_key"] == cohort_quarter):
                 n += r["n"]
                 ev += r["events"]
-        out.append({"month": m, "n": n, "events": ev, "rate": E.ratio(ev, n) if n >= min_n else None})
+            if cohort_quarter in (None, "ALL") or r["group_key"] == cohort_quarter:
+                sizes[r["product"]] = sizes.get(r["product"], 0) + r["n"]
+        guarded = any(0 < v < min_n for v in sizes.values())     # same differencing guard as the segment pages
+        ok = n >= min_n and not guarded
+        out.append({"month": m, "n": n if ok else None, "events": ev if ok else None, "rate": E.ratio(ev, n) if ok else None})
     return out
 
 
@@ -150,10 +171,16 @@ def key_facts(ctx, product="ALL", as_of=None):
     rows, params = E.portfolio(ctx, product, as_of)
     if len(rows) >= 2:
         cur, prev = rows[-1], rows[-2]
-        if prev["open_balance"] and cur["open_balance"] is not None:
+        from . import summary as S
+        dq, _ = E.data_quality(ctx, params["as_of"])
+        gap = max(S.month_gap(dq, cur["month"]) or 0, S.month_gap(dq, prev["month"]) or 0)
+        if gap > Decimal("0.01"):
+            facts.append({"metric": "M01", "link": "/analytics/quality", "level": "warn",
+                          "text": f"在外餘額月變動不比較：近兩個月有 {gap * 100:.2f}% 的帳戶缺資料，月變動會失真。"})
+        elif prev["open_balance"] and cur["open_balance"] is not None:
             chg = (cur["open_balance"] - prev["open_balance"]) / prev["open_balance"] * 100
             facts.append({"metric": "M01", "link": "/portfolio", "level": "info",
-                          "text": f"在外放款較前月 {'增加' if chg >= 0 else '減少'} {abs(chg):.2f}%（{cur['month']:%Y-%m}）。"})
+                          "text": f"在外餘額較前月 {'增加' if chg >= 0 else '減少'} {abs(chg):.2f}%（{cur['month']:%Y-%m}）。"})
         d = _pp(cur["rate30_accounts"], prev["rate30_accounts"])
         last3 = [r["rate30_accounts"] for r in rows[-4:-1] if r["rate30_accounts"] is not None]
         avg3 = sum(last3) / len(last3) if last3 else None
@@ -185,7 +212,7 @@ def key_facts(ctx, product="ALL", as_of=None):
                               f"觀察窗不完整 {fpd['total']['unknown']:,} 筆另計）。"})
     dq, _ = E.data_quality(ctx, params["as_of"])
     recent = [r for r in dq if r["metric"] == "missing_month_after_open" and r["month"] in ctx.months[-3:] and r["rate"] is not None
-              and r["denominator"] >= 100]
+              and (r["denominator"] or 0) >= 100]
     if recent:
         worst = max(recent, key=lambda r: r["rate"])
         if worst["rate"] > Decimal("0.02"):

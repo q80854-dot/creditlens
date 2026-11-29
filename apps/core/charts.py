@@ -198,7 +198,7 @@ def line_chart(labels, series, width=1200, height=330, y_fmt=lambda v: f"{v * 10
     return mark_safe("".join(parts))  # nosec B703 B308 - all values escaped/numeric above
 
 
-def bar_chart(items, width=1200, height=280, y_fmt=lambda v: f"{v * 100:.1f}%", title="長條圖"):
+def bar_chart(items, width=1200, height=280, y_fmt=lambda v: f"{v * 100:.1f}%", title="長條圖", emphasize=True):
     """items: list of (label, value or None). None is labelled N/A (never drawn as 0)."""
     pad_l, pad_r, pad_t, pad_b = 58, 16, 22, 40
     vals = [v for _, v in items if v is not None]
@@ -226,7 +226,7 @@ def bar_chart(items, width=1200, height=280, y_fmt=lambda v: f"{v * 100:.1f}%", 
             # rounded data-end, square at the baseline
             d = (f"M{x0:.1f},{base:.1f} L{x0:.1f},{base - h + r:.1f} Q{x0:.1f},{base - h:.1f} {x0 + r:.1f},{base - h:.1f} "
                  f"L{x0 + w - r:.1f},{base - h:.1f} Q{x0 + w:.1f},{base - h:.1f} {x0 + w:.1f},{base - h + r:.1f} L{x0 + w:.1f},{base:.1f} Z")
-            parts.append(f'<path d="{d}" fill="{BAR_MAX if i == vmax_item and len(vals) > 1 else BAR}"/>')
+            parts.append(f'<path d="{d}" fill="{BAR_MAX if emphasize and i == vmax_item and len(vals) > 1 else BAR}"/>')
             parts.append(f'<rect class="hit" x="{pad_l + bw * i:.1f}" y="{pad_t}" width="{bw:.1f}" height="{base - pad_t:.1f}" fill="transparent">'
                          f'<title>{escape(lab)}：{escape(y_fmt(v))}</title></rect>')
             if i == vmax_item:

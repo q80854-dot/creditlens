@@ -13,6 +13,8 @@ backups
 staticfiles
 artifacts
 !artifacts/security/evidence_summary.json
+!artifacts/benchmarks/accuracy_scale_50000.json
+!artifacts/test-results/junit.xml
 **/__pycache__
 .env
 .env.*
