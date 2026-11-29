@@ -1,6 +1,6 @@
 {
- "generated_at": "2026-11-29T09:30:39+00:00",
- "commit": "424ad2e",
+ "generated_at": "2026-11-29T11:41:16+00:00",
+ "commit": "6f63d87",
  "evidence": [
   {
    "control": "SEC01",
@@ -11,8 +11,8 @@
    "artifact": "artifacts/test-results/junit.xml",
    "limitations": "6 項自動化測試。",
    "exit_code": null,
-   "executed_at": "2026-11-29T09:30:39+00:00",
-   "checksum": "be7ab565d7f6b84324177e379c88ea56704fbb5e38cc8c1ff24034b2902a3898"
+   "executed_at": "2026-11-29T11:41:16+00:00",
+   "checksum": "5a5f2abaef2be523bdd43e98eb87577ea3936dceaa231cd6e3cd9b4e4ce7a93c"
   },
   {
    "control": "SEC02",
@@ -23,8 +23,8 @@
    "artifact": "artifacts/test-results/junit.xml",
    "limitations": "3 項自動化測試。TOTP 無法防釣魚；正式環境應改用 WebAuthn/FIDO2 或企業身分平台",
    "exit_code": null,
-   "executed_at": "2026-11-29T09:30:39+00:00",
-   "checksum": "be7ab565d7f6b84324177e379c88ea56704fbb5e38cc8c1ff24034b2902a3898"
+   "executed_at": "2026-11-29T11:41:16+00:00",
+   "checksum": "5a5f2abaef2be523bdd43e98eb87577ea3936dceaa231cd6e3cd9b4e4ce7a93c"
   },
   {
    "control": "SEC03",
@@ -35,8 +35,8 @@
    "artifact": "artifacts/test-results/junit.xml",
    "limitations": "5 項自動化測試。",
    "exit_code": null,
-   "executed_at": "2026-11-29T09:30:39+00:00",
-   "checksum": "be7ab565d7f6b84324177e379c88ea56704fbb5e38cc8c1ff24034b2902a3898"
+   "executed_at": "2026-11-29T11:41:16+00:00",
+   "checksum": "5a5f2abaef2be523bdd43e98eb87577ea3936dceaa231cd6e3cd9b4e4ce7a93c"
   },
   {
    "control": "SEC04",
@@ -47,8 +47,8 @@
    "artifact": "artifacts/test-results/junit.xml",
    "limitations": "21 項自動化測試。",
    "exit_code": null,
-   "executed_at": "2026-11-29T09:30:39+00:00",
-   "checksum": "be7ab565d7f6b84324177e379c88ea56704fbb5e38cc8c1ff24034b2902a3898"
+   "executed_at": "2026-11-29T11:41:16+00:00",
+   "checksum": "5a5f2abaef2be523bdd43e98eb87577ea3936dceaa231cd6e3cd9b4e4ce7a93c"
   },
   {
    "control": "SEC05",
@@ -59,8 +59,8 @@
    "artifact": "artifacts/test-results/junit.xml",
    "limitations": "8 項自動化測試。RLS 無法防範已控制應用程式程序或資料庫超級使用者的攻擊者",
    "exit_code": null,
-   "executed_at": "2026-11-29T09:30:39+00:00",
-   "checksum": "be7ab565d7f6b84324177e379c88ea56704fbb5e38cc8c1ff24034b2902a3898"
+   "executed_at": "2026-11-29T11:41:16+00:00",
+   "checksum": "5a5f2abaef2be523bdd43e98eb87577ea3936dceaa231cd6e3cd9b4e4ce7a93c"
   },
   {
    "control": "SEC06",
@@ -71,8 +71,8 @@
    "artifact": "artifacts/test-results/junit.xml",
    "limitations": "14 項自動化測試。",
    "exit_code": null,
-   "executed_at": "2026-11-29T09:30:39+00:00",
-   "checksum": "be7ab565d7f6b84324177e379c88ea56704fbb5e38cc8c1ff24034b2902a3898"
+   "executed_at": "2026-11-29T11:41:16+00:00",
+   "checksum": "5a5f2abaef2be523bdd43e98eb87577ea3936dceaa231cd6e3cd9b4e4ce7a93c"
   },
   {
    "control": "SEC07",
@@ -83,8 +83,8 @@
    "artifact": "artifacts/test-results/junit.xml",
    "limitations": "3 項自動化測試。",
    "exit_code": null,
-   "executed_at": "2026-11-29T09:30:39+00:00",
-   "checksum": "be7ab565d7f6b84324177e379c88ea56704fbb5e38cc8c1ff24034b2902a3898"
+   "executed_at": "2026-11-29T11:41:16+00:00",
+   "checksum": "5a5f2abaef2be523bdd43e98eb87577ea3936dceaa231cd6e3cd9b4e4ce7a93c"
   },
   {
    "control": "SEC08",
@@ -95,8 +95,8 @@
    "artifact": "artifacts/test-results/junit.xml",
    "limitations": "5 項自動化測試。Referrer-Policy 採 same-origin 而非 no-referrer（見 ADR-005）",
    "exit_code": null,
-   "executed_at": "2026-11-29T09:30:39+00:00",
-   "checksum": "be7ab565d7f6b84324177e379c88ea56704fbb5e38cc8c1ff24034b2902a3898"
+   "executed_at": "2026-11-29T11:41:16+00:00",
+   "checksum": "5a5f2abaef2be523bdd43e98eb87577ea3936dceaa231cd6e3cd9b4e4ce7a93c"
   },
   {
    "control": "SEC09",
@@ -107,8 +107,8 @@
    "artifact": "artifacts/test-results/junit.xml",
    "limitations": "30 項自動化測試。",
    "exit_code": null,
-   "executed_at": "2026-11-29T09:30:39+00:00",
-   "checksum": "be7ab565d7f6b84324177e379c88ea56704fbb5e38cc8c1ff24034b2902a3898"
+   "executed_at": "2026-11-29T11:41:16+00:00",
+   "checksum": "5a5f2abaef2be523bdd43e98eb87577ea3936dceaa231cd6e3cd9b4e4ce7a93c"
   },
   {
    "control": "SEC10",
@@ -119,8 +119,8 @@
    "artifact": "artifacts/test-results/junit.xml",
    "limitations": "2 項自動化測試。本機速率與大小限制不等於 DDoS 防護",
    "exit_code": null,
-   "executed_at": "2026-11-29T09:30:39+00:00",
-   "checksum": "be7ab565d7f6b84324177e379c88ea56704fbb5e38cc8c1ff24034b2902a3898"
+   "executed_at": "2026-11-29T11:41:16+00:00",
+   "checksum": "5a5f2abaef2be523bdd43e98eb87577ea3936dceaa231cd6e3cd9b4e4ce7a93c"
   },
   {
    "control": "SEC11",
@@ -131,8 +131,8 @@
    "artifact": "artifacts/test-results/junit.xml",
    "limitations": "7 項自動化測試。",
    "exit_code": null,
-   "executed_at": "2026-11-29T09:30:39+00:00",
-   "checksum": "be7ab565d7f6b84324177e379c88ea56704fbb5e38cc8c1ff24034b2902a3898"
+   "executed_at": "2026-11-29T11:41:16+00:00",
+   "checksum": "5a5f2abaef2be523bdd43e98eb87577ea3936dceaa231cd6e3cd9b4e4ce7a93c"
   },
   {
    "control": "SEC12",
@@ -143,8 +143,8 @@
    "artifact": "artifacts/test-results/junit.xml",
    "limitations": "3 項自動化測試。未含 DLP 與受控端點（屬正式環境）",
    "exit_code": null,
-   "executed_at": "2026-11-29T09:30:39+00:00",
-   "checksum": "be7ab565d7f6b84324177e379c88ea56704fbb5e38cc8c1ff24034b2902a3898"
+   "executed_at": "2026-11-29T11:41:16+00:00",
+   "checksum": "5a5f2abaef2be523bdd43e98eb87577ea3936dceaa231cd6e3cd9b4e4ce7a93c"
   },
   {
    "control": "SEC13",
@@ -155,8 +155,8 @@
    "artifact": "artifacts/test-results/junit.xml",
    "limitations": "14 項自動化測試。門檻抑制無法保證完全匿名",
    "exit_code": null,
-   "executed_at": "2026-11-29T09:30:39+00:00",
-   "checksum": "be7ab565d7f6b84324177e379c88ea56704fbb5e38cc8c1ff24034b2902a3898"
+   "executed_at": "2026-11-29T11:41:16+00:00",
+   "checksum": "5a5f2abaef2be523bdd43e98eb87577ea3936dceaa231cd6e3cd9b4e4ce7a93c"
   },
   {
    "control": "SEC16",
@@ -167,8 +167,8 @@
    "artifact": "artifacts/test-results/junit.xml",
    "limitations": "4 項自動化測試。",
    "exit_code": null,
-   "executed_at": "2026-11-29T09:30:39+00:00",
-   "checksum": "be7ab565d7f6b84324177e379c88ea56704fbb5e38cc8c1ff24034b2902a3898"
+   "executed_at": "2026-11-29T11:41:16+00:00",
+   "checksum": "5a5f2abaef2be523bdd43e98eb87577ea3936dceaa231cd6e3cd9b4e4ce7a93c"
   },
   {
    "control": "SEC17",
@@ -179,8 +179,8 @@
    "artifact": "artifacts/test-results/junit.xml",
    "limitations": "2 項自動化測試。可偵測但無法阻止資料庫超級使用者重建整條鏈；尚無外部 WORM 錨定（P2）",
    "exit_code": null,
-   "executed_at": "2026-11-29T09:30:39+00:00",
-   "checksum": "be7ab565d7f6b84324177e379c88ea56704fbb5e38cc8c1ff24034b2902a3898"
+   "executed_at": "2026-11-29T11:41:16+00:00",
+   "checksum": "5a5f2abaef2be523bdd43e98eb87577ea3936dceaa231cd6e3cd9b4e4ce7a93c"
   },
   {
    "control": "SEC21",
@@ -191,8 +191,8 @@
    "artifact": "artifacts/test-results/junit.xml",
    "limitations": "1 項自動化測試。僅本機偵測；未串接 SOC/SIEM",
    "exit_code": null,
-   "executed_at": "2026-11-29T09:30:39+00:00",
-   "checksum": "be7ab565d7f6b84324177e379c88ea56704fbb5e38cc8c1ff24034b2902a3898"
+   "executed_at": "2026-11-29T11:41:16+00:00",
+   "checksum": "5a5f2abaef2be523bdd43e98eb87577ea3936dceaa231cd6e3cd9b4e4ce7a93c"
   },
   {
    "control": "SEC14",
@@ -203,7 +203,7 @@
    "artifact": "artifacts/security/secret_scan.md",
    "limitations": "4 項測試；秘密掃描 7 個候選經判讀皆非秘密。本機 HTTP 設定：Secure cookie／HSTS 僅在 HTTPS 設定啟用（不宣稱已啟用）",
    "exit_code": null,
-   "executed_at": "2026-11-29T09:30:39+00:00",
+   "executed_at": "2026-11-29T11:41:16+00:00",
    "checksum": "efb3fb8e8b94c9295189009ab4719e093456b18a90e01866d02ade80d1d7774f"
   },
   {
@@ -215,7 +215,7 @@
    "artifact": "artifacts/security/pip-audit.json",
    "limitations": "Python 套件弱點 0 個；Bandit 發現 0 個；Semgrep ERROR 0 個（WARNING 2 個已判讀，見 semgrep_triage.md）。掃描工具不能取代人工審查或滲透測試",
    "exit_code": null,
-   "executed_at": "2026-11-29T09:30:39+00:00",
+   "executed_at": "2026-11-29T11:41:16+00:00",
    "checksum": "75f449fd7033a731196d27c4894aed3ee64b3c33c73bef4e72f27c1bcb88f885"
   },
   {
@@ -227,7 +227,7 @@
    "artifact": "artifacts/security/trivy-image.json",
    "limitations": "已產生 CycloneDX SBOM（Python 套件＋映像）。可修補的 Critical/High：0 個。上游尚未修補的 Debian 作業系統弱點：CRITICAL 1、HIGH 34；判讀不在應用程式執行路徑，且有補償控制（非 root、唯讀檔案系統、移除所有 capability、禁止外連、無 shell 登入）。殘餘風險僅接受用於本機合成資料展示；正式環境前必須重新評估或更換基底映像",
    "exit_code": null,
-   "executed_at": "2026-11-29T09:30:39+00:00",
+   "executed_at": "2026-11-29T11:41:16+00:00",
    "checksum": "cbca306cad54cc79389961e70d9e82ab2213633489490e6747c865676e4f596d"
   },
   {
@@ -239,7 +239,7 @@
    "artifact": "artifacts/benchmarks/load_test.json",
    "limitations": "5 人並行 p95 2368.2 ms；第 61 次讀取回應 429；暴力登入於第 6 次被擋。單一 4 CPU 容器；非 DDoS 測試",
    "exit_code": null,
-   "executed_at": "2026-11-29T09:30:39+00:00",
+   "executed_at": "2026-11-29T11:41:16+00:00",
    "checksum": "d9f5a42749730e7c488215c8aea534b26d37ca6c80d09eac976ef0748288791a"
   },
   {
@@ -251,7 +251,7 @@
    "artifact": "artifacts/security/backup_restore.json",
    "limitations": "實測還原＋驗證 3.63 秒；筆數、指標、結構、稽核鏈皆一致；損毀備份可被偵測。備份未加密（僅合成資料）；手動執行，未排程",
    "exit_code": null,
-   "executed_at": "2026-11-29T09:30:39+00:00",
+   "executed_at": "2026-11-29T11:41:16+00:00",
    "checksum": "a497059146faa14a8acfb7abe8dd2969607e20838b23386307f3f9fec772aab4"
   },
   {
@@ -263,8 +263,8 @@
    "artifact": "artifacts/security/container_check.txt",
    "limitations": "容器設定封鎖 DNS 與 HTTP 外連；本機資料庫僅用 unix socket。屬 Docker 層級隔離，非正式網路分段審查",
    "exit_code": null,
-   "executed_at": "2026-11-29T09:30:39+00:00",
-   "checksum": "aa369906162eebd7e57b69924cfd2610b1252f92dcefd92e491e06e1cd7c9f82"
+   "executed_at": "2026-11-29T11:41:16+00:00",
+   "checksum": "99195897e612a8e9c38e472e04cbac9d026d73227055dab1a3fcdf8cd1d0e1f3"
   },
   {
    "control": "SEC22",
@@ -275,7 +275,7 @@
    "artifact": "",
    "limitations": "為本概念驗證撰寫的模擬演練；無實際管理層、SOC、法務參與——正式治理尚未完成",
    "exit_code": null,
-   "executed_at": "2026-11-29T09:30:39+00:00"
+   "executed_at": "2026-11-29T11:41:16+00:00"
   },
   {
    "control": "SEC23",
@@ -286,7 +286,7 @@
    "artifact": "",
    "limitations": "正式環境門檻。本機未設定（本機 HTTP、未加密的合成資料備份、僅 TOTP）",
    "exit_code": null,
-   "executed_at": "2026-11-29T09:30:39+00:00"
+   "executed_at": "2026-11-29T11:41:16+00:00"
   },
   {
    "control": "SEC24",
@@ -297,7 +297,7 @@
    "artifact": "",
    "limitations": "正式環境門檻。本機已跑 ZAP 基本與完整掃描（0 FAIL），但不等於獨立滲透測試",
    "exit_code": null,
-   "executed_at": "2026-11-29T09:30:39+00:00"
+   "executed_at": "2026-11-29T11:41:16+00:00"
   },
   {
    "control": "SEC25",
@@ -308,8 +308,8 @@
    "artifact": "artifacts/test-results/junit.xml",
    "limitations": "XLSX/XLS/XLSM 匯入功能刻意停用；測試確認 .xlsx 檔名與 ZIP/OLE 格式會被拒絕",
    "exit_code": null,
-   "executed_at": "2026-11-29T09:30:39+00:00",
-   "checksum": "be7ab565d7f6b84324177e379c88ea56704fbb5e38cc8c1ff24034b2902a3898"
+   "executed_at": "2026-11-29T11:41:16+00:00",
+   "checksum": "5a5f2abaef2be523bdd43e98eb87577ea3936dceaa231cd6e3cd9b4e4ce7a93c"
   },
   {
    "control": "DAST",
@@ -320,7 +320,7 @@
    "artifact": "artifacts/security/zap/full.txt",
    "limitations": "僅掃描未登入介面；完整掃描 FAIL 0／WARN 0／PASS 114，基本掃描 FAIL 0／WARN 2／PASS 60。不等於滲透測試",
    "exit_code": null,
-   "executed_at": "2026-11-29T09:30:39+00:00",
+   "executed_at": "2026-11-29T11:41:16+00:00",
    "checksum": "c50d8a471d5a8d093dfd53536fab5554372bfcd230ac26f7fb131a87f9e03bec"
   },
   {
@@ -332,7 +332,7 @@
    "artifact": "artifacts/test-results/e2e_playwright.json",
    "limitations": "20 個步驟，含失敗路徑、CSP 違規檢查、手機寬度",
    "exit_code": null,
-   "executed_at": "2026-11-29T09:30:39+00:00",
+   "executed_at": "2026-11-29T11:41:16+00:00",
    "checksum": "df34f1cdc07b70630e852ed3731b8fe7d480d029b8a911f15a38a23c4dcaca89"
   }
  ]
